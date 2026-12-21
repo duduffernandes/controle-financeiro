@@ -1,0 +1,83 @@
+# Controle Financeiro Fernandes Wanderley — regras permanentes
+
+App web (PWA) de finanças do casal **Eduardo** (administrador) e **Camila** (membro).
+Converse com o usuário sempre em **português do Brasil**, em linguagem simples: ele não é programador.
+A especificação completa está em `docs/ESPECIFICACAO.md`. Trabalhe por fases; ao fim de cada uma,
+rode os testes, mostre o resultado, explique como testar e espere o ok.
+
+## Privacidade (regra mais importante)
+
+- Cada pessoa tem seu login. Dados **pessoais** (contas, cartões, saldos, renda, lançamentos,
+  orçamentos, metas) são privados por padrão.
+- **Exceção combinada com o usuário:** o administrador (Eduardo) **vê** os dados pessoais da Camila
+  (sem editar). Isso é uma linha em `access_grants`, não regra fixa no código. O administrador pode
+  ligar, em Ajustes: editar os dados dela; ela ver os dele; ela editar os dele.
+  - Acesso a dados de OUTRA pessoa exige sempre sessão **aal2** (TOTP) e permissão em `access_grants`.
+  - Só o administrador com aal2 altera permissões (`public.set_access_grant`).
+  - O app da Camila sempre mostra o que está liberado ("Quem vê o quê"). Nunca esconda isso.
+- Tudo marcado como **Casa** é visível para os dois. O outro vê só: data, descrição, valor,
+  categoria, parcela e quem pagou. Nunca banco, cartão, saldo ou descrição original do extrato.
+- Só quem pagou edita ou desmarca um gasto da casa; o outro comenta ou contesta.
+- Não ofereça "total da família" que permita deduzir gastos pessoais de quem não liberou.
+- RLS filtra linhas, não colunas: **nunca** libere a tabela privada de lançamentos ao outro membro
+  por causa da Casa. Use `household_expenses`, só com os campos permitidos, sincronizada por trigger.
+
+## Segurança
+
+- Repositório **público** e site estático: assuma que todos leem o código e conhecem a URL do Supabase.
+- RLS em **todas** as tabelas, negando por padrão. Toda tabela nova: `enable row level security`,
+  `revoke all ... from anon, authenticated` e conceda só o necessário. Sem views no esquema `public`.
+- Funções auxiliares ficam no esquema `private` (não exposto pela API), `security definer`,
+  `set search_path = ''`. As permissões padrão de funções foram revogadas: conceda `execute`
+  explicitamente. O único `security definer` em `public` é `set_access_grant`; adicionar outro
+  exige atualizar o teste de estrutura.
+- Políticas usam `private.is_member_of(household_id)`, `private.can_read_user_data(owner)` e
+  `private.can_edit_user_data(owner)`. Se a pessoa ativou TOTP, `private.mfa_ok()` exige aal2.
+- Ninguém entra na casa pelo cliente: só `private.bootstrap_household(...)` no SQL Editor.
+- No navegador só a chave **publishable**. Chave secreta/`service_role` nunca no código, build ou Git.
+  (As chaves do Supabase **local** no CI são públicas e padrão; não são do projeto real.)
+- Cadastro público desativado. Senha mínima de 12 com maiúsculas, minúsculas e números.
+- Extratos/faturas são lidos **no navegador**; nunca enviados nem armazenados. Só os lançamentos.
+- Nunca pedir/gravar senha de banco, CVV ou número completo de cartão (no máximo 4 últimos dígitos).
+  Senha de PDF só em memória.
+- CSP por meta tag (gerada em `vite.config.ts`), sem scripts de terceiros, analytics ou fontes externas.
+- Service worker guarda só os arquivos do app (`runtimeCaching: []`). Ao sair: `clearLocalData()`.
+- Amostras reais de extrato ficam em `amostras-privadas/` (ignorada). Testes usam dados **fictícios**.
+- Nunca grave backup no repositório nem em artefatos do Actions.
+
+## Tecnologia e convenções
+
+- React 19 + TypeScript estrito + Vite 8; Tailwind 4; TanStack Query; Zod; React Router (HashRouter).
+- Rotas com `#/` (GitHub Pages). Login em fluxo **PKCE** (`?code=`), sem conflito com as rotas.
+- Base do site: `/controle-financeiro/` (`duduffernandes.github.io/controle-financeiro`).
+- Dinheiro sempre em **centavos inteiros** (`src/lib/money.ts`). Nunca float.
+- Datas de lançamento como `date` (ISO `aaaa-mm-dd`), fuso `America/Sao_Paulo` (`src/lib/dates.ts`).
+  Exibição `R$ 1.234,56` e `dd/mm/aaaa`.
+- Regras financeiras em funções puras em `src/lib/` ou `src/domain/`, com testes ao lado (`*.test.ts`).
+- Banco: toda mudança em `supabase/migrations/` (nova migração; nunca edite uma já aplicada).
+- Textos da interface em português; acessibilidade WCAG AA (contraste, teclado, leitor de tela,
+  áreas de toque ≥ 44 px). Números com a classe `num` (algarismos alinhados).
+- Operação sem custo: planos gratuitos do GitHub e do Supabase. Avise antes de propor algo pago.
+
+## Comandos
+
+```bash
+npm run dev          # app local (precisa de .env.local, veja .env.example)
+npm run lint         # ESLint
+npm run typecheck    # TypeScript
+npm test             # testes unitários (cálculos, utilitários)
+npm run db:start     # Supabase local (Docker)
+npm run db:reset     # recria o banco local aplicando as migrações
+npm run test:db      # testes de privacidade contra o Supabase LOCAL
+npm run test:e2e     # ponta a ponta (390 px e 1440 px) contra o Supabase LOCAL
+npm run build        # build de produção
+```
+
+Testes nunca rodam sobre os dados reais. `tests/db/helpers.ts` recusa qualquer URL que não seja local.
+
+## Publicação
+
+- `.github/workflows/ci.yml`: lint, tipos, testes (unit, privacidade, e2e) e, na `main`, publica no
+  Pages. A URL e a chave publishable de produção ficam em `.github/supabase-public.env` (valores públicos).
+- `.github/workflows/manter-ativo.yml`: ping 2x por semana. Não é garantia; o GitHub desativa
+  agendamentos após 60 dias sem atividade no repositório.

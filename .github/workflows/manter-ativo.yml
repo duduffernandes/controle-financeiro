@@ -1,0 +1,29 @@
+name: Manter Supabase ativo
+
+# Chama uma função "ping" que só responde "true" e não lê nenhum dado.
+# NÃO é garantia contra a pausa do plano gratuito. Além disso, o GitHub desativa
+# agendamentos em repositórios públicos sem atividade por 60 dias: reative em
+# Actions → "Manter Supabase ativo" → "Enable workflow".
+on:
+  schedule:
+    - cron: '17 14 * * 1,4' # segundas e quintas, 11h17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/supabase-public.env
+          sparse-checkout-cone-mode: false
+      - name: Ping
+        run: |
+          if [ ! -f .github/supabase-public.env ]; then echo "Sem projeto configurado."; exit 0; fi
+          set -a; . ./.github/supabase-public.env; set +a
+          curl --fail --silent --show-error -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/ping" \
+            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" -d '{}'

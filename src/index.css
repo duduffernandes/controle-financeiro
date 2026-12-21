@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Paleta própria: papel quente, tinta verde-escura, acento âmbar. Contraste AA conferido. */
+@theme {
+  --color-paper: #f6f3ec;
+  --color-card: #fffdf8;
+  --color-ink: #1d2b26;
+  --color-muted: #55635d;
+  --color-line: #d9d3c4;
+  --color-brand: #1f3b33;
+  --color-brand-ink: #f6f3ec;
+  --color-accent: #9a5b12;
+  --color-ok: #1d6b45;
+  --color-warn: #8a4b00;
+  --color-bad: #a32727;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+.dark {
+  --color-paper: #121815;
+  --color-card: #18201c;
+  --color-ink: #e9e6dd;
+  --color-muted: #a8b3ad;
+  --color-line: #2c3832;
+  --color-brand: #cfe3d8;
+  --color-brand-ink: #121815;
+  --color-accent: #e3b26b;
+  --color-ok: #74c99c;
+  --color-warn: #f0b765;
+  --color-bad: #f08a8a;
+}
+
+html { background: var(--color-paper); color: var(--color-ink); color-scheme: light; }
+html.dark { color-scheme: dark; }
+body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+
+/* Números sempre alinhados. */
+.num { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}

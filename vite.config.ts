@@ -1,0 +1,84 @@
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
+
+const BASE = '/controle-financeiro/'
+
+/** Política de segurança de conteúdo por meta tag (o GitHub Pages não permite cabeçalhos). */
+function csp(supabaseUrl: string, dev: boolean): Plugin {
+  const url = new URL(supabaseUrl)
+  const ws = `${url.protocol === 'https:' ? 'wss' : 'ws'}://${url.host}`
+  const directives = [
+    "default-src 'self'",
+    // Em desenvolvimento o Vite injeta scripts inline (recarga rápida). No site publicado, nunca.
+    dev ? "script-src 'self' 'unsafe-inline'" : "script-src 'self'",
+    "style-src 'self'",
+    "img-src 'self' data: blob:",
+    "font-src 'self'",
+    `connect-src 'self' ${url.origin} ${ws}${dev ? ' ws://localhost:* ws://127.0.0.1:*' : ''}`,
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ]
+  if (!dev && url.protocol === 'https:') directives.push('upgrade-insecure-requests')
+  return {
+    name: 'csp-meta',
+    transformIndexHtml: {
+      order: 'pre',
+      handler: (html) =>
+        html.replace(
+          '<!--CSP-->',
+          `<meta http-equiv="Content-Security-Policy" content="${directives.join('; ')}" />`,
+        ),
+    },
+  }
+}
+
+export default defineConfig(({ mode, command }) => {
+  const env = loadEnv(mode, process.cwd(), 'VITE_')
+  const supabaseUrl = env.VITE_SUPABASE_URL
+  if (!supabaseUrl) throw new Error('Defina VITE_SUPABASE_URL (veja .env.example).')
+
+  return {
+    base: BASE,
+    plugins: [
+      csp(supabaseUrl, command === 'serve'),
+      react(),
+      tailwindcss(),
+      VitePWA({
+        registerType: 'autoUpdate',
+        injectRegister: 'script-defer',
+        includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+        manifest: {
+          name: 'Controle Financeiro Fernandes Wanderley',
+          short_name: 'Finanças FW',
+          description: 'Finanças do casal e da casa',
+          lang: 'pt-BR',
+          start_url: BASE,
+          scope: BASE,
+          display: 'standalone',
+          background_color: '#f6f3ec',
+          theme_color: '#1f3b33',
+          icons: [
+            { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'pwa-512-maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        },
+        workbox: {
+          // Só os arquivos do app. Nenhuma resposta da API é guardada offline.
+          globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+          navigateFallback: `${BASE}index.html`,
+          runtimeCaching: [],
+          cleanupOutdatedCaches: true,
+        },
+      }),
+    ],
+    server: { host: '127.0.0.1', port: 5173, strictPort: true },
+    preview: { host: '127.0.0.1', port: 4173, strictPort: true },
+    build: { sourcemap: false },
+  }
+})
