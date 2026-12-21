@@ -6,16 +6,18 @@ const ICONS = {
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   house: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6M2 12l10-8 10 8',
   bank: 'M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18',
+  upload: 'M12 16V4M7 9l5-5 5 5M4 16v4h16v-4',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
 }
 
 const inicio = { to: '/', label: 'Início', icon: ICONS.home }
 const lancamentos = { to: '/lancamentos', label: 'Lançamentos', icon: ICONS.list }
 const casa = { to: '/casa', label: 'Casa', icon: ICONS.house }
+const importar = { to: '/importar', label: 'Importar extrato', icon: ICONS.upload }
 const contas = { to: '/contas', label: 'Contas e cartões', icon: ICONS.bank }
 const ajustes = { to: '/ajustes', label: 'Ajustes', icon: ICONS.gear }
 const mobileItems = [inicio, lancamentos, casa, ajustes]
-const desktopItems = [inicio, lancamentos, casa, contas, ajustes]
+const desktopItems = [inicio, lancamentos, casa, importar, contas, ajustes]
 
 function Icon({ d }: { d: string }) {
   return (
@@ -29,7 +31,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 
 export function Layout() {
   const { pathname } = useLocation()
-  const onForm = pathname === '/novo' || pathname.startsWith('/lancamentos/')
+  const onForm = pathname === '/novo' || pathname === '/importar' || pathname.startsWith('/lancamentos/')
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-card focus:p-2">

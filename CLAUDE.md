@@ -72,6 +72,20 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Regras de cálculo em `src/domain/rules.ts` (gasto, saldo bancário, saldo atual, parcelas).
 - Produção recebe migrações pelo conector do Supabase (o CLI não alcança o projeto deste ambiente).
 
+## Importação (Fase 3)
+
+- Leitura de arquivos em `src/import/` (funções puras, testadas com extratos **fictícios** em
+  `fixtures.ts`): `decode` (UTF-8/Windows-1252), `ofx` (SGML e XML), `csv` + modelos de colunas,
+  `installments` ("3/10"), `dedupe`, `classify` (tipo sugerido e regras), `plan` (revisão → lançamentos).
+- Duplicidade: `transactions.fingerprint` = SHA-256 de origem + data + valor + descrição + ordem de
+  ocorrência; único por dono no banco (`upsert ... ignoreDuplicates`). Duas compras iguais no mesmo dia
+  continuam duas. Transferência já trazida pela outra conta é marcada `other_side`.
+- Linhas ilegíveis aparecem na revisão com o motivo; nunca são descartadas em silêncio.
+- `import_batches` permite desfazer (apaga em cascata). Lote sem nenhum lançamento novo é apagado.
+- `category_rules` ("fazer sempre assim") e `import_templates` (só posições de colunas) são pessoais.
+- Sem categoria → `needs_review`; editar o lançamento ou "Já revisei" limpa.
+- PDF de fatura ainda não: precisa de amostra real de cada banco (em `amostras-privadas/`).
+
 ## Comandos
 
 ```bash

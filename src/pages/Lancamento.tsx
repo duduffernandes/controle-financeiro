@@ -153,7 +153,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
     try {
       if (editing && existing) {
         await update.mutateAsync({ id: existing.id, ...base, date, amount_cents: amount,
-          installment_number: existing.installment_number, installment_total: existing.installment_total })
+          installment_number: existing.installment_number, installment_total: existing.installment_total, needs_review: false })
         toast({ message: 'Lançamento atualizado.' })
       } else if (kind === 'expense' && nInstallments > 1) {
         const group = crypto.randomUUID()

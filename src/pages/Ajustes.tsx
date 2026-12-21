@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { RegrasCategoria } from '../components/RegrasCategoria'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { grantFor, useHousehold, useSetGrant, useUpdateMyName, type Grant, type Person } from '../data/household'
@@ -20,6 +21,10 @@ export function Ajustes() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Ajustes</h1>
       {me && <Perfil me={me} />}
+      <Section title="Regras de importação" id="regras">
+        <RegrasCategoria />
+      </Section>
+
       <Section title="Contas e cartões" id="contas-link">
         <Link to="/contas" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 font-medium">
           Gerenciar contas e cartões

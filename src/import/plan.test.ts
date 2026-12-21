@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+import { buildPlan, buildReviewRows, existingForSource, sourceKey, type Source, type StoredTx } from './plan'
+import { classifyRows, fingerprints } from './dedupe'
+import { parseOfx } from './ofx'
+import { OFX_SGML_BANK, OFX_XML_CARD } from './fixtures'
+import { detectInstallment } from './installments'
+import type { ParsedRow } from './types'
+
+const A: Source = { type: 'account', id: 'acc-a' }
+const C: Source = { type: 'card', id: 'card-c' }
+
+async function review(rows: ParsedRow[], source: Source, existing: StoredTx[] = [], batches = new Map<string, string>()) {
+  const fps = await fingerprints(rows, sourceKey(source))
+  const statuses = classifyRows(rows, fps, existingForSource(existing, source, batches), rows.map((r) => detectInstallment(r.description)))
+  return buildReviewRows({ rows, fingerprints: fps, statuses, source, rules: [], history: [], cardsPaidFromSource: ['card-c'] })
+}
+
+function stored(p: Partial<StoredTx>): StoredTx {
+  return {
+    id: 'x', ownerId: 'u', kind: 'expense', scope: 'personal', date: '2026-03-01', amountCents: 100, accountId: null, cardId: null,
+    transferAccountId: null, direction: null, categoryId: null, description: 'x', installmentNumber: null, installmentTotal: null,
+    outsideAverage: false, fingerprint: null, externalId: null, importBatchId: null, ...p,
+  }
+}
+
+describe('plano de importação', () => {
+  it('conta corrente: tipos, parcela, pagamento de fatura com o cartão sugerido', async () => {
+    const r = await review(parseOfx(OFX_SGML_BANK).rows, A)
+    expect(r.map((x) => x.kind)).toEqual(['expense', 'expense', 'income', 'card_payment', 'expense'])
+    expect(r[4]?.installment).toEqual({ number: 3, total: 10 })
+    const plan = buildPlan(r, A)
+    expect(plan.errors).toEqual([])
+    expect(plan.inserts).toHaveLength(5)
+    expect(plan.inserts[3]).toMatchObject({ kind: 'card_payment', account_id: 'acc-a', card_id: 'card-c', amount_cents: 123456 })
+    expect(plan.inserts[0]).toMatchObject({ kind: 'expense', account_id: 'acc-a', amount_cents: 4590, needs_review: true })
+    expect(plan.inserts[4]).toMatchObject({ installment_number: 3, installment_total: 10 })
+    // Valor sempre positivo; o tipo dá o sentido
+    expect(plan.inserts.every((i) => i.amount_cents > 0)).toBe(true)
+  })
+
+  it('cartão: "pagamento recebido" fica fora por padrão; estorno vira refund no cartão', async () => {
+    const r = await review(parseOfx(OFX_XML_CARD).rows, C)
+    expect(r.map((x) => [x.kind, x.include])).toEqual([['expense', true], ['expense', true], ['ignore', false], ['refund', true]])
+    const plan = buildPlan(r, C)
+    expect(plan.inserts.map((i) => [i.kind, i.card_id, i.account_id])).toEqual([
+      ['expense', 'card-c', null], ['expense', 'card-c', null], ['refund', 'card-c', null]])
+  })
+
+  it('transferência sem a outra conta escolhida: erro explicado, nada some', async () => {
+    const row: ParsedRow = { line: 7, date: '2026-03-02', signedCents: -10000, description: 'APLICACAO CDB', externalId: null, original: 'APLICACAO CDB' }
+    const r = await review([row], A)
+    expect(buildPlan(r, A).errors).toEqual([{ line: 7, message: 'Escolha a outra conta da transferência.' }])
+    const ok = buildPlan([{ ...r[0]!, counterpartId: 'acc-b' }], A) // eslint-disable-line @typescript-eslint/no-non-null-assertion
+    expect(ok.inserts[0]).toMatchObject({ kind: 'transfer', account_id: 'acc-a', transfer_account_id: 'acc-b' })
+    const inbound = buildPlan([{ ...r[0]!, counterpartId: 'acc-b', row: { ...row, signedCents: 10000 } }], A) // eslint-disable-line @typescript-eslint/no-non-null-assertion
+    expect(inbound.inserts[0]).toMatchObject({ account_id: 'acc-b', transfer_account_id: 'acc-a' })
+  })
+
+  it('transferência já trazida pelo extrato da OUTRA conta não entra de novo', async () => {
+    const row: ParsedRow = { line: 1, date: '2026-03-02', signedCents: 10000, description: 'TRANSF ENTRE CONTAS', externalId: null, original: '' }
+    const fromB = stored({ id: 't1', kind: 'transfer', accountId: 'acc-b', transferAccountId: 'acc-a', amountCents: 10000, date: '2026-03-01', fingerprint: 'f'.repeat(64), importBatchId: 'lote-b' })
+    const r = await review([row], A, [fromB], new Map([['lote-b', 'account:acc-b']]))
+    expect(r[0]?.status).toEqual({ kind: 'duplicate', reason: 'other_side' })
+    expect(r[0]?.include).toBe(false)
+    // Mas uma transferência importada pela PRÓPRIA conta não é confundida com outra nova
+    const r2 = await review([row], A, [fromB], new Map([['lote-b', 'account:acc-a']]))
+    expect(r2[0]?.status.kind).toBe('new')
+  })
+
+  it('lançamento manual igual vira "vincular", sem criar outro', async () => {
+    const rows = parseOfx(OFX_SGML_BANK).rows.slice(0, 1)
+    const manual = stored({ id: 'm1', kind: 'expense', accountId: 'acc-a', amountCents: 4590, date: '2026-03-02', description: 'Padaria' })
+    const r = await review(rows, A, [manual])
+    expect(r[0]?.action).toBe('link')
+    const plan = buildPlan(r, A)
+    expect(plan.inserts).toEqual([])
+    expect(plan.links).toEqual([{ id: 'm1', fingerprint: r[0]?.fingerprint, external_id: 'A001', original_description: 'PADARIA EXEMPLO' }])
+  })
+
+  it('gasto do cartão no extrato da conta não é contado: compras no cartão não aparecem para a conta', () => {
+    const cardBuy = stored({ id: 'k', kind: 'expense', cardId: 'card-c', amountCents: 500 })
+    expect(existingForSource([cardBuy], A, new Map())).toEqual([])
+    expect(existingForSource([cardBuy], C, new Map())[0]?.signedCents).toBe(-500)
+  })
+})

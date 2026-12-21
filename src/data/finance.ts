@@ -59,6 +59,10 @@ const txSchema = z.object({
   installment_number: z.number().int().nullable(),
   installment_total: z.number().int().nullable(),
   outside_average: z.boolean(),
+  import_batch_id: z.uuid().nullable(),
+  external_id: z.string().nullable(),
+  fingerprint: z.string().nullable(),
+  needs_review: z.boolean(),
 })
 export type TxRow = z.infer<typeof txSchema>
 
@@ -158,7 +162,7 @@ export function useTransactions(ownerId: string | null) {
       for (let from = 0; ; from += page) {
         const { data, error } = await supabase
           .from('transactions')
-          .select('id, owner_id, kind, scope, date, amount_cents, account_id, card_id, transfer_account_id, direction, category_id, description, notes, installment_group_id, installment_number, installment_total, outside_average')
+          .select('id, owner_id, kind, scope, date, amount_cents, account_id, card_id, transfer_account_id, direction, category_id, description, notes, installment_group_id, installment_number, installment_total, outside_average, import_batch_id, external_id, fingerprint, needs_review')
           .eq('owner_id', ownerId ?? '')
           .order('date', { ascending: false })
           .order('created_at', { ascending: false })
@@ -265,9 +269,14 @@ export function useSaveCard() {
   })
 }
 
-export type TxInsert = Omit<TxRow, 'id' | 'owner_id' | 'installment_group_id'> & {
+export type TxInsert = Omit<TxRow, 'id' | 'owner_id' | 'installment_group_id' | 'import_batch_id' | 'external_id' | 'fingerprint' | 'needs_review'> & {
   installment_group_id?: string | null
   owner_id?: string
+  import_batch_id?: string | null
+  external_id?: string | null
+  fingerprint?: string | null
+  needs_review?: boolean
+  original_description?: string | null
 }
 export function useInsertTransactions() {
   const invalidate = useInvalidate()
@@ -340,5 +349,171 @@ export function useAddComment() {
       fail(error)
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['comments'] }),
+  })
+}
+
+// ----------------------------------------------------------------------------
+// Fase 3: importação, regras e edição em lote
+// ----------------------------------------------------------------------------
+const batchSchema = z.object({
+  id: z.uuid(),
+  account_id: z.uuid().nullable(),
+  card_id: z.uuid().nullable(),
+  format: z.string(),
+  bank: z.string().nullable(),
+  period_start: z.string().nullable(),
+  period_end: z.string().nullable(),
+  row_count: z.number().int(),
+  created_at: z.string(),
+})
+export type ImportBatch = z.infer<typeof batchSchema>
+
+const ruleSchema = z.object({ id: z.uuid(), pattern: z.string(), category_id: z.uuid(), scope: z.enum(['personal', 'household']).nullable() })
+export type CategoryRuleRow = z.infer<typeof ruleSchema>
+
+const templateSchema = z.object({ id: z.uuid(), name: z.string(), config: z.record(z.string(), z.unknown()) })
+export type TemplateRow = z.infer<typeof templateSchema>
+
+export function useImportBatches(ownerId: string | null) {
+  return useQuery({
+    queryKey: ['import_batches', ownerId],
+    enabled: ownerId !== null,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('import_batches').select('id, account_id, card_id, format, bank, period_start, period_end, row_count, created_at')
+        .eq('owner_id', ownerId ?? '').order('created_at', { ascending: false })
+      fail(error)
+      return z.array(batchSchema).parse(data)
+    },
+  })
+}
+
+export function useCategoryRules(ownerId: string | null) {
+  return useQuery({
+    queryKey: ['category_rules', ownerId],
+    enabled: ownerId !== null,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('category_rules').select('id, pattern, category_id, scope').eq('owner_id', ownerId ?? '')
+      fail(error)
+      return z.array(ruleSchema).parse(data)
+    },
+  })
+}
+
+export function useImportTemplates(ownerId: string | null) {
+  return useQuery({
+    queryKey: ['import_templates', ownerId],
+    enabled: ownerId !== null,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('import_templates').select('id, name, config').eq('owner_id', ownerId ?? '').order('name')
+      fail(error)
+      return z.array(templateSchema).parse(data)
+    },
+  })
+}
+
+export function useSaveTemplate() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (t: { name: string; config: Record<string, unknown> }) => {
+      const { error } = await supabase.from('import_templates').upsert(t, { onConflict: 'owner_id,name' })
+      fail(error)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['import_templates'] }),
+  })
+}
+
+export function useSaveRule() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (r: { pattern: string; category_id: string; scope: 'personal' | 'household' | null }) => {
+      const { error } = await supabase.from('category_rules').upsert(r, { onConflict: 'owner_id,pattern' })
+      fail(error)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['category_rules'] }),
+  })
+}
+
+export function useDeleteRule() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { error } = await supabase.from('category_rules').delete().eq('id', id)
+      fail(error)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['category_rules'] }),
+  })
+}
+
+export interface ImportPlan {
+  batch: { account_id: string | null; card_id: string | null; format: 'ofx' | 'csv'; bank: string | null; period_start: string | null; period_end: string | null }
+  inserts: TxInsert[]
+  /** Lançamentos manuais confirmados como o mesmo do extrato */
+  links: { id: string; fingerprint: string; external_id: string | null; original_description: string }[]
+}
+
+/** Salva uma importação confirmada. Devolve quantos entraram e quantos o banco recusou como duplicados. */
+export function useRunImport() {
+  const invalidate = useInvalidate()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (plan: ImportPlan) => {
+      const { data: batch, error: e1 } = await supabase.from('import_batches')
+        .insert({ ...plan.batch, row_count: plan.inserts.length }).select('id').single<{ id: string }>()
+      fail(e1)
+      if (!batch) throw new Error('Lote não criado')
+      let inserted = 0
+      for (let i = 0; i < plan.inserts.length; i += 500) {
+        const chunk = plan.inserts.slice(i, i + 500).map((r) => ({ ...r, import_batch_id: batch.id }))
+        const { data, error } = await supabase.from('transactions')
+          .upsert(chunk, { onConflict: 'owner_id,fingerprint', ignoreDuplicates: true }).select('id')
+        fail(error)
+        inserted += data?.length ?? 0
+      }
+      for (const l of plan.links) {
+        const { error } = await supabase.from('transactions')
+          .update({ fingerprint: l.fingerprint, external_id: l.external_id, original_description: l.original_description }).eq('id', l.id)
+        fail(error)
+      }
+      // Lote vazio (tudo já existia) não fica no histórico
+      if (inserted === 0) await supabase.from('import_batches').delete().eq('id', batch.id)
+      else await supabase.from('import_batches').update({ row_count: inserted }).eq('id', batch.id)
+      return { batchId: batch.id, inserted, skipped: plan.inserts.length - inserted, linked: plan.links.length }
+    },
+    onSettled: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: ['import_batches'] })]),
+  })
+}
+
+export function useUndoImport() {
+  const invalidate = useInvalidate()
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (batchId: string) => {
+      const { error } = await supabase.from('import_batches').delete().eq('id', batchId)
+      fail(error)
+    },
+    onSettled: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: ['import_batches'] })]),
+  })
+}
+
+export function useUpdateAccountReference() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async (p: { id: string; cents: number; date: string }) => {
+      const { error } = await supabase.from('accounts').update({ reference_balance_cents: p.cents, reference_date: p.date }).eq('id', p.id)
+      fail(error)
+    },
+    onSettled: invalidate,
+  })
+}
+
+/** Edição em lote: mesma alteração em vários lançamentos. */
+export function useBulkUpdate() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async ({ ids, patch }: { ids: string[]; patch: Partial<Pick<TxRow, 'category_id' | 'scope' | 'needs_review' | 'outside_average'>> }) => {
+      const { error } = await supabase.from('transactions').update(patch).in('id', ids)
+      fail(error)
+    },
+    onSettled: invalidate,
   })
 }

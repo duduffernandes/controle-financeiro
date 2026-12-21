@@ -1,0 +1,169 @@
+import { accountEffect, cardEffect } from '../domain/rules'
+import { suggestFromHistory } from '../domain/suggest'
+import type { Scope, Tx } from '../domain/types'
+import { applyRules, guessKind, type CategoryRule, type ImportKind } from './classify'
+import type { ExistingTx, RowStatus } from './dedupe'
+import { detectInstallment } from './installments'
+import type { ParsedRow } from './types'
+
+export type Source = { type: 'account'; id: string } | { type: 'card'; id: string }
+
+export const sourceKey = (s: Source) => `${s.type}:${s.id}`
+
+export interface ReviewRow {
+  row: ParsedRow
+  fingerprint: string
+  status: RowStatus
+  include: boolean
+  /** 'link': é o mesmo lançamento manual já existente; só marca como conferido */
+  action: 'insert' | 'link'
+  kind: ImportKind
+  categoryId: string | null
+  scope: Scope
+  installment: { number: number; total: number } | null
+  /** Conta de destino (transferência) ou cartão (pagamento de fatura) */
+  counterpartId: string | null
+}
+
+/** Lançamentos já gravados vistos pelo ponto de vista da origem (valor com sinal). */
+export type StoredTx = Tx & { fingerprint: string | null; externalId: string | null; importBatchId: string | null }
+
+/**
+ * @param batchSource origem (sourceKey) de cada lote de importação, para saber se uma
+ *        transferência veio do extrato de OUTRA conta.
+ */
+export function existingForSource(txs: StoredTx[], source: Source, batchSource: Map<string, string>): ExistingTx[] {
+  const out: ExistingTx[] = []
+  for (const t of txs) {
+    const signed = source.type === 'account' ? accountEffect(t, source.id) : -cardEffect(t, source.id)
+    if (signed === 0) continue
+    const fromOther = t.importBatchId !== null && batchSource.get(t.importBatchId) !== sourceKey(source) && isOtherSide(t, source)
+    out.push({
+      id: t.id, date: t.date, amountCents: t.amountCents, signedCents: signed, description: t.description,
+      fingerprint: t.fingerprint, externalId: t.externalId, importBatchId: t.importBatchId,
+      installmentNumber: t.installmentNumber, installmentTotal: t.installmentTotal,
+      otherSide: fromOther,
+    })
+  }
+  return out
+}
+
+function isOtherSide(t: Tx, source: Source): boolean {
+  // Cartão: pagamento da fatura já trazido pelo extrato da conta. Conta: transferência trazida pela outra conta.
+  return source.type === 'card' ? t.kind === 'card_payment' : t.kind === 'transfer'
+}
+
+export function buildReviewRows(input: {
+  rows: ParsedRow[]
+  fingerprints: string[]
+  statuses: RowStatus[]
+  source: Source
+  rules: CategoryRule[]
+  history: Tx[]
+  /** Cartões cuja conta de pagamento é a origem (para sugerir no pagamento de fatura) */
+  cardsPaidFromSource: string[]
+}): ReviewRow[] {
+  const { rows, fingerprints, statuses, source, rules, history } = input
+  return rows.map((row, i) => {
+    const status = statuses[i] ?? { kind: 'new' }
+    const kind = guessKind(row, source.type)
+    const rule = applyRules(row.description, rules)
+    const txKind = kind === 'ignore' ? 'expense' : kind
+    const sug = suggestFromHistory(history, row.description, txKind)
+    const canHousehold = kind === 'expense' || kind === 'refund'
+    const categoryId = kind === 'expense' || kind === 'income' || kind === 'refund' ? (rule?.categoryId ?? sug.categoryId) : null
+    const scope: Scope = canHousehold ? (rule?.scope ?? sug.scope ?? 'personal') : 'personal'
+    return {
+      row,
+      fingerprint: fingerprints[i] ?? '',
+      status,
+      include: status.kind !== 'duplicate' && kind !== 'ignore',
+      action: status.kind === 'match' ? 'link' : 'insert',
+      kind,
+      categoryId,
+      scope,
+      installment: detectInstallment(row.description),
+      counterpartId: kind === 'card_payment' && input.cardsPaidFromSource.length === 1 ? (input.cardsPaidFromSource[0] ?? null) : null,
+    }
+  })
+}
+
+export interface PlannedInsert {
+  kind: Exclude<ImportKind, 'ignore'>
+  scope: Scope
+  date: string
+  amount_cents: number
+  account_id: string | null
+  card_id: string | null
+  transfer_account_id: string | null
+  direction: 'in' | 'out' | null
+  category_id: string | null
+  description: string
+  original_description: string | null
+  notes: null
+  installment_number: number | null
+  installment_total: number | null
+  outside_average: boolean
+  fingerprint: string
+  external_id: string | null
+  needs_review: boolean
+}
+
+export interface BuiltPlan {
+  inserts: PlannedInsert[]
+  links: { id: string; fingerprint: string; external_id: string | null; original_description: string }[]
+  errors: { line: number; message: string }[]
+}
+
+/** Transforma a revisão em lançamentos. Linhas com problema viram erro explicado, nunca somem. */
+export function buildPlan(review: ReviewRow[], source: Source): BuiltPlan {
+  const inserts: PlannedInsert[] = []
+  const links: BuiltPlan['links'] = []
+  const errors: BuiltPlan['errors'] = []
+  for (const r of review) {
+    if (!r.include || r.kind === 'ignore') continue
+    const signed = r.row.signedCents
+    const amount = Math.abs(signed)
+    const original = r.row.original.slice(0, 300) || null
+    if (r.action === 'link' && r.status.kind === 'match') {
+      links.push({ id: r.status.txId, fingerprint: r.fingerprint, external_id: r.row.externalId, original_description: original ?? '' })
+      continue
+    }
+    const base = {
+      kind: r.kind, scope: (r.kind === 'expense' || r.kind === 'refund') ? r.scope : 'personal' as Scope,
+      date: r.row.date, amount_cents: amount, account_id: null as string | null, card_id: null as string | null,
+      transfer_account_id: null as string | null, direction: null as 'in' | 'out' | null,
+      category_id: r.kind === 'expense' || r.kind === 'income' || r.kind === 'refund' ? r.categoryId : null,
+      description: (r.row.description.trim() || 'Sem descrição').slice(0, 120),
+      original_description: original, notes: null,
+      installment_number: r.installment?.number ?? null, installment_total: r.installment?.total ?? null,
+      outside_average: false, fingerprint: r.fingerprint, external_id: r.row.externalId,
+      needs_review: false,
+    }
+    base.needs_review = base.category_id === null && (r.kind === 'expense' || r.kind === 'income' || r.kind === 'refund')
+    if (source.type === 'card') {
+      if (r.kind !== 'expense' && r.kind !== 'refund') {
+        errors.push({ line: r.row.line, message: 'Na fatura do cartão, use Gasto, Estorno ou Ignorar.' })
+        continue
+      }
+      inserts.push({ ...base, card_id: source.id })
+      continue
+    }
+    switch (r.kind) {
+      case 'expense': case 'income': case 'refund':
+        inserts.push({ ...base, account_id: source.id }); break
+      case 'settlement':
+        inserts.push({ ...base, account_id: source.id, direction: signed > 0 ? 'in' : 'out' }); break
+      case 'card_payment':
+        if (!r.counterpartId) { errors.push({ line: r.row.line, message: 'Escolha qual cartão foi pago.' }); break }
+        inserts.push({ ...base, account_id: source.id, card_id: r.counterpartId }); break
+      case 'transfer':
+        if (!r.counterpartId || r.counterpartId === source.id) { errors.push({ line: r.row.line, message: 'Escolha a outra conta da transferência.' }); break }
+        inserts.push(signed < 0
+          ? { ...base, account_id: source.id, transfer_account_id: r.counterpartId }
+          : { ...base, account_id: r.counterpartId, transfer_account_id: source.id })
+        break
+    }
+  }
+  return { inserts, links, errors }
+}
