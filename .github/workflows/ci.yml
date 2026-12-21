@@ -66,7 +66,7 @@ jobs:
             echo "ready=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          cat .github/supabase-public.env >> "$GITHUB_ENV"
+          grep -E '^VITE_[A-Z_]+=' .github/supabase-public.env >> "$GITHUB_ENV"
           echo "ready=true" >> "$GITHUB_OUTPUT"
       - if: steps.cfg.outputs.ready == 'true'
         uses: actions/setup-node@v7
