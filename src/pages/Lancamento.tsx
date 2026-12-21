@@ -1,0 +1,343 @@
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import {
+  toTx, useAccounts, useCards, useCategories, useDeleteTransactions, useInsertTransactions,
+  useRestoreTransactions, useTransactions, useUpdateTransaction, type TxInsert, type TxRow,
+} from '../data/finance'
+import { useViewer } from '../data/viewer'
+import { buildInstallments } from '../domain/rules'
+import { suggestFromHistory } from '../domain/suggest'
+import type { Direction, Scope, TxKind } from '../domain/types'
+import { todayInSaoPaulo, isIsoDate } from '../lib/dates'
+import { KIND_LABEL } from '../lib/labels'
+import { formatCents, parseBRLToCents } from '../lib/money'
+import { Button, Field, Notice } from '../components/ui'
+import { useToast } from '../components/Toast'
+
+const KINDS: TxKind[] = ['expense', 'income', 'transfer', 'refund', 'card_payment', 'settlement']
+
+function Chip({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" aria-pressed={selected} onClick={onClick}
+      className={`min-h-11 shrink-0 rounded-full border px-4 text-sm ${selected ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card text-ink'}`}>
+      {children}
+    </button>
+  )
+}
+
+function Select({ label, value, onChange, children }: {
+  label: string; value: string; onChange: (v: string) => void; children: ReactNode
+}) {
+  return (
+    <label className="flex flex-col gap-1">
+      <span className="text-sm font-medium">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)}
+        className="min-h-11 rounded-lg border border-line bg-card px-3 text-base text-ink">
+        {children}
+      </select>
+    </label>
+  )
+}
+
+export function Lancamento() {
+  const { id } = useParams()
+  const editing = id !== undefined
+  const { meId, readable } = useViewer()
+  const mine = useTransactions(meId)
+  const otherOwner = readable[0]?.id ?? null
+  const others = useTransactions(editing ? otherOwner : null)
+  const existing = editing ? [...(mine.data ?? []), ...(others.data ?? [])].find((t) => t.id === id) ?? null : null
+
+  if (editing && (mine.isPending || (otherOwner !== null && others.isPending))) return <p aria-live="polite">Carregando…</p>
+  if (editing && !existing) return <Notice tone="warn">Lançamento não encontrado ou sem permissão para ver.</Notice>
+  return <LancamentoForm key={existing?.id ?? 'novo'} existing={existing} history={mine.data ?? []} />
+}
+
+function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | null; history: TxRow[] }) {
+  const editing = existing !== null
+  const navigate = useNavigate()
+  const toast = useToast()
+  const { meId, canEdit } = useViewer()
+  const ownerId = existing?.owner_id ?? meId
+  const accounts = useAccounts(ownerId)
+  const cards = useCards(ownerId)
+  const categories = useCategories()
+
+  const [kind, setKind] = useState<TxKind>(existing?.kind ?? 'expense')
+  const [amountText, setAmountText] = useState(existing ? formatCents(existing.amount_cents).replace('R$ ', '') : '')
+  const [description, setDescription] = useState(existing?.description ?? '')
+  // undefined = a pessoa ainda não escolheu: usa a sugestão do histórico.
+  const [scopeChoice, setScope] = useState<Scope | undefined>(existing?.scope)
+  const [sourceChoice, setSource] = useState<string | undefined>(
+    existing ? (existing.card_id ? `card:${existing.card_id}` : `account:${existing.account_id ?? ''}`) : undefined,
+  )
+  const [categoryChoice, setCategoryId] = useState<string | null | undefined>(existing ? existing.category_id : undefined)
+  const [paymentAccount, setPaymentAccount] = useState(existing?.kind === 'card_payment' ? existing.account_id ?? '' : '')
+  const [transferTo, setTransferTo] = useState(existing?.transfer_account_id ?? '')
+  const [direction, setDirection] = useState<Direction>(existing?.direction ?? 'out')
+  const [date, setDate] = useState(existing?.date ?? todayInSaoPaulo())
+  const [installments, setInstallments] = useState('1')
+  const [outsideAverage, setOutsideAverage] = useState(existing?.outside_average ?? false)
+  const [error, setError] = useState<string | null>(null)
+
+  const insert = useInsertTransactions()
+  const update = useUpdateTransaction()
+  const del = useDeleteTransactions()
+  const restore = useRestoreTransactions()
+
+  const activeAccounts = useMemo(
+    () => (accounts.data ?? []).filter((a) => !a.archived || existing?.account_id === a.id),
+    [accounts.data, existing],
+  )
+  const activeCards = useMemo(
+    () => (cards.data ?? []).filter((c) => !c.archived || existing?.card_id === c.id),
+    [cards.data, existing],
+  )
+  const catKind = kind === 'income' ? 'income' : 'expense'
+  const cats = (categories.data ?? []).filter((c) => c.kind === catKind && !c.archived)
+  const usesCategory = kind === 'expense' || kind === 'income' || kind === 'refund'
+  const canBeHousehold = kind === 'expense' || kind === 'refund'
+  const allowsCard = kind === 'expense' || kind === 'refund'
+
+  // Sugestões pelo histórico (valem até a pessoa escolher).
+  const history = useMemo(() => historyRows.map(toTx), [historyRows])
+  const suggestion = useMemo(() => suggestFromHistory(history, description, kind), [history, description, kind])
+  const scope: Scope = scopeChoice ?? (canBeHousehold ? suggestion.scope ?? 'personal' : 'personal')
+  const categoryId = categoryChoice !== undefined ? categoryChoice : usesCategory ? suggestion.categoryId : null
+  const suggestedSource = suggestion.source && (allowsCard || suggestion.source.startsWith('account:')) ? suggestion.source : null
+  const source = sourceChoice ?? suggestedSource ?? (activeAccounts[0] ? `account:${activeAccounts[0].id}` : '')
+
+  const amount = parseBRLToCents(amountText)
+  const nInstallments = Number(installments)
+  const isCardSource = source.startsWith('card:')
+
+  function buildBase(): Omit<TxInsert, 'date' | 'amount_cents'> | null {
+    const [type, sid] = source.split(':') as ['account' | 'card' | '', string | undefined]
+    const base: Omit<TxInsert, 'date' | 'amount_cents'> = {
+      kind,
+      scope: canBeHousehold ? scope : 'personal',
+      account_id: null,
+      card_id: null,
+      transfer_account_id: null,
+      direction: kind === 'settlement' ? direction : null,
+      category_id: usesCategory ? categoryId : null,
+      description: description.trim() || KIND_LABEL[kind],
+      notes: null,
+      installment_number: null,
+      installment_total: null,
+      outside_average: outsideAverage,
+    }
+    if (kind === 'card_payment') {
+      if (type !== 'card' || !sid || !paymentAccount) return null
+      return { ...base, card_id: sid, account_id: paymentAccount }
+    }
+    if (!sid) return null
+    if (type === 'card') {
+      if (!allowsCard) return null
+      base.card_id = sid
+    } else base.account_id = sid
+    if (kind === 'transfer') {
+      if (!transferTo || transferTo === sid) return null
+      base.transfer_account_id = transferTo
+    }
+    return base
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (amount === null || amount <= 0) return setError('Digite um valor maior que zero, por exemplo 25,90.')
+    if (!isIsoDate(date)) return setError('Data inválida.')
+    const base = buildBase()
+    if (!base) return setError(kind === 'transfer' ? 'Escolha a conta de origem e uma de destino diferente.' : 'Escolha a conta ou o cartão.')
+    try {
+      if (editing && existing) {
+        await update.mutateAsync({ id: existing.id, ...base, date, amount_cents: amount,
+          installment_number: existing.installment_number, installment_total: existing.installment_total })
+        toast({ message: 'Lançamento atualizado.' })
+      } else if (kind === 'expense' && nInstallments > 1) {
+        const group = crypto.randomUUID()
+        const rows = buildInstallments(amount, nInstallments, date).map((p) => ({
+          ...base, date: p.date, amount_cents: p.amountCents, installment_group_id: group,
+          installment_number: p.installmentNumber, installment_total: p.installmentTotal,
+        }))
+        await insert.mutateAsync(rows)
+        toast({ message: `${nInstallments} parcelas lançadas, uma por mês.` })
+      } else {
+        await insert.mutateAsync([{ ...base, date, amount_cents: amount }])
+        toast({ message: 'Lançamento salvo.' })
+      }
+      void navigate('/lancamentos')
+    } catch {
+      setError('Não foi possível salvar. Verifique a conexão e tente de novo.')
+    }
+  }
+
+  async function onDelete(all: boolean) {
+    if (!existing) return
+    const ids = all && existing.installment_group_id
+      ? historyRows.filter((t) => t.installment_group_id === existing.installment_group_id).map((t) => t.id)
+      : [existing.id]
+    try {
+      const removed = await del.mutateAsync(ids)
+      toast({
+        message: ids.length > 1 ? `${ids.length} parcelas excluídas.` : 'Lançamento excluído.',
+        actionLabel: 'Desfazer',
+        onAction: () => restore.mutate(removed),
+      })
+      void navigate('/lancamentos')
+    } catch {
+      setError('Não foi possível excluir.')
+    }
+  }
+
+  const readOnly = editing && existing !== null && !canEdit(existing.owner_id)
+
+  if (!editing && accounts.isSuccess && activeAccounts.length === 0 && activeCards.length === 0) {
+    return (
+      <Notice tone="info">
+        Antes do primeiro lançamento, cadastre uma conta ou cartão.{' '}
+        <button className="underline" onClick={() => void navigate('/contas')}>Cadastrar agora</button>
+      </Notice>
+    )
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex min-w-0 flex-col gap-5" noValidate>
+      <h1 className="text-2xl font-semibold">{editing ? 'Editar lançamento' : 'Novo lançamento'}</h1>
+      {readOnly && <Notice tone="info">Você pode ver este lançamento, mas não editar.</Notice>}
+
+      <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-5">
+        {/* Valor primeiro, teclado numérico */}
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Valor</span>
+          <span className="flex items-baseline gap-2 border-b-2 border-line focus-within:border-brand">
+            <span className="text-2xl text-muted">R$</span>
+            <input autoFocus={!editing} inputMode="decimal" enterKeyHint="next" placeholder="0,00" value={amountText}
+              onChange={(e) => setAmountText(e.target.value.replace(/[^\d.,]/g, ''))}
+              className="num w-full bg-transparent py-2 text-4xl font-semibold text-ink outline-none" aria-describedby="valor-dica" />
+          </span>
+          <span id="valor-dica" className="text-sm text-muted">Use vírgula para os centavos: 25,90</span>
+        </label>
+
+        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Tipo">
+          {KINDS.map((k) => <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>{KIND_LABEL[k]}</Chip>)}
+        </div>
+
+        {canBeHousehold && (
+          <div role="radiogroup" aria-label="Pessoal ou Casa" className="grid grid-cols-2 rounded-xl border border-line bg-card p-1">
+            {(['personal', 'household'] as const).map((s) => (
+              <button key={s} type="button" role="radio" aria-checked={scope === s}
+                onClick={() => setScope(s)}
+                className={`min-h-11 rounded-lg text-sm font-medium ${scope === s ? 'bg-brand text-brand-ink' : 'text-ink'}`}>
+                {s === 'personal' ? 'Pessoal' : 'Casa (50/50)'}
+              </button>
+            ))}
+          </div>
+        )}
+        {canBeHousehold && scope === 'household' && (
+          <p className="-mt-3 text-sm text-muted">
+            O outro membro verá só data, descrição, valor, categoria, parcela e quem pagou. Nunca banco ou cartão.
+          </p>
+        )}
+
+        <Field label="Descrição" value={description} maxLength={120} placeholder="Ex.: Mercado, Farmácia"
+          onChange={(e) => setDescription(e.target.value)} />
+
+        {kind === 'card_payment' ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select label="Cartão" value={source} onChange={(v) => setSource(v)}>
+              <option value="">Escolha…</option>
+              {activeCards.map((c) => <option key={c.id} value={`card:${c.id}`}>{c.nickname}</option>)}
+            </Select>
+            <Select label="Pago com a conta" value={paymentAccount} onChange={setPaymentAccount}>
+              <option value="">Escolha…</option>
+              {activeAccounts.map((a) => <option key={a.id} value={a.id}>{a.nickname}</option>)}
+            </Select>
+          </div>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select label={kind === 'transfer' ? 'De' : kind === 'income' ? 'Entrou em' : 'Conta ou cartão'} value={source}
+              onChange={(v) => setSource(v)}>
+              <option value="">Escolha…</option>
+              <optgroup label="Contas">
+                {activeAccounts.map((a) => <option key={a.id} value={`account:${a.id}`}>{a.nickname}</option>)}
+              </optgroup>
+              {allowsCard && activeCards.length > 0 && (
+                <optgroup label="Cartões">
+                  {activeCards.map((c) => <option key={c.id} value={`card:${c.id}`}>{c.nickname}</option>)}
+                </optgroup>
+              )}
+            </Select>
+            {kind === 'transfer' && (
+              <Select label="Para" value={transferTo} onChange={setTransferTo}>
+                <option value="">Escolha…</option>
+                {activeAccounts.filter((a) => `account:${a.id}` !== source).map((a) => <option key={a.id} value={a.id}>{a.nickname}</option>)}
+              </Select>
+            )}
+            {kind === 'settlement' && (
+              <Select label="Sentido" value={direction} onChange={(v) => setDirection(v as Direction)}>
+                <option value="out">Eu paguei o acerto</option>
+                <option value="in">Eu recebi o acerto</option>
+              </Select>
+            )}
+          </div>
+        )}
+
+        {usesCategory && (
+          <fieldset>
+            <legend className="mb-2 text-sm font-medium">Categoria</legend>
+            <div className="flex flex-wrap gap-2">
+              {cats.map((c) => (
+                <Chip key={c.id} selected={categoryId === c.id}
+                  onClick={() => setCategoryId(categoryChoice === c.id ? null : c.id)}>
+                  {c.name}
+                </Chip>
+              ))}
+            </div>
+          </fieldset>
+        )}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
+          {kind === 'expense' && !editing && (
+            <Field label="Parcelas" type="number" inputMode="numeric" min={1} max={72} value={installments}
+              onChange={(e) => setInstallments(e.target.value)}
+              hint={nInstallments > 1 && amount ? `${nInstallments}× de cerca de ${formatCents(Math.floor(amount / nInstallments))}, uma por mês` : 'À vista = 1'} />
+          )}
+        </div>
+        {editing && existing?.installment_total && (
+          <p className="text-sm text-muted">Parcela {existing.installment_number}/{existing.installment_total}. A alteração vale só para esta parcela.</p>
+        )}
+        {(kind === 'expense' || kind === 'refund') && (
+          <label className="flex min-h-11 items-center gap-3 text-sm">
+            <input type="checkbox" className="h-5 w-5" checked={outsideAverage} onChange={(e) => setOutsideAverage(e.target.checked)} />
+            Gasto eventual (viagem, IPVA…): fica fora da média, mas conta no total
+          </label>
+        )}
+        {isCardSource && kind === 'expense' && nInstallments > 1 && (
+          <p className="text-sm text-muted">Cada parcela conta no mês em que é cobrada, não o total de uma vez.</p>
+        )}
+      </fieldset>
+
+      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+
+      {!readOnly && (
+        <div className="flex flex-wrap gap-3">
+          <Button type="submit" disabled={insert.isPending || update.isPending}>
+            {insert.isPending || update.isPending ? 'Salvando…' : 'Salvar'}
+          </Button>
+          <Button type="button" variant="ghost" onClick={() => void navigate(-1)}>Cancelar</Button>
+          {editing && (
+            <>
+              <Button type="button" variant="secondary" onClick={() => void onDelete(false)}>Excluir</Button>
+              {existing?.installment_group_id && (
+                <Button type="button" variant="secondary" onClick={() => void onDelete(true)}>Excluir todas as parcelas</Button>
+              )}
+            </>
+          )}
+        </div>
+      )}
+    </form>
+  )
+}

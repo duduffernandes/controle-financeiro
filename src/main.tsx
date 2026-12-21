@@ -4,6 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './auth/AuthProvider'
 import { App } from './App'
 import { applyTheme, readPrefs } from './lib/prefs'
+import { PrefsProvider } from './lib/PrefsContext'
+import { ToastProvider } from './components/Toast'
 import './index.css'
 
 const root = document.getElementById('root')
@@ -20,9 +22,13 @@ if (window.top !== window.self) {
   createRoot(root).render(
     <StrictMode>
       <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
+        <PrefsProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <App />
+            </AuthProvider>
+          </ToastProvider>
+        </PrefsProvider>
       </QueryClientProvider>
     </StrictMode>,
   )

@@ -1,0 +1,76 @@
+import { expect, test, type Page } from '@playwright/test'
+import { PASSWORD, USERS } from '../db/helpers'
+
+async function login(page: Page, who: 'eduardo' | 'camila') {
+  await page.goto('./')
+  await page.getByLabel('E-mail').fill(USERS[who])
+  await page.getByLabel('Senha').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+}
+
+test('gasto da Casa aparece para o outro só com os campos permitidos', async ({ page }, info) => {
+  const tag = info.project.name.includes('390') ? 'cel' : 'pc'
+  const cardName = `Cartão secreto ${tag}`
+  const desc = `Mercado do mês ${tag}`
+
+  await login(page, 'eduardo')
+  // Cadastra conta e cartão
+  await page.goto('./#/contas')
+  await page.getByRole('button', { name: '+ Nova conta' }).click()
+  await page.getByLabel('Banco').fill('Banco Fictício')
+  await page.getByLabel('Apelido').fill(`Corrente ${tag}`)
+  await page.getByLabel('Saldo em R$').fill('1.000,00')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText(`Corrente ${tag}`)).toBeVisible()
+
+  await page.getByRole('button', { name: '+ Novo cartão' }).click()
+  await page.getByLabel('Banco').fill('Banco Fictício')
+  await page.getByLabel('Apelido').fill(cardName)
+  await page.getByLabel('4 últimos dígitos (opcional)').fill('9876')
+  await page.getByLabel('Dia de fechamento').fill('3')
+  await page.getByLabel('Dia de vencimento').fill('10')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText(`${cardName} •••• 9876`)).toBeVisible()
+
+  // Lançamento rápido: valor primeiro, Casa, cartão, categoria
+  await page.goto('./#/novo')
+  await expect(page.getByLabel('Valor')).toBeFocused()
+  // Nada mais largo que a tela (sem rolagem lateral)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.getByLabel('Valor').fill('234,56')
+  await page.getByRole('radio', { name: 'Casa (50/50)' }).click()
+  await page.getByLabel('Descrição').fill(desc)
+  await page.getByLabel('Conta ou cartão').selectOption({ label: cardName })
+  await page.getByRole('button', { name: 'Mercado', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Mercado', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('Lançamento salvo.')).toBeVisible()
+  await expect(page.getByRole('link', { name: new RegExp(desc) })).toBeVisible()
+
+  await page.goto('./#/ajustes')
+  await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
+
+  // Camila vê o gasto na Casa, sem cartão
+  await login(page, 'camila')
+  await page.goto('./#/casa')
+  const item = page.getByRole('listitem').filter({ hasText: desc })
+  await expect(item).toBeVisible()
+  await expect(item).toContainText('pago por Eduardo')
+  await expect(item).toContainText('Mercado')
+  await expect(item).toContainText('R$ 234,56')
+  await expect(page.locator('body')).not.toContainText(cardName)
+  await expect(page.locator('body')).not.toContainText('9876')
+
+  // Camila contesta
+  await item.getByRole('button', { name: /Comentários/ }).click()
+  await item.getByLabel('Comentário').fill('Foi mesmo esse valor?')
+  await item.getByRole('button', { name: 'Contestar' }).click()
+  await expect(item).toContainText('contestou')
+  // Não pode editar o gasto do Eduardo
+  await expect(item.getByRole('link', { name: 'Editar' })).toHaveCount(0)
+
+  // Nos lançamentos pessoais dela, o gasto do Eduardo não aparece
+  await page.goto('./#/lancamentos')
+  await expect(page.locator('body')).not.toContainText(desc)
+})

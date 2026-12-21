@@ -3,12 +3,23 @@ import { useAuth } from '../auth/AuthProvider'
 import { useHousehold } from '../data/household'
 import { whoSeesMyData } from '../lib/accessSummary'
 import { Notice } from '../components/ui'
+import { Money } from '../components/Money'
+import { toTx, useAccounts, useTransactions } from '../data/finance'
+import { currentBalance } from '../domain/rules'
+import { useMemo } from 'react'
 
 export function Inicio() {
   const { status } = useAuth()
   const meId = status.kind === 'ready' ? status.session.user.id : ''
   const hasMfa = status.kind === 'ready' && status.hasMfa
   const { data, isPending, isError, refetch } = useHousehold()
+  const accounts = useAccounts(meId || null)
+  const txs = useTransactions(meId || null)
+  const bank = useMemo(() => {
+    const all = (txs.data ?? []).map(toTx)
+    return (accounts.data ?? []).filter((a) => !a.archived).reduce((s, a) => s + currentBalance(
+      { id: a.id, ownerId: a.owner_id, referenceBalanceCents: a.reference_balance_cents, referenceDate: a.reference_date }, all), 0)
+  }, [accounts.data, txs.data])
 
   if (isPending) return <p aria-live="polite">Carregando…</p>
   if (isError)
@@ -44,6 +55,16 @@ export function Inicio() {
         </Notice>
       )}
 
+      <section aria-labelledby="saldo" className="rounded-xl border border-line bg-card p-4">
+        <h2 id="saldo" className="text-sm text-muted">Saldo bancário (suas contas)</h2>
+        {accounts.data && accounts.data.length === 0 ? (
+          <p className="mt-1">Cadastre suas contas para ver o saldo. <Link to="/contas" className="underline">Cadastrar</Link></p>
+        ) : (
+          <Link to="/contas" className="mt-1 block text-3xl font-semibold"><Money cents={bank} /></Link>
+        )}
+        <p className="mt-1 text-sm text-muted">Inclui 100% do que você pagou pela casa. O "disponível de verdade" e a média chegam na Fase 4.</p>
+      </section>
+
       <section aria-labelledby="privacidade" className="rounded-xl border border-line bg-card p-4">
         <h2 id="privacidade" className="mb-2 font-semibold">Quem vê o quê</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -54,7 +75,7 @@ export function Inicio() {
 
       <section aria-labelledby="proximos" className="text-sm text-muted">
         <h2 id="proximos" className="mb-1 font-semibold text-ink">Em construção</h2>
-        <p>Contas, lançamentos, importação de extratos e o comparativo com a média chegam nas próximas fases.</p>
+        <p>Importação de extratos, comparativo com a média e acerto da casa chegam nas próximas fases.</p>
       </section>
     </div>
   )

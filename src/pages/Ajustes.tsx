@@ -1,9 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { grantFor, useHousehold, useSetGrant, useUpdateMyName, type Grant, type Person } from '../data/household'
 import { supabase } from '../lib/supabase'
 import { authErrorMessage } from '../lib/authErrors'
-import { applyTheme, readPrefs, writePrefs, type Theme } from '../lib/prefs'
+import type { Theme } from '../lib/prefs'
+import { usePrefs } from '../lib/PrefsContext'
+import { useCategories, useSaveCategory, type Category } from '../data/finance'
 import { Button, Field, Notice, Section } from '../components/ui'
 
 export function Ajustes() {
@@ -17,6 +20,12 @@ export function Ajustes() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-semibold">Ajustes</h1>
       {me && <Perfil me={me} />}
+      <Section title="Contas e cartões" id="contas-link">
+        <Link to="/contas" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 font-medium">
+          Gerenciar contas e cartões
+        </Link>
+      </Section>
+      {data && <Categorias householdId={data.household.id} />}
       <DoisFatores isAdmin={me?.role === 'admin'} />
       {me?.role === 'admin' && data && <Permissoes people={data.people} grants={data.grants} aal2={aal2} />}
       <Aparencia />
@@ -163,11 +172,7 @@ function Permissoes({ people, grants, aal2 }: { people: Person[]; grants: Grant[
 }
 
 function Aparencia() {
-  const [prefs, setPrefs] = useState(readPrefs)
-  useEffect(() => {
-    writePrefs(prefs)
-    applyTheme(prefs.theme)
-  }, [prefs])
+  const { prefs, setPrefs } = usePrefs()
   const options: { value: Theme; label: string }[] = [
     { value: 'system', label: 'Automático' },
     { value: 'light', label: 'Claro' },
@@ -181,7 +186,7 @@ function Aparencia() {
           <label key={o.value}
             className={`flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm ${prefs.theme === o.value ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card'}`}>
             <input type="radio" name="tema" className="sr-only" value={o.value} checked={prefs.theme === o.value}
-              onChange={() => setPrefs({ ...prefs, theme: o.value })} />
+              onChange={() => setPrefs({ theme: o.value })} />
             {o.label}
           </label>
         ))}
@@ -198,6 +203,56 @@ function Instalar() {
         <li><strong>Android (Chrome):</strong> menu ⋮ → “Instalar app”.</li>
         <li><strong>Windows/Mac (Chrome ou Edge):</strong> ícone de instalar na barra de endereço.</li>
       </ul>
+    </Section>
+  )
+}
+
+function CategoryRow({ c }: { c: Category }) {
+  const save = useSaveCategory()
+  const [name, setName] = useState(c.name)
+  return (
+    <li className="flex items-center gap-2 py-1">
+      <label className="sr-only" htmlFor={`cat-${c.id}`}>Nome da categoria</label>
+      <input id={`cat-${c.id}`} value={name} maxLength={40} onChange={(e) => setName(e.target.value)}
+        onBlur={() => { if (name.trim() && name.trim() !== c.name) save.mutate({ ...c, name: name.trim() }) }}
+        className={`min-h-11 grow rounded-lg border border-line bg-card px-3 ${c.archived ? 'text-muted line-through' : ''}`} />
+      <Button variant="ghost" onClick={() => save.mutate({ ...c, archived: !c.archived })}>
+        {c.archived ? 'Reativar' : 'Arquivar'}
+      </Button>
+    </li>
+  )
+}
+
+function Categorias({ householdId }: { householdId: string }) {
+  const categories = useCategories()
+  const save = useSaveCategory()
+  const [kind, setKind] = useState<'expense' | 'income'>('expense')
+  const [name, setName] = useState('')
+  const list = (categories.data ?? []).filter((c) => c.kind === kind)
+  function add(e: FormEvent) {
+    e.preventDefault()
+    if (!name.trim()) return
+    save.mutate({ household_id: householdId, name: name.trim(), kind }, { onSuccess: () => setName('') })
+  }
+  return (
+    <Section title="Categorias" id="categorias">
+      <p className="mb-3 text-sm text-muted">Compartilhadas pela casa: os dois veem os nomes, nunca os valores pessoais.</p>
+      <div role="radiogroup" aria-label="Tipo de categoria" className="mb-3 inline-flex rounded-xl border border-line bg-card p-1">
+        {(['expense', 'income'] as const).map((k) => (
+          <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}
+            className={`min-h-11 rounded-lg px-4 text-sm ${kind === k ? 'bg-brand text-brand-ink' : ''}`}>
+            {k === 'expense' ? 'Gastos' : 'Receitas'}
+          </button>
+        ))}
+      </div>
+      <ul className="mb-3">{list.map((c) => <CategoryRow key={c.id} c={c} />)}</ul>
+      <form onSubmit={add} className="flex gap-2">
+        <label className="sr-only" htmlFor="nova-categoria">Nova categoria</label>
+        <input id="nova-categoria" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="Nova categoria"
+          className="min-h-11 grow rounded-lg border border-line bg-card px-3" />
+        <Button type="submit" variant="secondary" disabled={!name.trim() || save.isPending}>Adicionar</Button>
+      </form>
+      {save.isError && <p role="alert" className="mt-2 text-sm text-bad">Não foi possível salvar (o nome já existe?).</p>}
     </Section>
   )
 }

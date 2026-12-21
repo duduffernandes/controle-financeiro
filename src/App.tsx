@@ -8,6 +8,10 @@ import { NovaSenha } from './pages/NovaSenha'
 import { VerificarCodigo } from './pages/VerificarCodigo'
 import { Inicio } from './pages/Inicio'
 import { Ajustes } from './pages/Ajustes'
+import { Lancamentos } from './pages/Lancamentos'
+import { Lancamento } from './pages/Lancamento'
+import { Contas } from './pages/Contas'
+import { Casa } from './pages/Casa'
 
 function AppRoutes() {
   const { status } = useAuth()
@@ -29,6 +33,11 @@ function AppRoutes() {
     <Routes>
       <Route element={<Layout />}>
         <Route index element={<Inicio />} />
+        <Route path="/lancamentos" element={<Lancamentos />} />
+        <Route path="/lancamentos/:id" element={<Lancamento />} />
+        <Route path="/novo" element={<Lancamento key="novo" />} />
+        <Route path="/contas" element={<Contas />} />
+        <Route path="/casa" element={<Casa />} />
         <Route path="/ajustes" element={<Ajustes />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

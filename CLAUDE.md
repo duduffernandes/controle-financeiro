@@ -59,6 +59,19 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   áreas de toque ≥ 44 px). Números com a classe `num` (algarismos alinhados).
 - Operação sem custo: planos gratuitos do GitHub e do Supabase. Avise antes de propor algo pago.
 
+## Modelo de dados (Fase 2)
+
+- `categories`: compartilhadas pela casa (só nomes). Arquivar em vez de excluir.
+- `accounts`, `cards`, `transactions`: pessoais (`owner_id`). `household_id` é preenchido por trigger;
+  conta/cartão/categoria do lançamento são validados por trigger (mesmo dono/casa).
+- `transactions.amount_cents` é sempre **positivo**; o `kind` define o sentido:
+  `expense`, `income`, `refund`, `transfer`, `card_payment`, `settlement` (com `direction`).
+  Só `expense`/`refund` podem ser `scope = 'household'`.
+- `household_expenses`: cópia mínima mantida por `private.sync_household_expense()`. Estorno entra
+  negativo. Cliente só lê. `expense_comments`: comentário/contestação (`author_id` forçado por trigger).
+- Regras de cálculo em `src/domain/rules.ts` (gasto, saldo bancário, saldo atual, parcelas).
+- Produção recebe migrações pelo conector do Supabase (o CLI não alcança o projeto deste ambiente).
+
 ## Comandos
 
 ```bash
