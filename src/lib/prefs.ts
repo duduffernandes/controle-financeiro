@@ -5,9 +5,13 @@ export type Theme = 'system' | 'light' | 'dark'
 export interface Prefs {
   theme: Theme
   hideValues: boolean
+  /** Janela da média na tela inicial (meses) */
+  averageWindow: 3 | 6 | 12
+  /** Visão da média: meu custo real ou custo total da casa */
+  averageView: 'me' | 'house'
 }
 
-const defaults: Prefs = { theme: 'system', hideValues: false }
+const defaults: Prefs = { theme: 'system', hideValues: false, averageWindow: 3, averageView: 'me' }
 
 export function readPrefs(): Prefs {
   try {
@@ -17,6 +21,8 @@ export function readPrefs(): Prefs {
     return {
       theme: parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : 'system',
       hideValues: parsed.hideValues === true,
+      averageWindow: parsed.averageWindow === 6 || parsed.averageWindow === 12 ? parsed.averageWindow : 3,
+      averageView: parsed.averageView === 'house' ? 'house' : 'me',
     }
   } catch {
     return defaults

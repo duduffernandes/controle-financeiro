@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accountEffect, addMonths, buildInstallments, cardEffect, currentBalance, incomeEffect,
+  accountEffect, addMonths, availableNow, buildInstallments, nextDueDate, openCardDebt, cardEffect, currentBalance, incomeEffect,
   spendingByCategory, spendingEffect, splitInstallments,
 } from './rules'
 import type { Tx } from './types'
@@ -107,5 +107,30 @@ describe('regra 5: parcelamento', () => {
     expect(addMonths('2026-11-15', 3)).toBe('2027-02-15')
     expect(addMonths('2027-12-29', 2)).toBe('2028-02-29')
     expect(addMonths('2026-03-31', -1)).toBe('2026-02-28')
+  })
+})
+
+describe('Início: disponível e vencimentos', () => {
+  it('disponível de verdade desconta faturas em aberto, sem somar cartão com crédito', () => {
+    expect(availableNow(500000, [123456, -2000])).toBe(376544)
+    expect(availableNow(500000, [100000], 30000)).toBe(370000)
+  })
+  it('dívida do cartão até hoje, sem parcelas futuras e sem contar o pagamento duas vezes', () => {
+    const base = { ownerId: 'u', scope: 'personal' as const, accountId: null, transferAccountId: null, direction: null, categoryId: null,
+      description: 'x', installmentNumber: null, installmentTotal: null, outsideAverage: false }
+    const txs = [
+      { ...base, id: '1', kind: 'expense' as const, date: '2026-03-01', amountCents: 30000, cardId: 'c' },
+      { ...base, id: '2', kind: 'expense' as const, date: '2026-04-01', amountCents: 30000, cardId: 'c' }, // parcela futura
+      { ...base, id: '3', kind: 'card_payment' as const, date: '2026-03-10', amountCents: 10000, cardId: 'c', accountId: 'a' },
+      { ...base, id: '4', kind: 'refund' as const, date: '2026-03-11', amountCents: 5000, cardId: 'c' },
+    ]
+    expect(openCardDebt(txs, 'c', '2026-03-15')).toBe(15000)
+  })
+  it('próximo vencimento: hoje conta, dia 31 em fevereiro, virada de ano', () => {
+    expect(nextDueDate('2026-03-10', 10)).toBe('2026-03-10')
+    expect(nextDueDate('2026-03-11', 10)).toBe('2026-04-10')
+    expect(nextDueDate('2026-01-31', 31)).toBe('2026-01-31')
+    expect(nextDueDate('2026-02-01', 31)).toBe('2026-02-28')
+    expect(nextDueDate('2026-12-20', 5)).toBe('2027-01-05')
   })
 })

@@ -1,5 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
+import { AcertoCasa } from '../components/AcertoCasa'
 import { useAddComment, useCategories, useCommentCounts, useComments, useHouseholdExpenses, type HouseholdExpense } from '../data/finance'
 import { useViewer } from '../data/viewer'
 import { formatDateBR, todayInSaoPaulo } from '../lib/dates'
@@ -56,21 +57,29 @@ function Comments({ expense }: { expense: HouseholdExpense }) {
 
 export function Casa() {
   const { meId, people, nameOf } = useViewer()
-  const [month, setMonth] = useState<YearMonth>(monthOf(todayInSaoPaulo()))
+  const [params, setParams] = useSearchParams()
+  const month: YearMonth = params.get('mes') ?? monthOf(todayInSaoPaulo())
+  const categoryFilter = params.get('categoria')
+  const setMonth = (m: YearMonth) => {
+    const next = new URLSearchParams(params)
+    next.set('mes', m)
+    setParams(next, { replace: true })
+  }
   const [open, setOpen] = useState<string | null>(null)
   const expenses = useHouseholdExpenses()
   const categories = useCategories()
   const counts = useCommentCounts()
   const catName = (id: string | null) => categories.data?.find((c) => c.id === id)?.name ?? 'Sem categoria'
 
-  const inMonth = useMemo(() => (expenses.data ?? []).filter((e) => monthOf(e.date) === month), [expenses.data, month])
-  const total = inMonth.reduce((s, e) => s + e.amount_cents, 0)
-  const byPayer = people.map((p) => ({ person: p, cents: inMonth.filter((e) => e.paid_by === p.id).reduce((s, e) => s + e.amount_cents, 0) }))
+  const allInMonth = useMemo(() => (expenses.data ?? []).filter((e) => monthOf(e.date) === month), [expenses.data, month])
+  const inMonth = categoryFilter ? allInMonth.filter((e) => (e.category_id ?? 'none') === categoryFilter) : allInMonth
+  const total = allInMonth.reduce((s, e) => s + e.amount_cents, 0)
+  const byPayer = people.map((p) => ({ person: p, cents: allInMonth.filter((e) => e.paid_by === p.id).reduce((s, e) => s + e.amount_cents, 0) }))
   const byCategory = useMemo(() => {
     const m = new Map<string | null, number>()
-    for (const e of inMonth) m.set(e.category_id, (m.get(e.category_id) ?? 0) + e.amount_cents)
+    for (const e of allInMonth) m.set(e.category_id, (m.get(e.category_id) ?? 0) + e.amount_cents)
     return [...m.entries()].sort((a, b) => b[1] - a[1])
-  }, [inMonth])
+  }, [allInMonth])
 
   return (
     <div className="flex flex-col gap-6">
@@ -86,20 +95,20 @@ export function Casa() {
         <Notice tone="bad">Não foi possível carregar. <button className="underline" onClick={() => void expenses.refetch()}>Tentar de novo</button></Notice>
       ) : (
         <>
-          <section aria-labelledby="resumo-casa" className="grid gap-3 sm:grid-cols-3">
+          <section aria-labelledby="resumo-casa" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <h2 id="resumo-casa" className="sr-only">Resumo do mês</h2>
-            <div className="rounded-xl border border-line bg-card p-4">
+            <div className="col-span-2 rounded-xl border border-line bg-card p-4 sm:col-span-1">
               <p className="text-sm text-muted">Total da casa no mês</p>
               <p className="text-2xl font-semibold"><Money cents={total} /></p>
             </div>
             {byPayer.map(({ person, cents }) => (
               <div key={person.id} className="rounded-xl border border-line bg-card p-4">
                 <p className="text-sm text-muted">Pago por {person.id === meId ? 'você' : person.name}</p>
-                <p className="text-2xl font-semibold"><Money cents={cents} /></p>
+                <p className="text-xl font-semibold sm:text-2xl"><Money cents={cents} /></p>
               </div>
             ))}
           </section>
-          <p className="text-sm text-muted">O acerto 50/50 (quem deve quanto a quem) chega na próxima fase.</p>
+          <AcertoCasa month={month} />
 
           {byCategory.length > 0 && (
             <section aria-labelledby="por-categoria">
@@ -109,7 +118,9 @@ export function Casa() {
                 <tbody className="divide-y divide-line">
                   {byCategory.map(([cat, cents]) => (
                     <tr key={cat ?? 'none'}>
-                      <td className="py-2">{catName(cat)}</td>
+                      <td className="py-2">
+                        <Link className="underline-offset-2 hover:underline" to={`/casa?mes=${month}&categoria=${cat ?? 'none'}#lista-casa`}>{catName(cat)}</Link>
+                      </td>
                       <td className="py-2 text-right"><Money cents={cents} /></td>
                     </tr>
                   ))}
@@ -120,6 +131,12 @@ export function Casa() {
 
           <section aria-labelledby="lista-casa">
             <h2 id="lista-casa" className="mb-2 font-semibold">Lançamentos da casa</h2>
+            {categoryFilter && (
+              <p className="mb-2 text-sm">
+                Filtrando por <strong>{catName(categoryFilter === 'none' ? null : categoryFilter)}</strong>.{' '}
+                <button className="underline" onClick={() => { const n = new URLSearchParams(params); n.delete('categoria'); setParams(n) }}>Limpar</button>
+              </p>
+            )}
             {inMonth.length === 0 ? (
               <Notice tone="info">
                 Nenhum gasto da casa neste mês. Ao lançar, escolha <strong>Casa (50/50)</strong>.{' '}

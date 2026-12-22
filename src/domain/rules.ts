@@ -110,3 +110,30 @@ export function buildInstallments(totalCents: Cents, n: number, firstDate: IsoDa
     installmentTotal: n,
   }))
 }
+
+/** Dívida em aberto do cartão até hoje (compras − estornos − pagamentos). Parcelas futuras não entram. */
+export function openCardDebt(txs: Tx[], cardId: string, today: IsoDate): Cents {
+  let total = 0
+  for (const t of txs) if (t.date <= today) total += cardEffect(t, cardId)
+  return total
+}
+
+/**
+ * Regra 9: disponível de verdade = saldo − faturas em aberto − contas a pagar até o fim do mês.
+ * Cartão com saldo a favor (negativo) não aumenta o disponível. Conta a pagar no cartão já está na fatura:
+ * não passe ela de novo em `billsDue`.
+ */
+export function availableNow(balance: Cents, cardDebts: Cents[], billsDue: Cents = 0): Cents {
+  return balance - cardDebts.reduce((s, d) => s + Math.max(0, d), 0) - billsDue
+}
+
+/** Próximo vencimento a partir de hoje (o próprio dia conta). Dia 31 em mês curto vira o último dia. */
+export function nextDueDate(today: IsoDate, dueDay: number): IsoDate {
+  const [y, m, d] = today.split('-').map(Number) as [number, number, number]
+  const clamp = (yy: number, mm: number) => Math.min(dueDay, daysInMonth(yy, mm))
+  const fmt = (yy: number, mm: number, dd: number) => `${yy}-${mm.toString().padStart(2, '0')}-${dd.toString().padStart(2, '0')}`
+  if (clamp(y, m) >= d) return fmt(y, m, clamp(y, m))
+  const ny = m === 12 ? y + 1 : y
+  const nm = m === 12 ? 1 : m + 1
+  return fmt(ny, nm, clamp(ny, nm))
+}

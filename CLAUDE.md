@@ -86,6 +86,20 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Sem categoria → `needs_review`; editar o lançamento ou "Já revisei" limpa.
 - PDF de fatura ainda não: precisa de amostra real de cada banco (em `amostras-privadas/`).
 
+## Início, média e acerto (Fase 4)
+
+- Acerto: `settle(pagoA, pagoB) = trunc((pagoA − pagoB) / 2)`; o centavo ímpar fica com quem pagou mais.
+  "Meu custo real" usa a MESMA regra (`myHouseholdShare`), então acerto e custo sempre batem.
+  Regras em `src/domain/settlement.ts`; média em `src/domain/average.ts` (mês em andamento comparado
+  até o mesmo dia; meses sem dados ficam fora; "fora da média" sai da comparação e fica no total).
+- `household_settlements` (Pix de acerto, visível aos dois; só o autor desfaz) e `household_months`
+  (fechamento; a foto `paid`/`total_cents` é calculada por trigger no servidor; sem update; reabrir só
+  quem fechou, em 24 h). Saldo pendente = Σ acertos atuais de todos os meses + Pix (ajustes de meses
+  fechados aparecem separados, sem reescrever o passado).
+- O lançamento "Pix de acerto" na conta é pessoal e opcional (kind `settlement`).
+- Disponível de verdade = saldo (corrente + dinheiro) − faturas em aberto até hoje (contas a pagar: Fase 5).
+- Preferências da média (`averageWindow`, `averageView`) ficam em `cf-prefs` (não financeiras).
+
 ## Comandos
 
 ```bash

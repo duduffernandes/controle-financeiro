@@ -517,3 +517,97 @@ export function useBulkUpdate() {
     onSettled: invalidate,
   })
 }
+
+// ----------------------------------------------------------------------------
+// Fase 4: acerto da casa
+// ----------------------------------------------------------------------------
+const settlementSchema = z.object({
+  id: z.uuid(), from_id: z.uuid(), to_id: z.uuid(), amount_cents: z.number().int(),
+  date: z.string(), note: z.string().nullable(), created_by: z.uuid(), created_at: z.string(),
+})
+export type SettlementRow = z.infer<typeof settlementSchema>
+
+const monthCloseSchema = z.object({
+  month: z.string(), paid: z.record(z.string(), z.number().int()), total_cents: z.number().int(),
+  closed_by: z.uuid(), closed_at: z.string(),
+})
+export type MonthCloseRow = z.infer<typeof monthCloseSchema>
+
+export function useSettlements() {
+  return useQuery({
+    queryKey: ['household_settlements'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('household_settlements')
+        .select('id, from_id, to_id, amount_cents, date, note, created_by, created_at').order('date', { ascending: false })
+      fail(error)
+      return z.array(settlementSchema).parse(data)
+    },
+  })
+}
+
+export function useMonthCloses() {
+  return useQuery({
+    queryKey: ['household_months'],
+    queryFn: async () => {
+      const { data, error } = await supabase.from('household_months').select('month, paid, total_cents, closed_by, closed_at').order('month')
+      fail(error)
+      return z.array(monthCloseSchema).parse(data)
+    },
+  })
+}
+
+export function useAddSettlement() {
+  const qc = useQueryClient()
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async (p: { from_id: string; to_id: string; amount_cents: number; date: string; note: string | null; myAccountId: string | null; meIsPayer: boolean }) => {
+      const { error } = await supabase.from('household_settlements')
+        .insert({ from_id: p.from_id, to_id: p.to_id, amount_cents: p.amount_cents, date: p.date, note: p.note })
+      fail(error)
+      // Opcional: o mesmo Pix na MINHA conta (pessoal), para o saldo bancário bater
+      if (p.myAccountId) {
+        const { error: e2 } = await supabase.from('transactions').insert({
+          kind: 'settlement', scope: 'personal', date: p.date, amount_cents: p.amount_cents, account_id: p.myAccountId,
+          direction: p.meIsPayer ? 'out' : 'in', description: 'Pix de acerto da casa',
+        })
+        fail(e2)
+      }
+    },
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: ['household_settlements'] }), invalidate()]),
+  })
+}
+
+export function useDeleteSettlement() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const { data, error } = await supabase.from('household_settlements').delete().eq('id', id).select('id')
+      fail(error)
+      if (!data?.length) throw new Error('Só quem registrou pode desfazer.')
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['household_settlements'] }),
+  })
+}
+
+export function useCloseMonth() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (month: string) => {
+      const { error } = await supabase.from('household_months').insert({ month })
+      fail(error)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['household_months'] }),
+  })
+}
+
+export function useReopenMonth() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (month: string) => {
+      const { data, error } = await supabase.from('household_months').delete().eq('month', month).select('month')
+      fail(error)
+      if (!data?.length) throw new Error('Só quem fechou pode reabrir, e só no mesmo dia.')
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['household_months'] }),
+  })
+}
