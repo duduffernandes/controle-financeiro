@@ -1,11 +1,12 @@
 import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
 
-type Variant = 'primary' | 'secondary' | 'ghost'
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const variants: Record<Variant, string> = {
   primary: 'bg-brand text-brand-ink hover:opacity-90',
   secondary: 'border border-line bg-card text-ink hover:bg-paper',
   ghost: 'text-ink hover:bg-card',
+  danger: 'bg-bad text-paper hover:opacity-90',
 }
 
 export function Button({

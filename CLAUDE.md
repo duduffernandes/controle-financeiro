@@ -131,6 +131,18 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   Economia realizada = Σ max(0, referência − gasto do alvo) nos meses completos após a decisão.
 - No celular a barra tem Início, Lançamentos, Casa, Planejar, Economizar; Ajustes é a engrenagem no topo.
 
+## Acabamento (Fase 7)
+
+- **Seus dados** (Ajustes → `src/components/SeusDados.tsx`): cópia JSON (`src/backup/format.ts`, colunas
+  explícitas por tabela, nunca `household_id`), planilha CSV (`;`, vírgula decimal, BOM, proteção contra
+  fórmulas) e restauração que só ACRESCENTA (`planRestore`: só linhas da própria pessoa; categorias por
+  nome; respeita os únicos do banco). Arquivo gerado e baixado no aparelho; nunca enviado.
+  Excluir meus dados (`deleteMyData`) exige digitar EXCLUIR; itens da Casa no Planejar e Pix ficam.
+- Telas carregadas sob demanda (`React.lazy`); o Início vem no pacote principal.
+- Acessibilidade: `tests/e2e/acessibilidade.spec.ts` roda o axe (WCAG 2.1 AA) em todas as telas,
+  claro e escuro. Tela nova entra na lista `PAGES`.
+- Revisão de segurança em `docs/SEGURANCA.md`; guia para o casal em `docs/GUIA.md` (link em Ajustes).
+
 ## Comandos
 
 ```bash

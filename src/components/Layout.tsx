@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { HideValuesButton } from './Money'
 
@@ -65,7 +66,9 @@ export function Layout() {
         </NavLink>
       </div>
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-4xl px-4 pb-32 pt-2 md:px-8 md:pb-10 md:pt-6">
-        <Outlet />
+        <Suspense fallback={<p role="status" className="py-8 text-muted">Carregando…</p>}>
+          <Outlet />
+        </Suspense>
       </main>
       {!onForm && (
         <Link to="/novo" aria-label="Novo lançamento"

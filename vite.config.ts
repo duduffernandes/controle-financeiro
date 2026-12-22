@@ -79,6 +79,7 @@ export default defineConfig(({ mode, command }) => {
     ],
     server: { host: '127.0.0.1', port: 5173, strictPort: true },
     preview: { host: '127.0.0.1', port: 4173, strictPort: true },
-    build: { sourcemap: false },
+    // Bibliotecas base (React, Supabase, Zod) ≈ 200 KB comprimidos; as telas carregam sob demanda.
+    build: { sourcemap: false, chunkSizeWarningLimit: 750 },
   }
 })

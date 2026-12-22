@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { RegrasCategoria } from '../components/RegrasCategoria'
+import { SeusDados } from '../components/SeusDados'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { grantFor, useHousehold, useSetGrant, useUpdateMyName, type Grant, type Person } from '../data/household'
@@ -34,7 +35,14 @@ export function Ajustes() {
       <DoisFatores isAdmin={me?.role === 'admin'} />
       {me?.role === 'admin' && data && <Permissoes people={data.people} grants={data.grants} aal2={aal2} />}
       <Aparencia />
+      {meId && <SeusDados meId={meId} />}
       <Instalar />
+      <Section title="Ajuda" id="ajuda">
+        <a href="https://github.com/duduffernandes/controle-financeiro/blob/main/docs/GUIA.md" target="_blank" rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 font-medium">
+          Abrir o guia de uso<span className="sr-only"> (abre em nova aba)</span>
+        </a>
+      </Section>
       <Section title="Sair" id="sair">
         <p className="mb-3 text-sm text-muted">Sair apaga a sessão e os dados guardados neste aparelho.</p>
         <Button variant="secondary" onClick={() => void signOut()}>Sair deste aparelho</Button>

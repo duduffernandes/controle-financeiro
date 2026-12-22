@@ -241,7 +241,7 @@ export function Lancamentos() {
                           ? <span className="text-muted"><span className="sr-only">transferência de </span><Money cents={t.amount_cents} className="font-medium" /></span>
                           : <Money cents={signedAmount(t)} signed className="font-medium" />}
                         {t.scope === 'household' && (
-                          <span className="rounded bg-accent/15 px-1.5 text-xs font-medium text-accent">Casa</span>
+                          <span className="rounded bg-accent/15 px-1.5 text-xs font-medium text-ink">Casa</span>
                         )}
                       </span>
                     </Link>
