@@ -7,6 +7,7 @@ const ICONS = {
   house: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6M2 12l10-8 10 8',
   bank: 'M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18',
   plan: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 14h3M8 17h6',
+  save: 'M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6',
   upload: 'M12 16V4M7 9l5-5 5 5M4 16v4h16v-4',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
 }
@@ -15,11 +16,13 @@ const inicio = { to: '/', label: 'Início', icon: ICONS.home }
 const lancamentos = { to: '/lancamentos', label: 'Lançamentos', icon: ICONS.list }
 const casa = { to: '/casa', label: 'Casa', icon: ICONS.house }
 const planejar = { to: '/planejar', label: 'Planejar', icon: ICONS.plan }
+const economizar = { to: '/economizar', label: 'Economizar', icon: ICONS.save }
 const importar = { to: '/importar', label: 'Importar extrato', icon: ICONS.upload }
 const contas = { to: '/contas', label: 'Contas e cartões', icon: ICONS.bank }
 const ajustes = { to: '/ajustes', label: 'Ajustes', icon: ICONS.gear }
-const mobileItems = [inicio, lancamentos, casa, planejar, ajustes]
-const desktopItems = [inicio, lancamentos, casa, planejar, importar, contas, ajustes]
+// No celular, Ajustes fica no topo (engrenagem) para caber Economizar na barra
+const mobileItems = [inicio, lancamentos, casa, planejar, economizar]
+const desktopItems = [inicio, lancamentos, casa, planejar, economizar, importar, contas, ajustes]
 
 function Icon({ d }: { d: string }) {
   return (
@@ -54,7 +57,13 @@ export function Layout() {
         </nav>
         <div className="mt-auto"><HideValuesButton /></div>
       </aside>
-      <div className="flex justify-end px-2 pt-2 md:hidden"><HideValuesButton /></div>
+      <div className="flex items-center justify-end gap-1 px-2 pt-2 md:hidden">
+        <HideValuesButton />
+        <NavLink to="/ajustes" aria-label="Ajustes"
+          className={({ isActive }) => `flex h-11 w-11 items-center justify-center rounded-lg ${isActive ? 'bg-brand text-brand-ink' : 'text-ink'}`}>
+          <Icon d={ICONS.gear} />
+        </NavLink>
+      </div>
       <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-4xl px-4 pb-32 pt-2 md:px-8 md:pb-10 md:pt-6">
         <Outlet />
       </main>

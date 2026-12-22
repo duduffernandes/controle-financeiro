@@ -118,6 +118,19 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   só de quem "costuma pagar". "Marcar como paga" não cria lançamento: o gasto vem do extrato.
 - Aporte em meta não é gasto. Lembretes por push ficam para depois (só aviso no app e `.ics`).
 
+## Sugestões de economia (Fase 6)
+
+- Regras em `src/domain/savings.ts` (puras, sem IA): recorrências/assinaturas, aumento de preço,
+  cobrança em dobro (mesmo lugar e valor em até 2 dias; sem valor mensal), serviços parecidos
+  (streamings), tarifas/juros/IOF, categoria acima da média, muitos gastos pequenos, conta de
+  consumo fora do padrão, parcelas ≥ 30% da renda (sem valor). Ordem por impacto anual; 5 por vez.
+- Visão **Meu** = só lançamentos PESSOAIS meus (+ minha renda para a regra das parcelas).
+  Visão **Casa** = só `household_expenses`. Nunca misture: a Casa não pode revelar nada pessoal.
+- `suggestion_actions` guarda só a decisão (vou fazer / adiar 30 dias / ignorar), sempre da própria
+  pessoa (`owner_id = auth.uid()` + `mfa_ok`), com referência mensal e alvo (`target`) para medir.
+  Economia realizada = Σ max(0, referência − gasto do alvo) nos meses completos após a decisão.
+- No celular a barra tem Início, Lançamentos, Casa, Planejar, Economizar; Ajustes é a engrenagem no topo.
+
 ## Comandos
 
 ```bash

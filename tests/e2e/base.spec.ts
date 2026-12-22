@@ -14,7 +14,7 @@ test('Camila entra, vê o aviso de privacidade, recarrega sem erro e sai limpand
   await expect(page.getByText('Eduardo pode ver seus dados pessoais (sem editar).')).toBeVisible()
 
   // Navegação e recarga em rota interna não dão 404.
-  await page.getByRole('navigation', { name: 'Principal' }).filter({ visible: true }).getByRole('link', { name: 'Ajustes' }).click()
+  await page.getByRole('link', { name: 'Ajustes' }).filter({ visible: true }).first().click()
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible()

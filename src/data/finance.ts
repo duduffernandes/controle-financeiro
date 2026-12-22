@@ -678,3 +678,39 @@ function useWrite(tables: string[]) {
 export const useWriteBudget = () => useWrite(['budgets'])
 export const useWriteBill = () => useWrite(['bills', 'bill_payments'])
 export const useWriteGoal = () => useWrite(['goals', 'goal_contributions'])
+
+// ----------------------------------------------------------------------------
+// Fase 6: decisões sobre sugestões de economia
+// ----------------------------------------------------------------------------
+const targetSchema = z.union([
+  z.object({ type: z.literal('merchant'), key: z.string() }),
+  z.object({ type: z.literal('merchants'), keys: z.array(z.string()) }),
+  z.object({ type: z.literal('category'), id: z.string() }),
+  z.object({ type: z.literal('fees') }),
+  z.object({ type: z.literal('none') }),
+])
+const suggestionActionSchema = z.object({
+  id: z.uuid(), view: z.enum(['personal', 'household']), key: z.string(), status: z.enum(['doing', 'snoozed', 'ignored']),
+  snoozed_until: z.string().nullable(), title: z.string(), baseline_cents: z.number().int().nullable(),
+  estimate_cents: z.number().int().nullable(), target: targetSchema, started_on: z.string(),
+})
+export type SuggestionAction = z.infer<typeof suggestionActionSchema>
+
+export const useSuggestionActions = () =>
+  useList('suggestion_actions', 'id, view, key, status, snoozed_until, title, baseline_cents, estimate_cents, target, started_on', suggestionActionSchema, 'created_at')
+
+export function useDecideSuggestion() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (op: { remove: string } | { upsert: Omit<SuggestionAction, 'id'> }) => {
+      if ('remove' in op) {
+        const { error } = await supabase.from('suggestion_actions').delete().eq('id', op.remove)
+        fail(error)
+      } else {
+        const { error } = await supabase.from('suggestion_actions').upsert(op.upsert, { onConflict: 'owner_id,view,key' })
+        fail(error)
+      }
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['suggestion_actions'] }),
+  })
+}

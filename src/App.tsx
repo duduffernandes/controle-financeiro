@@ -14,6 +14,7 @@ import { Contas } from './pages/Contas'
 import { Casa } from './pages/Casa'
 import { Importar } from './pages/Importar'
 import { Planejar } from './pages/Planejar'
+import { Economizar } from './pages/Economizar'
 
 function AppRoutes() {
   const { status } = useAuth()
@@ -42,6 +43,7 @@ function AppRoutes() {
         <Route path="/casa" element={<Casa />} />
         <Route path="/importar" element={<Importar />} />
         <Route path="/planejar" element={<Planejar />} />
+        <Route path="/economizar" element={<Economizar />} />
         <Route path="/ajustes" element={<Ajustes />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

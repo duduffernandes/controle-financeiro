@@ -16,6 +16,8 @@ import { StateBadge, toBill, useMyBills } from '../components/plan/ContasPagar'
 import { useMonthlyByCategory } from '../components/plan/Orcamento'
 import { billsDueThisMonth, budgetStatus, openOccurrences } from '../domain/planning'
 import { useBudgets } from '../data/finance'
+import { useSavings } from '../components/save/useSavings'
+import { SavingCard } from './Economizar'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const short = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${ym.slice(2, 4)}`
@@ -156,6 +158,8 @@ export function Inicio() {
         </section>
       )}
 
+      <TopSaving />
+
       <section aria-labelledby="privacidade" className="rounded-xl border border-line bg-card p-4">
         <h2 id="privacidade" className="mb-2 font-semibold">Quem vê o quê</h2>
         <ul className="list-disc space-y-1 pl-5 text-sm">
@@ -163,8 +167,6 @@ export function Inicio() {
           <li>Tudo marcado como Casa é visível para os dois, sem banco, cartão ou saldo.</li>
         </ul>
       </section>
-
-      <p className="text-sm text-muted">Sugestões de economia chegam na próxima fase.</p>
     </div>
   )
 }
@@ -336,4 +338,21 @@ function BudgetAlerts({ today }: { today: string }) {
 function useAuthIds() {
   const { status } = useAuth()
   return { meId: status.kind === 'ready' ? status.session.user.id : null }
+}
+
+/** A principal sugestão de economia (visão "Meu"). */
+function TopSaving() {
+  const s = useSavings('personal')
+  const top = s.top[0]
+  if (s.loading) return null
+  return (
+    <section aria-labelledby="principal-sugestao" className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 id="principal-sugestao" className="text-lg font-semibold">Principal sugestão</h2>
+        <Link to="/economizar" className="text-sm underline">Ver todas</Link>
+      </div>
+      {top ? <SavingCard sug={top} view="personal" itemsById={s.itemsById} compact />
+        : <p className="text-sm text-muted">Nenhuma sugestão de economia agora. Elas aparecem com pelo menos 3 meses de lançamentos.</p>}
+    </section>
+  )
 }
