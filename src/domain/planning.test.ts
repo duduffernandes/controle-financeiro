@@ -1,0 +1,135 @@
+import { describe, expect, it } from 'vitest'
+import {
+  billState, billsDueThisMonth, budgetStatus, buildIcs, cardInvoices, futureInstallments, goalProgress,
+  invoiceDue, invoiceMonthOf, occurrences, openOccurrences, suggestLimit, type Bill,
+} from './planning'
+import type { Tx } from './types'
+
+const tx = (p: Partial<Tx>): Tx => ({
+  id: Math.random().toString(), ownerId: 'u', kind: 'expense', scope: 'personal', date: '2026-03-01', amountCents: 100,
+  accountId: null, cardId: null, transferAccountId: null, direction: null, categoryId: null, description: 'x',
+  installmentNumber: null, installmentTotal: null, outsideAverage: false, ...p,
+})
+const bill = (p: Partial<Bill>): Bill => ({ id: 'b', firstDue: '2026-01-10', recurrence: 'monthly', endDate: null, amountCents: 10000, onCard: false, archived: false, ...p })
+
+describe('orçamento', () => {
+  it('avisos em 80% e 100%, e quanto dá por dia até o fim do mês', () => {
+    expect(budgetStatus(79000, 100000, '2026-04', '2026-05-01').level).toBe('ok')
+    expect(budgetStatus(80000, 100000, '2026-04', '2026-05-01')).toMatchObject({ level: 'warn', perDay: null })
+    expect(budgetStatus(100000, 100000, '2026-04', '2026-05-01').level).toBe('over')
+    // 21 de abril: faltam 10 dias contando hoje; sobram 300,00 → 30,00 por dia
+    expect(budgetStatus(70000, 100000, '2026-04', '2026-04-21')).toMatchObject({ perDay: 3000, remaining: 30000 })
+    // Fevereiro, dia 28: 1 dia
+    expect(budgetStatus(0, 5000, '2026-02', '2026-02-28').perDay).toBe(5000)
+    expect(budgetStatus(120000, 100000, '2026-04', '2026-04-21').perDay).toBe(0)
+  })
+  it('limite sugerido pela média dos meses com dados, arredondado para cima em R$ 10', () => {
+    const monthly = new Map([['2026-01', 40000], ['2026-03', 45500]])
+    expect(suggestLimit(monthly, '2026-04', new Set(['2026-01', '2026-03']))).toBe(43000) // média 427,50 → 430
+    expect(suggestLimit(new Map(), '2026-04', new Set())).toBeNull()
+  })
+})
+
+describe('contas a pagar', () => {
+  it('mensal no dia 31 cai no último dia de fevereiro; anual; fim', () => {
+    expect(occurrences(bill({ firstDue: '2026-01-31' }), '2026-01-01', '2026-04-30')).toEqual(['2026-01-31', '2026-02-28', '2026-03-31', '2026-04-30'])
+    expect(occurrences(bill({ firstDue: '2026-03-15', recurrence: 'yearly' }), '2026-01-01', '2028-12-31')).toEqual(['2026-03-15', '2027-03-15', '2028-03-15'])
+    expect(occurrences(bill({ endDate: '2026-02-10' }), '2026-01-01', '2026-12-31')).toEqual(['2026-01-10', '2026-02-10'])
+    expect(occurrences(bill({ recurrence: 'none' }), '2026-01-01', '2026-12-31')).toEqual(['2026-01-10'])
+    expect(occurrences(bill({ firstDue: '2025-12-10' }), '2026-01-01', '2026-01-31')).toEqual(['2026-01-10']) // virada de ano
+  })
+  it('estados: a vencer, vence hoje, atrasada, paga', () => {
+    expect(billState('2026-04-10', false, '2026-04-09')).toBe('upcoming')
+    expect(billState('2026-04-10', false, '2026-04-10')).toBe('today')
+    expect(billState('2026-04-10', false, '2026-04-11')).toBe('overdue')
+    expect(billState('2026-04-10', true, '2026-04-11')).toBe('paid')
+  })
+  it('a pagar até o fim do mês inclui atrasadas e não conta duas vezes a paga no cartão', () => {
+    const bills = [bill({ id: 'luz' }), bill({ id: 'stream', onCard: true, amountCents: 3990 }), bill({ id: 'iptu', recurrence: 'none', firstDue: '2026-05-05', amountCents: 50000 })]
+    const paid = new Set(['luz|2026-03-10'])
+    // Hoje 15/04: luz de abril (10/04) atrasada + nada de março (paga); IPTU é em maio
+    expect(openOccurrences(bills, paid, '2026-04-15').filter((o) => o.billId === 'luz').map((o) => [o.due, o.state]))
+      .toEqual([['2026-01-10', 'overdue'], ['2026-02-10', 'overdue'], ['2026-04-10', 'overdue']])
+    expect(billsDueThisMonth([bill({ id: 'luz', firstDue: '2026-04-10' }), bills[1] as Bill], new Set(), '2026-04-15')).toBe(10000)
+  })
+})
+
+describe('faturas', () => {
+  const card = { id: 'c', closingDay: 3, dueDay: 10 }
+  it('compra no dia do fechamento entra na fatura que fecha; depois vai para a próxima', () => {
+    expect(invoiceMonthOf('2026-03-03', 3)).toBe('2026-03')
+    expect(invoiceMonthOf('2026-03-04', 3)).toBe('2026-04')
+    expect(invoiceMonthOf('2026-12-20', 3)).toBe('2027-01')
+    expect(invoiceDue('2026-03', 3, 10)).toBe('2026-03-10')
+    expect(invoiceDue('2026-03', 25, 5)).toBe('2026-04-05')
+  })
+  it('aberta, fechada, paga e futuras (parcelas)', () => {
+    const txs = [
+      tx({ cardId: 'c', date: '2026-02-20', amountCents: 30000 }), // fatura de março
+      tx({ cardId: 'c', date: '2026-03-10', amountCents: 20000 }), // fatura de abril
+      tx({ cardId: 'c', date: '2026-03-12', amountCents: 5000, kind: 'refund' }),
+      tx({ cardId: 'c', date: '2026-04-10', amountCents: 10000, installmentNumber: 2, installmentTotal: 2 }), // maio
+      tx({ cardId: 'c', accountId: 'a', date: '2026-03-09', amountCents: 30000, kind: 'card_payment' }),
+    ]
+    const inv = cardInvoices(txs, card, '2026-03-20')
+    expect(inv.map((i) => [i.month, i.total, i.paid, i.state])).toEqual([
+      ['2026-03', 30000, 30000, 'paid'],
+      ['2026-04', 15000, 0, 'open'],
+      ['2026-05', 10000, 0, 'future'],
+    ])
+    // Depois do fechamento de abril sem pagar: fechada
+    expect(cardInvoices(txs, card, '2026-04-05').find((i) => i.month === '2026-04')?.state).toBe('closed')
+  })
+})
+
+describe('parcelas futuras', () => {
+  it('usa as parcelas lançadas e projeta as que faltam de uma "3/10" importada, sem duplicar', () => {
+    const txs = [
+      // Lançada à mão em 3x: todas existem
+      tx({ description: 'Geladeira', date: '2026-04-05', amountCents: 100000, installmentNumber: 1, installmentTotal: 3, cardId: 'c' }),
+      tx({ description: 'Geladeira', date: '2026-05-05', amountCents: 100000, installmentNumber: 2, installmentTotal: 3, cardId: 'c' }),
+      tx({ description: 'Geladeira', date: '2026-06-05', amountCents: 100000, installmentNumber: 3, installmentTotal: 3, cardId: 'c' }),
+      // Importada: só a 3/10 de abril
+      tx({ description: 'LOJA X PARC 03/10', date: '2026-04-10', amountCents: 8990, installmentNumber: 3, installmentTotal: 10, cardId: 'c' }),
+      // E a 4/10 real importada em maio: não pode contar duas vezes
+      tx({ description: 'LOJA X PARC 04/10', date: '2026-05-10', amountCents: 8990, installmentNumber: 4, installmentTotal: 10, cardId: 'c' }),
+    ]
+    const r = futureInstallments(txs, '2026-04-20')
+    expect(r.byMonth.get('2026-05')).toBe(100000 + 8990)
+    expect(r.byMonth.get('2026-06')).toBe(100000 + 8990)
+    expect(r.byMonth.get('2026-07')).toBe(8990)
+    expect(r.byMonth.get('2026-11')).toBe(8990) // 10/10
+    expect(r.byMonth.get('2026-12')).toBeUndefined()
+    expect(r.plans.map((p) => [p.description, p.remaining, p.lastMonth, p.projected])).toEqual([
+      ['Geladeira', 2, '2026-06', false],
+      ['LOJA X PARC 04/10', 7, '2026-11', true],
+    ])
+  })
+})
+
+describe('metas', () => {
+  it('progresso e quanto guardar por mês (contando o mês atual)', () => {
+    expect(goalProgress(500000, [100000, 50000, -20000], '2026-12-31', '2026-03-15')).toEqual({
+      saved: 130000, pct: 26, missing: 370000, monthsLeft: 10, perMonth: 37000,
+    })
+    expect(goalProgress(1000, [1500], '2026-01-01', '2026-03-01')).toMatchObject({ missing: 0, perMonth: 0, pct: 100, monthsLeft: 1 })
+    expect(goalProgress(1000, [], null, '2026-03-01')).toMatchObject({ perMonth: null, monthsLeft: null })
+  })
+})
+
+describe('calendário .ics', () => {
+  it('evento por conta, repetição, último dia do mês e alerta', () => {
+    const ics = buildIcs([
+      { id: 'a', description: 'Luz, casa', firstDue: '2026-01-10', recurrence: 'monthly', endDate: null, amountText: 'R$ 200,00' },
+      { id: 'b', description: 'Aluguel', firstDue: '2026-01-31', recurrence: 'monthly', endDate: '2026-12-31', amountText: 'R$ 2.500,00' },
+      { id: 'c', description: 'IPVA', firstDue: '2026-03-15', recurrence: 'yearly', endDate: null, amountText: 'R$ 1.000,00' },
+    ], new Date('2026-01-01T12:00:00Z'))
+    expect(ics).toContain('SUMMARY:Vence: Luz\\, casa (R$ 200\\,00)')
+    expect(ics).toContain('RRULE:FREQ=MONTHLY;BYMONTHDAY=10\r\n')
+    expect(ics).toContain('RRULE:FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1;UNTIL=20261231')
+    expect(ics).toContain('RRULE:FREQ=YEARLY\r\n')
+    expect(ics).toContain('TRIGGER:-PT15H')
+    expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true)
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(3)
+  })
+})

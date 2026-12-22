@@ -611,3 +611,70 @@ export function useReopenMonth() {
     onSettled: () => qc.invalidateQueries({ queryKey: ['household_months'] }),
   })
 }
+
+// ----------------------------------------------------------------------------
+// Fase 5: planejamento (orçamentos, contas a pagar, metas)
+// ----------------------------------------------------------------------------
+const scopeFields = { id: z.uuid(), scope: z.enum(['personal', 'household']), owner_id: z.uuid().nullable() }
+
+const budgetSchema = z.object({ ...scopeFields, category_id: z.uuid(), limit_cents: z.number().int() })
+export type BudgetRow = z.infer<typeof budgetSchema>
+
+const billSchema = z.object({
+  ...scopeFields, description: z.string(), amount_cents: z.number().int(), estimated: z.boolean(),
+  first_due: z.string(), recurrence: z.enum(['none', 'monthly', 'yearly']), end_date: z.string().nullable(),
+  category_id: z.uuid().nullable(), card_id: z.uuid().nullable(), payer_id: z.uuid().nullable(), archived: z.boolean(),
+})
+export type BillRow = z.infer<typeof billSchema>
+
+const billPaymentSchema = z.object({ id: z.uuid(), bill_id: z.uuid(), due_date: z.string(), paid_on: z.string(), amount_cents: z.number().int(), created_by: z.uuid() })
+export type BillPaymentRow = z.infer<typeof billPaymentSchema>
+
+const goalSchema = z.object({ ...scopeFields, name: z.string(), target_cents: z.number().int(), target_date: z.string().nullable(), archived: z.boolean() })
+export type GoalRow = z.infer<typeof goalSchema>
+
+const contributionSchema = z.object({ id: z.uuid(), goal_id: z.uuid(), date: z.string(), amount_cents: z.number().int(), note: z.string().nullable(), created_by: z.uuid() })
+export type ContributionRow = z.infer<typeof contributionSchema>
+
+function useList<T>(table: string, columns: string, schema: z.ZodType<T>, order: string) {
+  return useQuery({
+    queryKey: [table],
+    queryFn: async () => {
+      const { data, error } = await supabase.from(table).select(columns).order(order)
+      fail(error)
+      return z.array(schema).parse(data)
+    },
+  })
+}
+
+export const useBudgets = () => useList('budgets', 'id, scope, owner_id, category_id, limit_cents', budgetSchema, 'created_at')
+export const useBills = () => useList('bills', 'id, scope, owner_id, description, amount_cents, estimated, first_due, recurrence, end_date, category_id, card_id, payer_id, archived', billSchema, 'first_due')
+export const useBillPayments = () => useList('bill_payments', 'id, bill_id, due_date, paid_on, amount_cents, created_by', billPaymentSchema, 'due_date')
+export const useGoals = () => useList('goals', 'id, scope, owner_id, name, target_cents, target_date, archived', goalSchema, 'created_at')
+export const useContributions = () => useList('goal_contributions', 'id, goal_id, date, amount_cents, note, created_by', contributionSchema, 'date')
+
+function useWrite(tables: string[]) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (op: { table: string; kind: 'insert' | 'update' | 'delete'; id?: string; values?: Record<string, unknown> }) => {
+      const q = supabase.from(op.table)
+      if (op.kind === 'insert') {
+        const { error } = await q.insert(op.values ?? {})
+        fail(error)
+      } else if (op.kind === 'update') {
+        const { data, error } = await q.update(op.values ?? {}).eq('id', op.id ?? '').select('id')
+        fail(error)
+        if (!data?.length) throw new Error('Sem permissão para alterar.')
+      } else {
+        const { data, error } = await q.delete().eq('id', op.id ?? '').select('id')
+        fail(error)
+        if (!data?.length) throw new Error('Sem permissão para excluir.')
+      }
+    },
+    onSettled: () => Promise.all(tables.map((t) => qc.invalidateQueries({ queryKey: [t] }))),
+  })
+}
+
+export const useWriteBudget = () => useWrite(['budgets'])
+export const useWriteBill = () => useWrite(['bills', 'bill_payments'])
+export const useWriteGoal = () => useWrite(['goals', 'goal_contributions'])

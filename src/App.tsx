@@ -13,6 +13,7 @@ import { Lancamento } from './pages/Lancamento'
 import { Contas } from './pages/Contas'
 import { Casa } from './pages/Casa'
 import { Importar } from './pages/Importar'
+import { Planejar } from './pages/Planejar'
 
 function AppRoutes() {
   const { status } = useAuth()
@@ -40,6 +41,7 @@ function AppRoutes() {
         <Route path="/contas" element={<Contas />} />
         <Route path="/casa" element={<Casa />} />
         <Route path="/importar" element={<Importar />} />
+        <Route path="/planejar" element={<Planejar />} />
         <Route path="/ajustes" element={<Ajustes />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

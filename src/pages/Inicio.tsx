@@ -12,6 +12,10 @@ import { compareMonth, type AverageWindow, type Driver, type Entry } from '../do
 import { formatDateBR, todayInSaoPaulo } from '../lib/dates'
 import { monthLabel, monthOf, type YearMonth } from '../lib/months'
 import { usePrefs } from '../lib/PrefsContext'
+import { StateBadge, toBill, useMyBills } from '../components/plan/ContasPagar'
+import { useMonthlyByCategory } from '../components/plan/Orcamento'
+import { billsDueThisMonth, budgetStatus, openOccurrences } from '../domain/planning'
+import { useBudgets } from '../data/finance'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const short = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${ym.slice(2, 4)}`
@@ -25,6 +29,7 @@ export function Inicio() {
   const cards = useCards(meId || null)
   const txs = useTransactions(meId || null)
   const household = useHouseholdExpenses()
+  const bills = useMyBills()
   const today = todayInSaoPaulo()
 
   const money = useMemo(() => {
@@ -35,8 +40,19 @@ export function Inicio() {
     const bank = bal(['checking', 'cash'])
     const saved = bal(['savings', 'investment'])
     const debts = (cards.data ?? []).filter((c) => !c.archived).map((c) => ({ card: c, debt: openCardDebt(all, c.id, today), due: nextDueDate(today, c.due_day) }))
-    return { bank, saved, debts, available: availableNow(bank, debts.map((d) => d.debt)), hasAccounts: active.length > 0 }
-  }, [accounts.data, cards.data, txs.data, today])
+    // Contas que saem do MEU bolso: minhas pessoais e as da Casa que eu costumo pagar
+    const mineToPay = bills.rows.filter((b) => b.scope === 'personal' || b.payer_id === meId).map(toBill)
+    const billsDue = billsDueThisMonth(mineToPay, bills.paidKeys, today)
+    return { bank, saved, debts, billsDue, available: availableNow(bank, debts.map((d) => d.debt), billsDue), hasAccounts: active.length > 0 }
+  }, [accounts.data, cards.data, txs.data, today, bills.rows, bills.paidKeys, meId])
+
+  const upcomingBills = useMemo(() => {
+    const in7 = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10)
+    const byId = new Map(bills.rows.map((b) => [b.id, b]))
+    return openOccurrences(bills.rows.map(toBill), bills.paidKeys, today, in7 > today ? in7 : today)
+      .filter((o) => o.due <= in7)
+      .map((o) => ({ ...o, bill: byId.get(o.billId) }))
+  }, [bills.rows, bills.paidKeys, today])
 
   if (isPending) return <p aria-live="polite">Carregando…</p>
   if (isError)
@@ -82,7 +98,10 @@ export function Inicio() {
             <Link to="/contas" className="rounded-xl border border-line bg-card p-4 hover:bg-paper">
               <span className="block text-sm text-muted">Disponível de verdade</span>
               <span className="block text-xl font-semibold sm:text-3xl"><Money cents={money.available} /></span>
-              <span className="mt-1 hidden text-sm text-muted sm:block">Saldo das contas menos faturas em aberto. Contas a pagar entram no Planejamento.</span>
+              <span className="mt-1 hidden text-sm text-muted sm:block">
+                Saldo das contas − faturas em aberto − contas a pagar até o fim do mês
+                {money.billsDue > 0 && <> (<Money cents={money.billsDue} />)</>}.
+              </span>
             </Link>
             <Link to="/contas" className="rounded-xl border border-line bg-card p-4 hover:bg-paper">
               <span className="block text-sm text-muted">Saldo bancário<span className="hidden sm:inline"> (conta corrente e dinheiro)</span></span>
@@ -98,10 +117,30 @@ export function Inicio() {
 
       {meId && <MediaCard meId={meId} today={today} householdLoading={household.isPending} />}
 
-      {money.debts.some((d) => d.debt > 0) && (
+      {upcomingBills.some((o) => o.state === 'overdue' || o.state === 'today') && (
+        <Notice tone="warn">
+          <strong>Atenção:</strong>{' '}
+          {upcomingBills.filter((o) => o.state === 'overdue').length > 0 && `${upcomingBills.filter((o) => o.state === 'overdue').length} conta(s) atrasada(s). `}
+          {upcomingBills.filter((o) => o.state === 'today').length > 0 && `${upcomingBills.filter((o) => o.state === 'today').length} vence(m) hoje. `}
+          <Link to="/planejar?aba=contas" className="underline">Ver contas</Link>
+        </Notice>
+      )}
+
+      <BudgetAlerts today={today} />
+
+      {(money.debts.some((d) => d.debt > 0) || upcomingBills.length > 0) && (
         <section aria-labelledby="vencimentos" className="rounded-xl border border-line bg-card p-4">
           <h2 id="vencimentos" className="mb-2 font-semibold">Próximos vencimentos</h2>
           <ul className="flex flex-col divide-y divide-line">
+            {upcomingBills.map((o) => o.bill && (
+              <li key={`${o.billId}|${o.due}`} className="flex items-center justify-between gap-3 py-2">
+                <Link to={`/planejar?aba=contas&de=${o.bill.scope === 'household' ? 'casa' : 'meu'}`} className="min-w-0">
+                  <span className="block truncate font-medium">{o.bill.description}{o.bill.scope === 'household' ? ' (Casa)' : ''}</span>
+                  <span className="flex items-center gap-2 text-sm text-muted"><StateBadge state={o.state} /> {formatDateBR(o.due)}</span>
+                </Link>
+                <Money cents={o.amountCents} className="shrink-0 font-medium" />
+              </li>
+            ))}
             {money.debts.filter((d) => d.debt > 0).sort((a, b) => a.due.localeCompare(b.due)).map((d) => (
               <li key={d.card.id} className="flex items-center justify-between gap-3 py-2">
                 <span className="min-w-0">
@@ -125,7 +164,7 @@ export function Inicio() {
         </ul>
       </section>
 
-      <p className="text-sm text-muted">Orçamentos, contas a pagar e metas chegam no Planejamento; sugestões de economia, logo depois.</p>
+      <p className="text-sm text-muted">Sugestões de economia chegam na próxima fase.</p>
     </div>
   )
 }
@@ -259,4 +298,42 @@ function MediaCard({ meId, today, householdLoading }: { meId: string; today: str
       </Link>
     </section>
   )
+}
+
+/** Orçamentos do mês em 80% ou mais (meus e da Casa). */
+function BudgetAlerts({ today }: { today: string }) {
+  const { meId } = useAuthIds()
+  const budgets = useBudgets()
+  const personal = useMonthlyByCategory('personal')
+  const house = useMonthlyByCategory('household')
+  const categories = useCategories()
+  const month = monthOf(today)
+  const alerts = (budgets.data ?? [])
+    .filter((b) => b.scope === 'household' || b.owner_id === meId)
+    .map((b) => {
+      const src = b.scope === 'household' ? house : personal
+      return { b, st: budgetStatus(src.byCategory.get(b.category_id)?.get(month) ?? 0, b.limit_cents, month, today) }
+    })
+    .filter((a) => a.st.level !== 'ok')
+  if (alerts.length === 0) return null
+  const name = (id: string) => categories.data?.find((c) => c.id === id)?.name ?? '—'
+  return (
+    <Notice tone={alerts.some((a) => a.st.level === 'over') ? 'bad' : 'warn'}>
+      <p className="font-medium">Orçamento do mês</p>
+      <ul className="mt-1 list-disc pl-5">
+        {alerts.map(({ b, st }) => (
+          <li key={b.id}>
+            {name(b.category_id)}{b.scope === 'household' ? ' (Casa)' : ''}: {st.level === 'over' ? 'passou do limite' : `${Math.round(st.pct)}% usado`}
+            {' '}(<Money cents={st.spent} /> de <Money cents={st.limit} />)
+          </li>
+        ))}
+      </ul>
+      <Link to="/planejar" className="underline">Ver orçamento</Link>
+    </Notice>
+  )
+}
+
+function useAuthIds() {
+  const { status } = useAuth()
+  return { meId: status.kind === 'ready' ? status.session.user.id : null }
 }

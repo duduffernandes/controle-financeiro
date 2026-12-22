@@ -97,8 +97,26 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   quem fechou, em 24 h). Saldo pendente = Σ acertos atuais de todos os meses + Pix (ajustes de meses
   fechados aparecem separados, sem reescrever o passado).
 - O lançamento "Pix de acerto" na conta é pessoal e opcional (kind `settlement`).
-- Disponível de verdade = saldo (corrente + dinheiro) − faturas em aberto até hoje (contas a pagar: Fase 5).
+- Disponível de verdade = saldo (corrente + dinheiro) − faturas em aberto até hoje − contas a pagar até o fim do mês.
 - Preferências da média (`averageWindow`, `averageView`) ficam em `cf-prefs` (não financeiras).
+
+## Planejamento (Fase 5)
+
+- Tabelas `budgets`, `bills`, `bill_payments`, `goals`, `goal_contributions`: cada linha tem
+  `scope` (`personal` com `owner_id`, ou `household` com `owner_id` nulo). Políticas usam
+  `private.can_read_scoped` / `private.can_edit_scoped`. Escopo e dono não mudam depois de criados.
+- Gatilhos rodam em ordem alfabética: `a_*_scoped` (preenche casa/dono) antes de `b_*_refs` (valida
+  categoria da casa, cartão do dono — só em conta pessoal — e pagador membro). Filhas
+  (`bill_payments`, `goal_contributions`) copiam escopo/dono do pai por trigger.
+- Regras puras em `src/domain/planning.ts`: orçamento (avisos 80%/100%, por dia até o fim do mês,
+  sugestão = média dos meses com dados arredondada para cima em R$ 10), vencimentos (dia 31 vira
+  o último dia do mês), estados (a vencer / vence hoje / atrasada / paga), faturas (compra no dia
+  do fechamento entra na fatura que fecha; pagamentos abatem as mais antigas), parcelas futuras
+  (projeta as que faltam de uma "3/10" importada sem contar de novo as reais), metas e `.ics`
+  (RRULE + alerta na véspera às 9h; dias 29–31 com `BYSETPOS=-1`).
+- Contas pagas no cartão não descontam do disponível (já estão na fatura). Contas da Casa descontam
+  só de quem "costuma pagar". "Marcar como paga" não cria lançamento: o gasto vem do extrato.
+- Aporte em meta não é gasto. Lembretes por push ficam para depois (só aviso no app e `.ics`).
 
 ## Comandos
 

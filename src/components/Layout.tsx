@@ -6,6 +6,7 @@ const ICONS = {
   list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',
   house: 'M4 21V10l8-6 8 6v11M9 21v-6h6v6M2 12l10-8 10 8',
   bank: 'M3 10l9-6 9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18',
+  plan: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 14h3M8 17h6',
   upload: 'M12 16V4M7 9l5-5 5 5M4 16v4h16v-4',
   gear: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
 }
@@ -13,11 +14,12 @@ const ICONS = {
 const inicio = { to: '/', label: 'Início', icon: ICONS.home }
 const lancamentos = { to: '/lancamentos', label: 'Lançamentos', icon: ICONS.list }
 const casa = { to: '/casa', label: 'Casa', icon: ICONS.house }
+const planejar = { to: '/planejar', label: 'Planejar', icon: ICONS.plan }
 const importar = { to: '/importar', label: 'Importar extrato', icon: ICONS.upload }
 const contas = { to: '/contas', label: 'Contas e cartões', icon: ICONS.bank }
 const ajustes = { to: '/ajustes', label: 'Ajustes', icon: ICONS.gear }
-const mobileItems = [inicio, lancamentos, casa, ajustes]
-const desktopItems = [inicio, lancamentos, casa, importar, contas, ajustes]
+const mobileItems = [inicio, lancamentos, casa, planejar, ajustes]
+const desktopItems = [inicio, lancamentos, casa, planejar, importar, contas, ajustes]
 
 function Icon({ d }: { d: string }) {
   return (
@@ -62,7 +64,7 @@ export function Layout() {
           <span aria-hidden="true">+</span>
         </Link>
       )}
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
         {mobileItems.map((i) => (
           <NavLink key={i.to} to={i.to} end={i.to === '/'}
             className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs ${isActive ? 'font-semibold text-ink' : 'text-muted'}`}>
