@@ -15,6 +15,8 @@
   --color-ok: #1d6b45;
   --color-warn: #8a4b00;
   --color-bad: #a32727;
+  /* Contexto nos gráficos (meses anteriores): 3:1 sobre o cartão */
+  --color-chart: #8c958f;
   --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
 }
 
@@ -30,6 +32,7 @@
   --color-ok: #74c99c;
   --color-warn: #f0b765;
   --color-bad: #f08a8a;
+  --color-chart: #6b7a72;
 }
 
 html { background: var(--color-paper); color: var(--color-ink); color-scheme: light; }

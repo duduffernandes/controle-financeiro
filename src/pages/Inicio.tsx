@@ -7,8 +7,8 @@ import { Notice } from '../components/ui'
 import { Money } from '../components/Money'
 import { MonthPicker } from '../components/MonthPicker'
 import { toTx, useAccounts, useCards, useCategories, useHouseholdExpenses, useTransactions } from '../data/finance'
-import { availableNow, currentBalance, nextDueDate, openCardDebt, spendingEffect } from '../domain/rules'
-import { compareMonth, type AverageWindow, type Driver, type Entry } from '../domain/average'
+import { availableNow, currentBalance, nextDueDate, openCardDebt } from '../domain/rules'
+import { compareMonth, type AverageWindow, type Driver } from '../domain/average'
 import { formatDateBR, todayInSaoPaulo } from '../lib/dates'
 import { monthLabel, monthOf, type YearMonth } from '../lib/months'
 import { usePrefs } from '../lib/PrefsContext'
@@ -18,6 +18,9 @@ import { billsDueThisMonth, budgetStatus, openOccurrences } from '../domain/plan
 import { useBudgets } from '../data/finance'
 import { useSavings } from '../components/save/useSavings'
 import { SavingCard } from './Economizar'
+import { CategoriasMes, FaturasCartoes, ResumoMes, SaldoContaCorrente, costUpTo, shortMonth, useCostEntries } from '../components/home/Painel'
+import { ColumnChart } from '../components/charts'
+import { monthSeries } from '../domain/dashboard'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const short = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${ym.slice(2, 4)}`
@@ -91,33 +94,11 @@ export function Inicio() {
         </Notice>
       )}
 
-      <section aria-labelledby="dinheiro" className="grid grid-cols-2 gap-3">
-        <h2 id="dinheiro" className="sr-only">Seu dinheiro agora</h2>
-        {loadingMoney ? <p>Carregando…</p> : !money.hasAccounts ? (
-          <div className="col-span-2"><Notice>Cadastre suas contas para ver saldo e disponível. <Link to="/contas" className="underline">Cadastrar</Link></Notice></div>
-        ) : (
-          <>
-            <Link to="/contas" className="rounded-xl border border-line bg-card p-4 hover:bg-paper">
-              <span className="block text-sm text-muted">Disponível de verdade</span>
-              <span className="block text-xl font-semibold sm:text-3xl"><Money cents={money.available} /></span>
-              <span className="mt-1 hidden text-sm text-muted sm:block">
-                Saldo das contas − faturas em aberto − contas a pagar até o fim do mês
-                {money.billsDue > 0 && <> (<Money cents={money.billsDue} />)</>}.
-              </span>
-            </Link>
-            <Link to="/contas" className="rounded-xl border border-line bg-card p-4 hover:bg-paper">
-              <span className="block text-sm text-muted">Saldo bancário<span className="hidden sm:inline"> (conta corrente e dinheiro)</span></span>
-              <span className="block text-xl font-semibold sm:text-2xl"><Money cents={money.bank} /></span>
-              <span className="mt-1 hidden text-sm text-muted sm:block">
-                O que de fato está nas contas, inclusive 100% do que você pagou pela casa.
-                {money.saved !== 0 && <> Guardado (poupança e investimentos): <Money cents={money.saved} />.</>}
-              </span>
-            </Link>
-          </>
-        )}
-      </section>
+      {meId && (loadingMoney ? <p>Carregando…</p> : (
+        <SaldoContaCorrente meId={meId} today={today} available={money.available} billsDue={money.billsDue} saved={money.saved} />
+      ))}
 
-      {meId && <MediaCard meId={meId} today={today} householdLoading={household.isPending} />}
+      {meId && <FaturasCartoes meId={meId} today={today} />}
 
       {upcomingBills.some((o) => o.state === 'overdue' || o.state === 'today') && (
         <Notice tone="warn">
@@ -130,9 +111,13 @@ export function Inicio() {
 
       <BudgetAlerts today={today} />
 
-      {(money.debts.some((d) => d.debt > 0) || upcomingBills.length > 0) && (
+      {meId && <ResumoMes meId={meId} today={today} />}
+
+      {meId && <MediaCard meId={meId} today={today} householdLoading={household.isPending} />}
+
+      {upcomingBills.length > 0 && (
         <section aria-labelledby="vencimentos" className="rounded-xl border border-line bg-card p-4">
-          <h2 id="vencimentos" className="mb-2 font-semibold">Próximos vencimentos</h2>
+          <h2 id="vencimentos" className="mb-2 font-semibold">Contas a pagar nos próximos 7 dias</h2>
           <ul className="flex flex-col divide-y divide-line">
             {upcomingBills.map((o) => o.bill && (
               <li key={`${o.billId}|${o.due}`} className="flex items-center justify-between gap-3 py-2">
@@ -141,17 +126,6 @@ export function Inicio() {
                   <span className="flex items-center gap-2 text-sm text-muted"><StateBadge state={o.state} /> {formatDateBR(o.due)}</span>
                 </Link>
                 <Money cents={o.amountCents} className="shrink-0 font-medium" />
-              </li>
-            ))}
-            {money.debts.filter((d) => d.debt > 0).sort((a, b) => a.due.localeCompare(b.due)).map((d) => (
-              <li key={d.card.id} className="flex items-center justify-between gap-3 py-2">
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">Fatura {d.card.nickname}</span>
-                  <span className="block text-sm text-muted">
-                    vence {d.due === today ? 'hoje' : `em ${formatDateBR(d.due)}`} · em aberto até hoje
-                  </span>
-                </span>
-                <Money cents={d.debt} className="shrink-0 font-medium" />
               </li>
             ))}
           </ul>
@@ -174,32 +148,14 @@ export function Inicio() {
 function MediaCard({ meId, today, householdLoading }: { meId: string; today: string; householdLoading: boolean }) {
   const { prefs, setPrefs } = usePrefs()
   const txs = useTransactions(meId)
-  const household = useHouseholdExpenses()
   const categories = useCategories()
   const [month, setMonth] = useState<YearMonth>(monthOf(today))
   const view = prefs.averageView
   const window = prefs.averageWindow
   const catName = (id: string | null) => categories.data?.find((c) => c.id === id)?.name ?? 'Sem categoria'
 
-  const { entries, dataMonths } = useMemo(() => {
-    const hh = household.data ?? []
-    if (view === 'house') {
-      return {
-        entries: hh.map((h): Entry => ({ date: h.date, cents: h.amount_cents, categoryId: h.category_id, outsideAverage: h.outside_average, paidBy: null })),
-        dataMonths: new Set(hh.map((h) => monthOf(h.date))),
-      }
-    }
-    const mine = (txs.data ?? []).filter((t) => t.scope === 'personal')
-      .map((t): Entry | null => {
-        const v = spendingEffect(toTx(t))
-        return v === 0 ? null : { date: t.date, cents: v, categoryId: t.category_id, outsideAverage: t.outside_average, paidBy: null }
-      }).filter((e): e is Entry => e !== null)
-    const shared = hh.map((h): Entry => ({ date: h.date, cents: h.amount_cents, categoryId: h.category_id, outsideAverage: h.outside_average, paidBy: h.paid_by }))
-    return {
-      entries: [...mine, ...shared],
-      dataMonths: new Set([...(txs.data ?? []).map((t) => monthOf(t.date)), ...hh.map((h) => monthOf(h.date))]),
-    }
-  }, [view, txs.data, household.data])
+  const { entries, dataMonths } = useCostEntries(meId, view)
+  const series = useMemo(() => monthSeries(costUpTo(entries, meId), today, dataMonths, window, 6), [entries, meId, today, dataMonths, window])
 
   const c = useMemo(() => compareMonth({ entries, me: meId, month, today, window, dataMonths }), [entries, meId, month, today, window, dataMonths])
   const label = view === 'me' ? 'Meu custo real' : 'Custo total da casa'
@@ -289,6 +245,15 @@ function MediaCard({ meId, today, householdLoading }: { meId: string; today: str
               <p className="mt-1 text-sm"><strong>Estimativa</strong> de fechamento do mês: <Money cents={c.projection} /> <span className="text-muted">(o que já foi gasto + o que costuma vir depois deste dia, ou as parcelas já lançadas, o que for maior)</span></p>
             )}
           </div>
+          <ColumnChart
+            caption={`${label} por mês, últimos meses e o mês atual até hoje`}
+            columns={[
+              ...series.history.map((h) => ({ key: h.month, label: shortMonth(h.month), cents: h.cents, highlight: h.month === month })),
+              { key: monthOf(today), label: shortMonth(monthOf(today)), cents: series.vs.current, highlight: month === monthOf(today), note: 'até hoje' },
+            ]}
+            average={series.fullAverage !== null ? { cents: series.fullAverage, label: `Média de ${window} meses (mês inteiro)` } : null}
+          />
+          <CategoriasMes drivers={c.all} catName={catName} linkOf={listLink} month={month} partialDay={c.mode === 'partial' ? c.day : null} />
           <div className="grid gap-4 md:grid-cols-2">
             {drivers('O que puxou para cima', c.up, '↑')}
             {drivers('O que puxou para baixo', c.down, '↓')}

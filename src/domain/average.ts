@@ -74,6 +74,8 @@ export type Comparison =
       projection: Cents | null
       up: Driver[]
       down: Driver[]
+      /** Todas as categorias do mês e da média, da maior para a menor no mês */
+      all: Driver[]
     }
 
 export function compareMonth(p: {
@@ -146,5 +148,6 @@ export function compareMonth(p: {
     status: 'ok', mode: partial ? 'partial' : 'full', day: partial ? day : null,
     current, currentWithOutside: costOf(upTo(p.month, false, day), p.me),
     average, diff, pct, verdict, monthsUsed: used, missing, projection, up, down,
+    all: [...drivers].sort((a, b) => b.current - a.current || b.average - a.average),
   }
 }

@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest'
+import { balanceAt, balanceVsAverage, cardSummary, cycleStart, dailyBalances, monthSeries, verdictOf } from './dashboard'
+import type { Account, Tx } from './types'
+
+const tx = (p: Partial<Tx>): Tx => ({
+  id: Math.random().toString(), ownerId: 'u', kind: 'expense', scope: 'personal', date: '2026-03-01', amountCents: 100,
+  accountId: null, cardId: null, transferAccountId: null, direction: null, categoryId: null, description: 'x',
+  installmentNumber: null, installmentTotal: null, outsideAverage: false, ...p,
+})
+const acc: Account = { id: 'a', ownerId: 'u', referenceBalanceCents: 100000, referenceDate: '2026-03-10' }
+
+describe('saldo', () => {
+  const txs = [
+    tx({ accountId: 'a', kind: 'income', date: '2026-03-05', amountCents: 50000 }), // antes da referência
+    tx({ accountId: 'a', date: '2026-03-15', amountCents: 20000 }),
+  ]
+  it('calcula o saldo antes e depois da data de referência', () => {
+    expect(balanceAt(acc, txs, '2026-03-10')).toBe(100000)
+    expect(balanceAt(acc, txs, '2026-03-20')).toBe(80000)
+    expect(balanceAt(acc, txs, '2026-03-04')).toBe(50000) // antes do salário
+  })
+  it('série diária bate com o saldo de cada dia', () => {
+    const s = dailyBalances([acc], txs, '2026-03-04', '2026-03-16')
+    expect(s[0]).toEqual({ date: '2026-03-04', cents: 50000 })
+    expect(s.find((d) => d.date === '2026-03-05')?.cents).toBe(100000)
+    expect(s.at(-1)).toEqual({ date: '2026-03-16', cents: 80000 })
+  })
+  it('saldo de hoje × média do mesmo dia nos meses com dados (31 vira o último dia)', () => {
+    const a: Account = { id: 'a', ownerId: 'u', referenceBalanceCents: 0, referenceDate: '2026-01-01' }
+    const t = [
+      tx({ accountId: 'a', kind: 'income', date: '2026-01-02', amountCents: 300000 }),
+      tx({ accountId: 'a', date: '2026-02-10', amountCents: 100000 }),
+      tx({ accountId: 'a', date: '2026-03-30', amountCents: 50000 }),
+    ]
+    // Hoje 31/03 = 150.000. Fev (dia 28) = 200.000; jan (31) = 300.000 → média 250.000
+    const r = balanceVsAverage([a], t, '2026-03-31', new Set(['2026-01', '2026-02', '2026-03']))
+    expect(r).toMatchObject({ current: 150000, average: 250000, diff: -100000, verdict: 'below', periods: 2 })
+    expect(Math.round(r.pct ?? 0)).toBe(-40)
+    expect(balanceVsAverage([a], t, '2026-03-31', new Set()).verdict).toBeNull()
+  })
+})
+
+describe('faturas', () => {
+  const card = { id: 'c', closingDay: 3, dueDay: 10 }
+  it('início do ciclo é o dia seguinte ao fechamento anterior (virada de ano e fevereiro)', () => {
+    expect(cycleStart('2027-01', 3)).toBe('2026-12-04')
+    expect(cycleStart('2026-03', 30)).toBe('2026-03-01') // fechamento de fevereiro cai no dia 28
+  })
+  it('fatura aberta comparada com as anteriores até o mesmo dia do ciclo', () => {
+    const txs = [
+      // ciclo de março (04/02–03/03)
+      tx({ cardId: 'c', date: '2026-02-05', amountCents: 10000 }), tx({ cardId: 'c', date: '2026-02-25', amountCents: 50000 }),
+      // ciclo de abril (04/03–03/04)
+      tx({ cardId: 'c', date: '2026-03-06', amountCents: 30000 }), tx({ cardId: 'c', date: '2026-03-30', amountCents: 40000 }),
+      tx({ cardId: 'c', date: '2026-03-07', amountCents: 5000, kind: 'refund' }),
+      // ciclo de maio (atual: 04/04–03/05); hoje 08/04 → 4 dias de ciclo
+      tx({ cardId: 'c', date: '2026-04-05', amountCents: 45000 }),
+      tx({ cardId: 'c', accountId: 'x', date: '2026-04-06', amountCents: 65000, kind: 'card_payment' }), // pagamento não é gasto
+    ]
+    const s = cardSummary(txs, card, '2026-04-08')
+    expect(s).toMatchObject({ month: '2026-05', closing: '2026-05-03', due: '2026-05-10', total: 45000, elapsedDays: 4 })
+    // Até o 4º dia: março 10.000; abril 30.000 − 5.000 = 25.000 → média 17.500
+    expect(s.vs).toMatchObject({ current: 45000, average: 17500, verdict: 'above', periods: 2 })
+    expect(s.history).toEqual([{ month: '2026-03', total: 60000 }, { month: '2026-04', total: 65000 }])
+    expect(s.fullAverage).toBe(62500)
+  })
+  it('cartão novo, sem faturas anteriores: sem comparação', () => {
+    const s = cardSummary([tx({ cardId: 'c', date: '2026-04-05' })], card, '2026-04-08')
+    expect(s.vs.verdict).toBeNull()
+    expect(s.history).toEqual([])
+  })
+})
+
+describe('séries mensais', () => {
+  it('compara até o mesmo dia e monta o histórico (mês sem dados fica vazio)', () => {
+    const values: Record<string, [number, number]> = { '2026-01': [100, 300], '2026-03': [200, 500], '2026-04': [180, 0] }
+    const fn = (m: string, day: number) => (values[m] ? (day >= 31 ? values[m][1] : values[m][0]) : 0)
+    const r = monthSeries(fn, '2026-04-15', new Set(['2026-01', '2026-03', '2026-04']))
+    expect(r.vs).toMatchObject({ current: 180, average: 150, periods: 2, verdict: 'above' })
+    expect(r.fullAverage).toBe(400)
+    expect(r.history.map((h) => h.cents)).toEqual([null, null, null, 300, null, 500])
+  })
+  it('dentro de ±5% é "dentro da média"; média zero não vira porcentagem', () => {
+    expect(verdictOf(104, 100, 1).verdict).toBe('within')
+    expect(verdictOf(50, 0, 1)).toMatchObject({ pct: null, verdict: 'above' })
+  })
+})

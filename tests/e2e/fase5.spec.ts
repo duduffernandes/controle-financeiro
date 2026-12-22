@@ -68,6 +68,15 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
   await expect(page.getByText(/1 vence\(m\) hoje/)).toBeVisible()
   await expect(page.getByText('Orçamento do mês')).toBeVisible()
   await expect(page.locator('a', { hasText: 'Disponível de verdade' })).toContainText('R$ 3.825,10') // 5.000 − 85,00 (mercado) − 89,90 (fatura em aberto) − 1.000,00 (aluguel)
+  // Painel: saldo da conta corrente em destaque e a fatura aberta de cada cartão
+  const saldo = page.getByRole('region', { name: 'Saldo em conta corrente' })
+  await expect(saldo).toContainText('R$ 4.915,00') // 5.000 − 85,00 (mercado no débito)
+  const faturas = page.getByRole('region', { name: 'Faturas dos cartões' })
+  await expect(faturas.getByText('Fatura aberta')).toBeVisible()
+  await expect(faturas).toContainText('R$ 89,90')
+  await page.getByRole('button', { name: /Ver em tabela/ }).first().click()
+  await expect(page.getByRole('table').first()).toBeVisible()
+  expect(await noHorizontalScroll(page)).toBe(true)
 
   // Marca como paga: sai do disponível
   await page.goto('./#/planejar?aba=contas&de=casa')

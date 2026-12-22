@@ -143,6 +143,19 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   claro e escuro. Tela nova entra na lista `PAGES`.
 - Revisão de segurança em `docs/SEGURANCA.md`; guia para o casal em `docs/GUIA.md` (link em Ajustes).
 
+## Painel do Início
+
+- Ordem: saldo em conta corrente (destaque, linha de 90 dias) → faturas de cada cartão → alertas →
+  resumo do mês → "Mês contra a média" (colunas e categorias) → contas dos próximos 7 dias → sugestão.
+- Cálculos em `src/domain/dashboard.ts` (puros, testados). Toda seta ↑/↓ compara com a média dos
+  meses anteriores COM DADOS, até o mesmo ponto: saldo de hoje × saldo no mesmo dia (dia 31 vira o
+  último dia); fatura aberta × faturas anteriores no mesmo dia do ciclo; mês × meses até o mesmo dia.
+  ±5% = "dentro da média". Verde/vermelho segue o que é bom (saldo subir é bom; fatura subir é ruim),
+  sempre com seta e texto. A janela (3/6/12) é a mesma preferência do "Mês contra a média".
+- Gráficos em `src/components/charts.tsx`: SVG próprio, sem biblioteca. Destaque em `brand`, contexto
+  em `--color-chart` (3:1 sobre o cartão). Média tracejada com legenda abaixo, dica por toque/mouse/
+  teclado e "Ver em tabela". Respeitam "ocultar valores".
+
 ## Comandos
 
 ```bash
