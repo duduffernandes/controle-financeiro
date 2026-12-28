@@ -34,14 +34,14 @@ export function local(): LocalStatus {
 
 export const sql = () => postgres(local().DB_URL, { max: 1, onnotice: () => {} })
 
-export function anonClient(): SupabaseClient {
+export function anonClient(): SupabaseClient<any, any, any> {
   return createClient(local().API_URL, local().PUBLISHABLE_KEY, {
     db: { schema: 'financas' },
     auth: { persistSession: false, autoRefreshToken: false },
   })
 }
 
-function adminClient(): SupabaseClient {
+function adminClient(): SupabaseClient<any, any, any> {
   return createClient(local().API_URL, local().SECRET_KEY, {
     db: { schema: 'financas' },
     auth: { persistSession: false, autoRefreshToken: false },
