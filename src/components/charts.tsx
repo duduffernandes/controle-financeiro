@@ -7,6 +7,8 @@ import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Reac
 import { formatCents, type Cents } from '../lib/money'
 import { usePrefs } from '../lib/PrefsContext'
 import type { VsAverage } from '../domain/dashboard'
+import { indicatorFor } from '../domain/indicators'
+import { Pill } from './ui'
 
 function useWidth<T extends HTMLElement>() {
   const ref = useRef<T>(null)
@@ -46,20 +48,16 @@ export function Delta({ vs, goodWhen, what = 'da média', compact = false }: {
   vs: VsAverage; goodWhen: 'up' | 'down'; what?: string; compact?: boolean
 }) {
   const { prefs } = usePrefs()
-  if (vs.verdict === null || vs.diff === null) return <span className="text-sm text-muted">Sem meses anteriores para comparar</span>
+  const kind = indicatorFor(vs, goodWhen)
+  if (kind === null || vs.diff === null) return <span className="text-sm text-muted">Sem meses anteriores para comparar</span>
   const pct = vs.pct === null ? '' : `${vs.pct > 0 ? '+' : ''}${Math.round(vs.pct)}%`
-  if (vs.verdict === 'within') {
-    return <span className="text-sm font-medium text-muted"><span aria-hidden="true">≈ </span>Dentro {what}{pct && ` (${pct})`}</span>
-  }
+  if (kind === 'equal') return <Pill kind="equal">Dentro {what}{pct && ` (${pct})`}</Pill>
   const up = vs.verdict === 'above'
-  const good = (up && goodWhen === 'up') || (!up && goodWhen === 'down')
   const amount = prefs.hideValues ? '' : `${formatCents(Math.abs(vs.diff))} `
   return (
-    <span className={`text-sm font-semibold ${good ? 'text-ok' : 'text-bad'}`}>
-      <span aria-hidden="true">{up ? '↑ ' : '↓ '}</span>
-      {compact ? <>{pct || (up ? 'acima' : 'abaixo')}<span className="font-normal text-muted"> vs média</span></>
-        : <>{amount}{up ? 'acima' : 'abaixo'} {what}{pct && ` (${pct})`}</>}
-    </span>
+    <Pill kind={kind}>
+      {compact ? <>{pct || (up ? 'acima' : 'abaixo')} vs média</> : <>{amount}{up ? 'acima' : 'abaixo'} {what}{pct && ` (${pct})`}</>}
+    </Pill>
   )
 }
 

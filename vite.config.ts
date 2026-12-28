@@ -60,8 +60,8 @@ export default defineConfig(({ mode, command }) => {
           start_url: BASE,
           scope: BASE,
           display: 'standalone',
-          background_color: '#f6f3ec',
-          theme_color: '#1f3b33',
+          background_color: '#eef3fa',
+          theme_color: '#1b5fd9',
           icons: [
             { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
             { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },

@@ -5,12 +5,27 @@ import { usePrefs } from '../lib/PrefsContext'
  * Valor em reais. Respeita "ocultar valores". `signed` mostra + / − e cor,
  * sempre acompanhados de texto (nunca só cor).
  */
-export function Money({ cents, signed = false, className = '' }: { cents: Cents; signed?: boolean; className?: string }) {
+const SIZES = { hero: ['text-5xl', 'text-xl'], lg: ['text-3xl', 'text-base'], md: ['text-xl', 'text-sm'] } as const
+
+export function Money({ cents, signed = false, className = '', size }: { cents: Cents; signed?: boolean; className?: string; size?: keyof typeof SIZES }) {
   const { prefs } = usePrefs()
   if (prefs.hideValues) {
     return <span className={`num ${className}`} aria-label="valor oculto">R$ •••</span>
   }
   const text = formatCents(Math.abs(cents))
+  if (size && !signed) {
+    // Número grande em negrito, "R$" e centavos menores (estilo do visual Céu)
+    const [big, small] = SIZES[size]
+    const m = /^(R\$)\s?(.*?)(,\d{2})$/.exec(text)
+    if (m) {
+      return (
+        <span className={`num whitespace-nowrap font-extrabold tracking-tight ${className}`}>
+          <span className={`${small} font-semibold`}>{cents < 0 ? '-' : ''}{m[1]} </span>
+          <span className={big}>{m[2]}</span><span className={`${small} font-semibold`}>{m[3]}</span>
+        </span>
+      )
+    }
+  }
   if (!signed) return <span className={`num ${className}`}>{cents < 0 ? `-${text}` : text}</span>
   const positive = cents > 0
   return (

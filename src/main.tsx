@@ -6,6 +6,7 @@ import { App } from './App'
 import { applyTheme, readPrefs } from './lib/prefs'
 import { PrefsProvider } from './lib/PrefsContext'
 import { ToastProvider } from './components/Toast'
+import '@fontsource-variable/plus-jakarta-sans'
 import './index.css'
 
 const root = document.getElementById('root')

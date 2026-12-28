@@ -1,12 +1,14 @@
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useId, type ButtonHTMLAttributes, type ElementType, type InputHTMLAttributes, type ReactNode } from 'react'
+import { Icon, type IconName } from './icons'
+import type { IndicatorKind } from '../domain/indicators'
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand text-brand-ink hover:opacity-90',
-  secondary: 'border border-line bg-card text-ink hover:bg-paper',
-  ghost: 'text-ink hover:bg-card',
-  danger: 'bg-bad text-paper hover:opacity-90',
+  primary: 'bg-brand text-brand-ink shadow-sm hover:brightness-110',
+  secondary: 'bg-card2 text-ink hover:brightness-95 dark:hover:brightness-125',
+  ghost: 'border-2 border-line text-ink hover:bg-card2',
+  danger: 'bg-bad text-white hover:brightness-110 dark:text-paper',
 }
 
 export function Button({
@@ -16,7 +18,7 @@ export function Button({
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant }) {
   return (
     <button
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 font-medium transition disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 font-semibold transition active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
       {...props}
     />
   )
@@ -41,7 +43,7 @@ export function Field({
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
-        className="min-h-11 rounded-lg border border-line bg-card px-3 text-base text-ink placeholder:text-muted"
+        className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-ink placeholder:text-muted"
         {...props}
       />
       {hint && (
@@ -60,18 +62,52 @@ export function Field({
 
 export function Notice({ tone = 'info', children }: { tone?: 'info' | 'warn' | 'ok' | 'bad'; children: ReactNode }) {
   const tones = {
-    info: 'border-line bg-card',
-    warn: 'border-warn/40 bg-warn/10',
-    ok: 'border-ok/40 bg-ok/10',
-    bad: 'border-bad/40 bg-bad/10',
-  }
-  return <div className={`rounded-lg border p-3 text-sm ${tones[tone]}`}>{children}</div>
+    info: ['bg-card2 text-ink', 'info', 'text-brand'],
+    warn: ['bg-warn-bg text-ink', 'risk', 'text-warn'],
+    ok: ['bg-ok-bg text-ink', 'check', 'text-ok'],
+    bad: ['bg-bad-bg text-ink', 'danger', 'text-bad'],
+  } as const
+  const [cls, icon, iconCls] = tones[tone]
+  return (
+    <div className={`flex gap-3 rounded-2xl p-3 text-sm ${cls}`}>
+      <Icon name={icon} size={20} className={`mt-0.5 ${iconCls}`} />
+      <div className="min-w-0 grow">{children}</div>
+    </div>
+  )
+}
+
+/** Cartão branco de cantos arredondados (base de quase tudo no visual Céu). */
+export function Card({ children, className = '', as: As = 'section', ...rest }: {
+  children: ReactNode; className?: string; as?: ElementType; [k: string]: unknown
+}) {
+  return <As className={`rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] ${className}`} {...rest}>{children}</As>
+}
+
+const PILL: Record<IndicatorKind, [IconName, string]> = {
+  up_bad: ['up', 'bg-bad-bg text-bad'],
+  down_good: ['down', 'bg-ok-bg text-ok'],
+  up_good: ['up', 'bg-ok-bg text-ok'],
+  down_bad: ['down', 'bg-bad-bg text-bad'],
+  equal: ['equal', 'bg-neutral-bg text-muted'],
+  risk: ['risk', 'bg-warn-bg text-warn'],
+  danger: ['danger', 'bg-bad-bg text-bad'],
+  paid: ['check', 'bg-ok-bg text-ok'],
+}
+
+/** Selo de evento: ícone + texto, nunca só cor. */
+export function Pill({ kind, children, className = '' }: { kind: IndicatorKind; children: ReactNode; className?: string }) {
+  const [icon, cls] = PILL[kind]
+  return (
+    <span data-kind={kind} className={`inline-flex items-center gap-1 rounded-full py-1 pl-1.5 pr-2.5 text-xs font-bold ${cls} ${className}`}>
+      <Icon name={icon} size={14} strokeWidth={2.6} />{children}
+    </span>
+  )
 }
 
 export function Section({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
   return (
-    <section aria-labelledby={id} className="border-t border-line pt-5">
-      <h2 id={id} className="mb-3 text-lg font-semibold">
+    <section aria-labelledby={id} className="rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]">
+      <h2 id={id} className="mb-3 text-lg font-bold">
         {title}
       </h2>
       {children}
@@ -82,7 +118,7 @@ export function Section({ title, children, id }: { title: string; children: Reac
 export function FullScreenMessage({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <h1 className="text-2xl font-bold">{title}</h1>
       {children}
     </main>
   )
