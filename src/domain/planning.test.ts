@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  invoiceDebt,
+  invoiceDebt, installmentEndings,
   billState, billsDueThisMonth, nearestGoal, budgetStatus, buildIcs, cardInvoices, invoiceMonthFromDue, futureInstallments, goalProgress,
   invoiceDue, invoiceMonthOf, occurrences, openOccurrences, suggestLimit, type Bill,
 } from './planning'
@@ -184,5 +184,13 @@ describe('meta mais próxima', () => {
   it('traz o progresso e quanto guardar por mês', () => {
     const r = nearestGoal([g('viagem', 100000, '2027-06-01')], new Map([['viagem', [40000]]]), '2026-12-28')
     expect(r?.progress).toMatchObject({ saved: 40000, missing: 60000, monthsLeft: 7, perMonth: 8572 })
+  })
+})
+
+describe('fim das parcelas', () => {
+  const p = (lastMonth: string, amountCents: number) => ({ key: lastMonth + amountCents, description: 'x', amountCents, remaining: 1, total: 3, lastMonth, projected: false })
+  it('agrupa as que terminam em cada um dos próximos 6 meses e soma o que libera', () => {
+    const r = installmentEndings([p('2027-01', 10000), p('2027-01', 5000), p('2027-03', 2000), p('2027-09', 1000)], '2026-12-28')
+    expect(r).toEqual([{ month: '2027-01', count: 2, freedCents: 15000 }, { month: '2027-03', count: 1, freedCents: 2000 }])
   })
 })

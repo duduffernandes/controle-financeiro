@@ -150,3 +150,19 @@ test('contas fixas encontradas no extrato: criar já preenchido ou dispensar', a
   await expect(page.getByText('Conta cadastrada.')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Encontramos contas que se repetem' })).toHaveCount(0)
 })
+
+test('Parcelas: resumo das que terminam nos próximos meses', async ({ page }) => {
+  await resetFixtures()
+  const edu = await signIn('eduardo')
+  const card = await edu.from('cards').insert({ institution: 'Banco', nickname: 'Cartão Exemplo', closing_day: 30, due_day: 6 }).select('id').single<{ id: string }>()
+  const today = todayInSaoPaulo()
+  await edu.from('transactions').insert([
+    { kind: 'expense', scope: 'personal', date: today, amount_cents: 10000, card_id: card.data?.id, description: 'LOJA A', installment_number: 4, installment_total: 5 },
+    { kind: 'expense', scope: 'personal', date: today, amount_cents: 5000, card_id: card.data?.id, description: 'LOJA B', installment_number: 9, installment_total: 10 },
+  ])
+  await login(page)
+  await page.goto('./#/planejar?aba=parcelas')
+  const resumo = page.getByRole('region', { name: 'Parcelas que terminam nos próximos 6 meses' })
+  await expect(resumo).toContainText('acabam 2 parcelas')
+  await expect(resumo).toContainText('R$ 150,00')
+})

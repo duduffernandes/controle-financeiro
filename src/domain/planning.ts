@@ -266,6 +266,19 @@ export function futureInstallments(txs: Tx[], today: IsoDate, horizon = 12): { b
   return { byMonth, plans }
 }
 
+/** Parcelas que terminam em cada um dos próximos `months` meses e quanto deixa de sair por mês depois delas. */
+export function installmentEndings(plans: InstallmentPlan[], today: IsoDate, months = 6): { month: YearMonth; count: number; freedCents: Cents }[] {
+  const from = shiftMonth(monthOf(today), 1)
+  const to = shiftMonth(monthOf(today), months)
+  const byMonth = new Map<YearMonth, { count: number; freedCents: Cents }>()
+  for (const p of plans) {
+    if (p.lastMonth < from || p.lastMonth > to) continue
+    const cur = byMonth.get(p.lastMonth) ?? { count: 0, freedCents: 0 }
+    byMonth.set(p.lastMonth, { count: cur.count + 1, freedCents: cur.freedCents + p.amountCents })
+  }
+  return [...byMonth.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([month, v]) => ({ month, ...v }))
+}
+
 // ----------------------------------------------------------------------------
 // Metas
 // ----------------------------------------------------------------------------

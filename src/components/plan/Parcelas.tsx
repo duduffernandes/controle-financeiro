@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { toTx, useCards, useTransactions } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
-import { cardInvoices, futureInstallments, type Invoice } from '../../domain/planning'
+import { cardInvoices, futureInstallments, installmentEndings, type Invoice } from '../../domain/planning'
 import { formatDateBR, todayInSaoPaulo } from '../../lib/dates'
 import { monthLabel, monthOf, shiftMonth } from '../../lib/months'
 import { Money } from '../Money'
@@ -19,6 +19,7 @@ export function Parcelas() {
   const timeline = useMemo(() => futureInstallments(all, today), [all, today])
   const months = Array.from({ length: 12 }, (_, i) => shiftMonth(monthOf(today), i + 1))
   const max = Math.max(1, ...months.map((m) => timeline.byMonth.get(m) ?? 0))
+  const endings = installmentEndings(timeline.plans, today)
 
   if (txs.isPending || cards.isPending) return <p>Carregando…</p>
 
@@ -55,6 +56,20 @@ export function Parcelas() {
           )
         })}
       </section>
+
+      {endings.length > 0 && (
+        <section aria-labelledby="fim-parcelas" className="flex flex-col gap-2 rounded-3xl bg-card2 p-4">
+          <h3 id="fim-parcelas" className="font-semibold">Parcelas que terminam nos próximos 6 meses</h3>
+          <ul className="flex flex-col gap-1 text-sm">
+            {endings.map((e) => (
+              <li key={e.month}>
+                <strong>{monthLabel(e.month)}:</strong> {e.count === 1 ? 'acaba 1 parcela' : `acabam ${e.count} parcelas`} · libera{' '}
+                <Money cents={e.freedCents} /> por mês a partir de {monthLabel(shiftMonth(e.month, 1)).toLowerCase()}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section aria-labelledby="linha-tempo" className="flex flex-col gap-3">
         <h3 id="linha-tempo" className="font-semibold">Parcelas: próximos 12 meses</h3>
