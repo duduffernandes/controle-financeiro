@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  billState, billsDueThisMonth, budgetStatus, buildIcs, cardInvoices, futureInstallments, goalProgress,
+  billState, billsDueThisMonth, budgetStatus, buildIcs, cardInvoices, invoiceMonthFromDue, futureInstallments, goalProgress,
   invoiceDue, invoiceMonthOf, occurrences, openOccurrences, suggestLimit, type Bill,
 } from './planning'
 import type { Tx } from './types'
@@ -79,6 +79,27 @@ describe('faturas', () => {
     ])
     // Depois do fechamento de abril sem pagar: fechada
     expect(cardInvoices(txs, card, '2026-04-05').find((i) => i.month === '2026-04')?.state).toBe('closed')
+  })
+  it('fatura pelo vencimento informado pelo banco', () => {
+    expect(invoiceMonthFromDue('2026-12-07', 31, 7)).toBe('2026-11')
+    expect(invoiceMonthFromDue('2026-12-20', 5, 20)).toBe('2026-12')
+  })
+  it('compra com vencimento vai para aquela fatura; pagamento dirigido paga só a sua fatura', () => {
+    const itau = { id: 'm', closingDay: 31, dueDay: 7 }
+    const txs = [
+      // parcela 11/12 de compra antiga, mas cobrada na fatura que vence em 07/12/2026
+      tx({ cardId: 'm', date: '2025-12-08', amountCents: 14321, invoiceDue: '2026-12-07' }),
+      tx({ cardId: 'm', date: '2026-11-20', amountCents: 50000, invoiceDue: '2026-12-07' }),
+      tx({ cardId: 'm', date: '2026-12-20', amountCents: 10000, invoiceDue: '2027-01-07' }),
+      // pagamento da fatura anterior (não importada): não pode pagar outra
+      tx({ cardId: 'm', accountId: 'a', kind: 'card_payment', date: '2026-11-09', amountCents: 811111, invoiceDue: '2026-11-07' }),
+      // pagamento exato da fatura de 07/12
+      tx({ cardId: 'm', accountId: 'a', kind: 'card_payment', date: '2026-12-07', amountCents: 64321, invoiceDue: '2026-12-07' }),
+    ]
+    expect(cardInvoices(txs, itau, '2026-12-28').map((i) => [i.month, i.total, i.paid, i.state])).toEqual([
+      ['2026-11', 64321, 64321, 'paid'],
+      ['2026-12', 10000, 0, 'open'],
+    ])
   })
 })
 

@@ -32,6 +32,8 @@ export interface Tx {
   installmentNumber: number | null
   installmentTotal: number | null
   outsideAverage: boolean
+  /** Vencimento da fatura a que o lançamento do cartão pertence, quando o banco informa */
+  invoiceDue?: IsoDate | null
 }
 
 export interface Account {

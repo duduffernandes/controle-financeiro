@@ -18,7 +18,7 @@ export const TABLES = {
   import_batches: ['id', 'owner_id', 'account_id', 'card_id', 'format', 'bank', 'period_start', 'period_end', 'row_count'],
   transactions: ['id', 'owner_id', 'kind', 'scope', 'date', 'amount_cents', 'account_id', 'card_id', 'transfer_account_id', 'direction',
     'category_id', 'description', 'original_description', 'notes', 'installment_group_id', 'installment_number', 'installment_total',
-    'outside_average', 'import_batch_id', 'external_id', 'fingerprint', 'needs_review'],
+    'outside_average', 'import_batch_id', 'external_id', 'fingerprint', 'needs_review', 'invoice_due'],
   expense_comments: ['id', 'transaction_id', 'author_id', 'kind', 'body', 'created_at'],
   category_rules: ['id', 'owner_id', 'pattern', 'category_id', 'scope'],
   import_templates: ['id', 'owner_id', 'name', 'config'],

@@ -66,6 +66,7 @@ const txSchema = z.object({
   external_id: z.string().nullable(),
   fingerprint: z.string().nullable(),
   needs_review: z.boolean(),
+  invoice_due: z.string().nullable(),
 })
 export type TxRow = z.infer<typeof txSchema>
 
@@ -108,6 +109,7 @@ export function toTx(r: TxRow): Tx {
     description: r.description,
     installmentNumber: r.installment_number,
     installmentTotal: r.installment_total,
+    invoiceDue: r.invoice_due,
     outsideAverage: r.outside_average,
   }
 }
@@ -165,7 +167,7 @@ export function useTransactions(ownerId: string | null) {
       for (let from = 0; ; from += page) {
         const { data, error } = await supabase
           .from('transactions')
-          .select('id, owner_id, kind, scope, date, amount_cents, account_id, card_id, transfer_account_id, direction, category_id, description, notes, installment_group_id, installment_number, installment_total, outside_average, import_batch_id, external_id, fingerprint, needs_review')
+          .select('id, owner_id, kind, scope, date, amount_cents, account_id, card_id, transfer_account_id, direction, category_id, description, notes, installment_group_id, installment_number, installment_total, outside_average, import_batch_id, external_id, fingerprint, needs_review, invoice_due')
           .eq('owner_id', ownerId ?? '')
           .order('date', { ascending: false })
           .order('created_at', { ascending: false })
@@ -272,10 +274,11 @@ export function useSaveCard() {
   })
 }
 
-export type TxInsert = Omit<TxRow, 'id' | 'owner_id' | 'installment_group_id' | 'import_batch_id' | 'external_id' | 'fingerprint' | 'needs_review'> & {
+export type TxInsert = Omit<TxRow, 'id' | 'owner_id' | 'installment_group_id' | 'import_batch_id' | 'external_id' | 'fingerprint' | 'needs_review' | 'invoice_due'> & {
   installment_group_id?: string | null
   owner_id?: string
   import_batch_id?: string | null
+  invoice_due?: string | null
   external_id?: string | null
   fingerprint?: string | null
   needs_review?: boolean

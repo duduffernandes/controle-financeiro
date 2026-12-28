@@ -139,6 +139,12 @@ export function invoiceMonthOf(date: IsoDate, closingDay: number): YearMonth {
   return date <= dayIn(ym, closingDay) ? ym : shiftMonth(ym, 1)
 }
 
+/** Mês (do fechamento) da fatura que vence em `due`. */
+export function invoiceMonthFromDue(due: IsoDate, closingDay: number, dueDay: number): YearMonth {
+  const m = monthOf(due)
+  return dueDay > closingDay ? m : shiftMonth(m, -1)
+}
+
 export function invoiceDue(month: YearMonth, closingDay: number, dueDay: number): IsoDate {
   // Vencimento depois do fechamento: no mesmo mês se o dia for maior; senão no mês seguinte.
   return dueDay > closingDay ? dayIn(month, dueDay) : dayIn(shiftMonth(month, 1), dueDay)
@@ -150,27 +156,36 @@ export function invoiceDue(month: YearMonth, closingDay: number, dueDay: number)
  */
 export function cardInvoices(txs: Tx[], card: { id: string; closingDay: number; dueDay: number }, today: IsoDate): Invoice[] {
   const totals = new Map<YearMonth, Cents>()
+  const directed = new Map<YearMonth, Cents>()
   let payments = 0
   for (const t of txs) {
     if (t.cardId !== card.id) continue
+    const due = t.invoiceDue ?? null
     if (t.kind === 'card_payment') {
-      payments += t.amountCents
+      if (due) {
+        const m = invoiceMonthFromDue(due, card.closingDay, card.dueDay)
+        directed.set(m, (directed.get(m) ?? 0) + t.amountCents)
+      } else payments += t.amountCents
       continue
     }
     const v = cardEffect(t, card.id)
     if (v === 0) continue
-    const m = invoiceMonthOf(t.date, card.closingDay)
+    const m = due ? invoiceMonthFromDue(due, card.closingDay, card.dueDay) : invoiceMonthOf(t.date, card.closingDay)
     totals.set(m, (totals.get(m) ?? 0) + v)
   }
   const current = invoiceMonthOf(today, card.closingDay)
   const months = [...totals.keys()].sort()
+  // Pagamento dirigido paga só a sua fatura (o que sobra, ou o de fatura não importada, é descartado).
+  const paidBy = new Map<YearMonth, Cents>()
+  for (const m of months) paidBy.set(m, Math.min(Math.max(totals.get(m) ?? 0, 0), directed.get(m) ?? 0))
   return months.map((m) => {
     const total = totals.get(m) ?? 0
     const closing = dayIn(m, card.closingDay)
-    let paid = 0
+    let paid = paidBy.get(m) ?? 0
     if (m <= current) {
-      paid = Math.min(Math.max(total, 0), payments)
-      payments -= paid
+      const extra = Math.min(Math.max(total - paid, 0), payments)
+      payments -= extra
+      paid += extra
     }
     const state: Invoice['state'] = m > current ? 'future' : paid >= total ? 'paid' : m === current ? 'open' : 'closed'
     return { month: m, closing, due: invoiceDue(m, card.closingDay, card.dueDay), total, paid, state }

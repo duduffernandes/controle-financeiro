@@ -153,7 +153,9 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
     try {
       if (editing && existing) {
         await update.mutateAsync({ id: existing.id, ...base, date, amount_cents: amount,
-          installment_number: existing.installment_number, installment_total: existing.installment_total, needs_review: false })
+          installment_number: existing.installment_number, installment_total: existing.installment_total, needs_review: false,
+          // Fatura informada pelo banco só vale enquanto continua no mesmo cartão
+          invoice_due: base.card_id !== null && base.card_id === existing.card_id ? existing.invoice_due : null })
         toast({ message: 'Lançamento atualizado.' })
       } else if (kind === 'expense' && nInstallments > 1) {
         const group = crypto.randomUUID()
