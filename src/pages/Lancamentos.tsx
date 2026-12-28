@@ -11,6 +11,7 @@ import { formatDateBR, todayInSaoPaulo } from '../lib/dates'
 import { KIND_LABEL } from '../lib/labels'
 import { monthOf, type YearMonth } from '../lib/months'
 import { matchesQuery } from '../domain/search'
+import { defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView, type Origin } from '../domain/ledgerView'
 import { Money } from '../components/Money'
 import { MonthPicker } from '../components/MonthPicker'
 import { Button, Notice } from '../components/ui'
@@ -47,6 +48,8 @@ export function Lancamentos() {
   const categoryFilter = params.get('categoria')
   const reviewOnly = params.get('revisar') === '1'
   const tab = params.get('aba') === 'categorias' && !reviewOnly ? 'categorias' : 'transacoes'
+  const origin: Origin = reviewOnly ? 'all' : params.get('origem') === 'conta' ? 'account' : params.get('origem') === 'cartoes' ? 'cards' : 'all'
+  const cardFilter = params.get('cartao')
   const [query, setQuery] = useState('')
   /** Período "De/Até": quando preenchido, substitui o mês e busca em todos os meses */
   const [from, setFrom] = useState('')
@@ -62,6 +65,17 @@ export function Lancamentos() {
   const cards = useCards(ownerId)
   const categories = useCategories()
   const budgets = useBudgets()
+  const accountTypes = useMemo(() => new Map((accounts.data ?? []).map((a) => [a.id, a.type])), [accounts.data])
+  const cycles = useMemo(() => (cards.data ?? []).map((c) => ({ id: c.id, closingDay: c.closing_day, dueDay: c.due_day })), [cards.data])
+  const cycleById = useMemo(() => new Map(cycles.map((c) => [c.id, c])), [cycles])
+  /** Cartões: a fatura que vence neste mês */
+  const dueMonth: YearMonth = params.get('fatura') ?? defaultDueMonth(cycles.filter((c) => cardFilter === null || c.id === cardFilter), todayInSaoPaulo())
+  /** O lançamento está no período mostrado: no mês ou, em Cartões, na fatura escolhida */
+  const inPeriod = (t: TxRow) => {
+    if (origin !== 'cards') return monthOf(t.date) === month
+    const card = t.card_id ? cycleById.get(t.card_id) : undefined
+    return card !== undefined && dueMonthOfTx({ date: t.date, invoiceDue: t.invoice_due }, card) === dueMonth
+  }
 
   const sourceName = (t: TxRow) => {
     if (t.card_id) return cards.data?.find((c) => c.id === t.card_id)?.nickname ?? 'Cartão'
@@ -80,7 +94,9 @@ export function Lancamentos() {
         if (!t.needs_review) return false
       } else if (ranged) {
         if ((from && t.date < from) || (to && t.date > to)) return false
-      } else if (!anyMonth && monthOf(t.date) !== month) return false
+      } else if (!anyMonth && !inPeriod(t)) return false
+      if (!inOrigin({ accountId: t.account_id, cardId: t.card_id, kind: t.kind }, origin, accountTypes)) return false
+      if (origin === 'cards' && cardFilter && t.card_id !== cardFilter) return false
       // Grupo no filtro = o grupo e as subcategorias dele
       if (categoryFilter && !budgetKeys(cats, t.category_id).includes(categoryFilter)) return false
       if (scopeFilter !== 'all' && t.scope !== scopeFilter) return false
@@ -99,10 +115,10 @@ export function Lancamentos() {
     const list = rows.filter((t) => passes(t, searchAll))
     // Busca no mês: quantos resultados há nos outros meses
     const others = query.trim() !== '' && !searchAll && !ranged && !reviewOnly
-      ? rows.filter((t) => monthOf(t.date) !== month && passes(t, true)).length : 0
+      ? rows.filter((t) => !inPeriod(t) && passes(t, true)).length : 0
     return { filtered: list, otherMonths: others }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [txs.data, month, categoryFilter, scopeFilter, kindFilter, query, reviewOnly, categories.data, ranged, from, to, searchAll, accounts.data, cards.data])
+  }, [txs.data, month, categoryFilter, scopeFilter, kindFilter, query, reviewOnly, categories.data, ranged, from, to, searchAll, accounts.data, cards.data, origin, cardFilter, dueMonth, accountTypes, cycleById])
 
   const totals = useMemo(() => {
     let spending = 0
@@ -120,7 +136,9 @@ export function Lancamentos() {
     const m = new Map<string | null, number>()
     const own = new Map<string | null, number>() // só os pessoais: é o que o orçamento pessoal compara
     for (const r of txs.data ?? []) {
-      if (monthOf(r.date) !== month) continue
+      if (!inPeriod(r)) continue
+      if (!inOrigin({ accountId: r.account_id, cardId: r.card_id, kind: r.kind }, origin, accountTypes)) continue
+      if (origin === 'cards' && cardFilter && r.card_id !== cardFilter) continue
       const v = spendingEffect(toTx(r))
       if (v === 0) continue
       if (r.scope === 'personal') own.set(r.category_id, (own.get(r.category_id) ?? 0) + v)
@@ -128,7 +146,11 @@ export function Lancamentos() {
       m.set(r.category_id, (m.get(r.category_id) ?? 0) + v)
     }
     return { spentByCat: m, personalByCat: own }
-  }, [txs.data, month, scopeFilter])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [txs.data, month, scopeFilter, origin, cardFilter, dueMonth, accountTypes, cycleById])
+  // Cartões: totais da fatura escolhida (iguais aos do Início)
+  const invoice = useMemo(() => origin === 'cards' ? invoiceView((txs.data ?? []).map(toTx), cycles, dueMonth, cardFilter, todayInSaoPaulo()) : null,
+    [origin, txs.data, cycles, dueMonth, cardFilter])
   const myBudgets = (budgets.data ?? []).filter((b) => b.scope === 'personal' && b.owner_id === ownerId)
 
   const byDate = useMemo(() => {
@@ -151,6 +173,12 @@ export function Lancamentos() {
     return `/lancamentos?${next.toString()}`
   }
 
+  const setParam = (k: string, v: string | null) => {
+    const next = new URLSearchParams(params)
+    if (v === null) next.delete(k)
+    else next.set(k, v)
+    setParams(next, { replace: true })
+  }
   const setMonth = (m: YearMonth) => {
     const next = new URLSearchParams(params)
     next.set('mes', m)
@@ -191,7 +219,9 @@ export function Lancamentos() {
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold tracking-tight">Lançamentos</h1>
-        {!reviewOnly && <MonthPicker value={month} onChange={setMonth} />}
+        {!reviewOnly && (origin === 'cards'
+          ? <MonthPicker value={dueMonth} onChange={(m) => setParam('fatura', m)} prefix="Fatura que vence em" />
+          : <MonthPicker value={month} onChange={setMonth} />)}
       </div>
 
       <div className="flex flex-wrap gap-2">
@@ -229,22 +259,65 @@ export function Lancamentos() {
         <Notice tone="info">Você está vendo os lançamentos pessoais de {nameOf(ownerId)}.</Notice>
       )}
 
+      {!reviewOnly && (
+        <div role="radiogroup" aria-label="Origem" className="grid grid-cols-3 rounded-full bg-card p-1 shadow-sm sm:max-w-md">
+          {([['all', 'Consolidado', null], ['account', 'Conta corrente', 'conta'], ['cards', 'Cartões', 'cartoes']] as const).map(([k, label, v]) => (
+            <button key={k} type="button" role="radio" aria-checked={origin === k}
+              onClick={() => { const n = new URLSearchParams(params); if (v) n.set('origem', v); else n.delete('origem'); n.delete('cartao'); n.delete('fatura'); setParams(n, { replace: true }) }}
+              className={`min-h-11 rounded-full px-2 text-sm font-semibold ${origin === k ? 'bg-brand text-brand-ink shadow-sm' : ''}`}>{label}</button>
+          ))}
+        </div>
+      )}
+      {origin === 'cards' && (cards.data ?? []).length > 1 && (
+        <div role="radiogroup" aria-label="Cartão" className="flex flex-wrap gap-2">
+          {[{ id: null as string | null, nickname: 'Todos' }, ...(cards.data ?? []).filter((c) => !c.archived)].map((c) => (
+            <button key={c.id ?? 'todos'} type="button" role="radio" aria-checked={cardFilter === c.id}
+              onClick={() => { const n = new URLSearchParams(params); if (c.id) n.set('cartao', c.id); else n.delete('cartao'); n.delete('fatura'); setParams(n, { replace: true }) }}
+              className={`min-h-11 rounded-full border px-4 text-sm font-medium ${cardFilter === c.id ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card'}`}>{c.nickname}</button>
+          ))}
+        </div>
+      )}
+      {origin === 'cards' && (cards.data ?? []).length === 0 && !cards.isPending && (
+        <Notice tone="info">Nenhum cartão cadastrado. <Link to="/contas" className="underline">Cadastrar um cartão</Link></Notice>
+      )}
+
       <Card aria-labelledby="resumo-lanc">
-        <h2 id="resumo-lanc" className="sr-only">Resumo do mês</h2>
+        <h2 id="resumo-lanc" className="sr-only">{invoice ? 'Resumo da fatura' : 'Resumo do mês'}</h2>
+        {invoice ? (
+          <dl className="grid grid-cols-3 gap-2 text-center">
+            <div className="flex flex-col items-center gap-1">
+              <dt className="text-sm font-semibold text-muted">Compras</dt>
+              <dd className="font-bold"><Money cents={invoice.purchases} /></dd>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <dt className="text-sm font-semibold text-muted">Estornos e créditos</dt>
+              <dd className="font-bold text-ok"><Money cents={invoice.credits} /></dd>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <dt className="text-sm font-semibold text-muted">Total da fatura</dt>
+              <dd className="font-bold"><Money cents={invoice.total} /></dd>
+            </div>
+            <div className="col-span-3 text-sm text-muted">
+              <dt className="inline">{invoice.paid >= invoice.total && invoice.total > 0 ? 'Paga' : 'Pago até agora'}: </dt>
+              <dd className="inline font-semibold text-ink"><Money cents={Math.min(invoice.paid, Math.max(invoice.total, 0))} /></dd>
+            </div>
+          </dl>
+        ) : (
         <dl className="grid grid-cols-3 gap-2 text-center">
-          <div className="flex flex-col items-center gap-1">
-            <dt className="flex items-center gap-1 text-sm font-semibold text-muted"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ok-bg text-ok" aria-hidden="true"><Icon name="up" size={14} /></span>Entradas</dt>
-            <dd className="font-bold text-ok"><Money cents={totals.income} /></dd>
-          </div>
-          <div className="flex flex-col items-center gap-1">
-            <dt className="flex items-center gap-1 text-sm font-semibold text-muted"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-bad-bg text-bad" aria-hidden="true"><Icon name="down" size={14} /></span>Saídas</dt>
-            <dd className="font-bold text-bad"><Money cents={totals.spending} /></dd>
-          </div>
-          <div className="flex flex-col items-center gap-1">
-            <dt className="text-sm font-semibold text-muted">Resultado</dt>
-            <dd className={`font-bold ${totals.income - totals.spending < 0 ? 'text-bad' : ''}`}><Money cents={totals.income - totals.spending} /></dd>
-          </div>
-        </dl>
+            <div className="flex flex-col items-center gap-1">
+              <dt className="flex items-center gap-1 text-sm font-semibold text-muted"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ok-bg text-ok" aria-hidden="true"><Icon name="up" size={14} /></span>Entradas</dt>
+              <dd className="font-bold text-ok"><Money cents={totals.income} /></dd>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <dt className="flex items-center gap-1 text-sm font-semibold text-muted"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-bad-bg text-bad" aria-hidden="true"><Icon name="down" size={14} /></span>Saídas</dt>
+              <dd className="font-bold text-bad"><Money cents={totals.spending} /></dd>
+            </div>
+            <div className="flex flex-col items-center gap-1">
+              <dt className="text-sm font-semibold text-muted">Resultado</dt>
+              <dd className={`font-bold ${totals.income - totals.spending < 0 ? 'text-bad' : ''}`}><Money cents={totals.income - totals.spending} /></dd>
+            </div>
+          </dl>
+        )}
       </Card>
 
       {!reviewOnly && (
@@ -338,7 +411,7 @@ export function Lancamentos() {
         <Notice tone="bad">Não foi possível carregar. <button className="underline" onClick={() => void txs.refetch()}>Tentar de novo</button></Notice>
       ) : byDate.length === 0 ? (
         <Notice tone="info">
-          Nenhum lançamento neste mês com esses filtros.{' '}
+          {origin === 'cards' ? 'Nenhum lançamento nesta fatura com esses filtros.' : 'Nenhum lançamento neste mês com esses filtros.'}{' '}
           {!viewingOther && <Link to="/novo" className="underline">Fazer um lançamento</Link>}
         </Notice>
       ) : (

@@ -38,3 +38,30 @@ test('busca acha por categoria, "sem categoria" e oferece buscar em todos os mes
   await expect(page.getByText('Loja Sem Nada')).toBeVisible()
   await expect(page.getByText('Posto Exemplo')).toHaveCount(0)
 })
+
+test('Lançamentos por origem: conta corrente sem compras do cartão; cartões por fatura com o total', async ({ page }) => {
+  await resetFixtures()
+  const edu = await signIn('eduardo')
+  const acc = await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
+  const card = await edu.from('cards').insert({ institution: 'Banco', nickname: 'Cartão Exemplo', closing_day: 30, due_day: 6, payment_account_id: acc.data?.id }).select('id').single<{ id: string }>()
+  const today = todayInSaoPaulo()
+  await edu.from('transactions').insert([
+    { kind: 'expense', scope: 'personal', date: today, amount_cents: 4000, account_id: acc.data?.id, description: 'Pix Padaria' },
+    { kind: 'expense', scope: 'personal', date: today, amount_cents: 25000, card_id: card.data?.id, description: 'Compra no Cartão' },
+    { kind: 'refund', scope: 'personal', date: today, amount_cents: 5000, card_id: card.data?.id, description: 'Estorno Loja' },
+  ])
+  await login(page)
+  await page.goto('./#/lancamentos')
+  await page.getByRole('radio', { name: 'Conta corrente' }).click()
+  await expect(page.getByText('Pix Padaria')).toBeVisible()
+  await expect(page.getByText('Compra no Cartão')).toHaveCount(0)
+  await page.getByRole('radio', { name: 'Cartões' }).click()
+  await expect(page.getByText('Compra no Cartão')).toBeVisible()
+  await expect(page.getByText('Pix Padaria')).toHaveCount(0)
+  await expect(page.getByText(/Fatura que vence em/)).toBeVisible()
+  const resumo = page.getByRole('region', { name: 'Resumo da fatura' })
+  await expect(resumo.getByText('R$ 200,00')).toBeVisible()
+  await page.getByRole('radio', { name: 'Consolidado' }).click()
+  await expect(page.getByText('Pix Padaria')).toBeVisible()
+  await expect(page.getByText('Compra no Cartão')).toBeVisible()
+})
