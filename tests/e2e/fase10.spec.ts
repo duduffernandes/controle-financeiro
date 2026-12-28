@@ -126,3 +126,27 @@ test('alerta no topo do Início e no sino quando o saldo não cobre uma conta', 
   await page.getByRole('button', { name: /^Avisos:/ }).click()
   await expect(page.getByRole('link', { name: /O saldo pode não cobrir: Aluguel Exemplo/ })).toBeVisible()
 })
+
+test('contas fixas encontradas no extrato: criar já preenchido ou dispensar', async ({ page }) => {
+  await resetFixtures()
+  const edu = await signIn('eduardo')
+  const acc = await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
+  const m = monthOf(todayInSaoPaulo())
+  await edu.from('transactions').insert([
+    { kind: 'expense', scope: 'personal', date: `${shiftMonth(m, -2)}-10`, amount_cents: 12000, account_id: acc.data?.id, description: 'ACADEMIA EXEMPLO' },
+    { kind: 'expense', scope: 'personal', date: `${shiftMonth(m, -1)}-10`, amount_cents: 12000, account_id: acc.data?.id, description: 'ACADEMIA EXEMPLO' },
+    { kind: 'expense', scope: 'personal', date: `${shiftMonth(m, -2)}-15`, amount_cents: 8000, account_id: acc.data?.id, description: 'CURSO EXEMPLO' },
+    { kind: 'expense', scope: 'personal', date: `${shiftMonth(m, -1)}-15`, amount_cents: 8000, account_id: acc.data?.id, description: 'CURSO EXEMPLO' },
+  ])
+  await login(page)
+  await page.goto('./#/planejar?aba=contas')
+  await expect(page.getByRole('heading', { name: 'Encontramos contas que se repetem' })).toBeVisible()
+  await page.getByRole('button', { name: 'Agora não: CURSO EXEMPLO' }).click()
+  await expect(page.getByRole('button', { name: 'Agora não: CURSO EXEMPLO' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Criar conta ACADEMIA EXEMPLO' }).click()
+  await expect(page.getByLabel('Nome')).toHaveValue('ACADEMIA EXEMPLO')
+  await expect(page.getByLabel('Valor', { exact: true })).toHaveValue('120,00')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('Conta cadastrada.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Encontramos contas que se repetem' })).toHaveCount(0)
+})

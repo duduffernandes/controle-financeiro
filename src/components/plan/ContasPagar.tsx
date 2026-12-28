@@ -1,6 +1,9 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { CategoryOptions } from '../CategorySelect'
-import { useBillPayments, useBills, useCards, useCategories, useWriteBill, type BillRow } from '../../data/finance'
+import { toTx, useBillPayments, useBills, useCards, useCategories, useTransactions, useWriteBill, type BillRow } from '../../data/finance'
+import { useHomePrefs } from '../../data/homePrefs'
+import { suggestBills, type BillSuggestion } from '../../domain/billSuggest'
+import { dayIn } from '../../domain/incomePlans'
 import { useViewer } from '../../data/viewer'
 import { billState, buildIcs, occurrences, openOccurrences, type Bill } from '../../domain/planning'
 import { formatDateBR, todayInSaoPaulo } from '../../lib/dates'
@@ -42,6 +45,10 @@ export function ContasPagar({ scope }: { scope: PlanScope }) {
   const toast = useToast()
   const today = todayInSaoPaulo()
   const [editing, setEditing] = useState<BillRow | 'new' | null>(null)
+  /** Conta criada a partir de uma sugestão do extrato */
+  const [prefill, setPrefill] = useState<BillSuggestion | null>(null)
+  const txs = useTransactions(scope === 'personal' ? meId : null)
+  const prefs = useHomePrefs()
   const [paying, setPaying] = useState<string | null>(null)
   const visible = rows.filter((b) => b.scope === scope)
   const byId = new Map(visible.map((b) => [b.id, b]))
@@ -63,10 +70,34 @@ export function ContasPagar({ scope }: { scope: PlanScope }) {
     setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
 
+  // Contas que se repetem no extrato (só na visão Meu): sugeridas para cadastrar
+  const suggestions = scope === 'personal' && !editing
+    ? suggestBills((txs.data ?? []).map(toTx), rows.filter((b) => b.scope === 'personal'), prefs.dismissed, today).slice(0, 5) : []
+
   if (loading) return <p>Carregando…</p>
 
   return (
     <div className="flex flex-col gap-4">
+      {suggestions.length > 0 && (
+        <section aria-labelledby="sug-contas" className="flex flex-col gap-3 rounded-3xl bg-card2 p-4">
+          <h3 id="sug-contas" className="text-lg font-bold">Encontramos contas que se repetem</h3>
+          <p className="text-sm text-muted">Saíram da sua conta em meses diferentes. Cadastre para lembrar do vencimento e entrar no saldo previsto.</p>
+          <ul className="flex flex-col gap-2">
+            {suggestions.map((s) => (
+              <li key={s.key} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card p-3">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{s.description}</p>
+                  <p className="text-sm text-muted">Perto do dia {s.day} · {s.estimated && '~'}<Money cents={s.amountCents} /></p>
+                </div>
+                <div className="flex gap-2">
+                  <Button type="button" aria-label={`Criar conta ${s.description}`} onClick={() => { setPrefill(s); setEditing('new') }}>Criar conta</Button>
+                  <Button type="button" variant="secondary" aria-label={`Agora não: ${s.description}`} onClick={() => prefs.dismiss(s.key)}>Agora não</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section aria-labelledby="em-aberto">
         <h3 id="em-aberto" className="mb-2 font-semibold">Em aberto</h3>
         {open.length === 0 ? <Notice tone="ok">Nada a pagar até o fim do mês que vem.</Notice> : (
@@ -137,7 +168,8 @@ export function ContasPagar({ scope }: { scope: PlanScope }) {
           ))}
         </ul>
         {editing ? (
-          <BillForm scope={scope} initial={editing === 'new' ? null : editing} onDone={() => setEditing(null)} />
+          <BillForm scope={scope} initial={editing === 'new' ? null : editing} prefill={editing === 'new' ? prefill : null}
+            onDone={() => { setEditing(null); setPrefill(null) }} onSaved={() => { if (editing === 'new' && prefill) prefs.dismiss(prefill.key) }} />
         ) : (
           <div className="flex flex-wrap gap-2">
             <Button onClick={() => setEditing('new')}>+ Nova conta a pagar</Button>
@@ -190,19 +222,28 @@ function PayForm({ bill, due, onDone }: { bill: BillRow; due: string; onDone: ()
   )
 }
 
-function BillForm({ scope, initial, onDone }: { scope: PlanScope; initial: BillRow | null; onDone: () => void }) {
+/** Próxima data (hoje ou depois) que cai neste dia do mês. */
+function nextOnDay(day: number, today: string): string {
+  const here = dayIn(monthOf(today), day)
+  return here >= today ? here : dayIn(shiftMonth(monthOf(today), 1), day)
+}
+
+function BillForm({ scope, initial, prefill = null, onDone, onSaved }: {
+  scope: PlanScope; initial: BillRow | null; prefill?: BillSuggestion | null; onDone: () => void; onSaved?: () => void
+}) {
   const { meId, people } = useViewer()
   const cards = useCards(meId)
   const categories = useCategories()
   const write = useWriteBill()
   const toast = useToast()
-  const [description, setDescription] = useState(initial?.description ?? '')
-  const [amount, setAmount] = useState(initial ? formatCents(initial.amount_cents).replace('R$', '').trim() : '')
-  const [estimated, setEstimated] = useState(initial?.estimated ?? false)
-  const [firstDue, setFirstDue] = useState(initial?.first_due ?? todayInSaoPaulo())
+  const [description, setDescription] = useState(initial?.description ?? prefill?.description ?? '')
+  const startCents = initial?.amount_cents ?? prefill?.amountCents
+  const [amount, setAmount] = useState(startCents !== undefined ? formatCents(startCents).replace('R$', '').trim() : '')
+  const [estimated, setEstimated] = useState(initial?.estimated ?? prefill?.estimated ?? false)
+  const [firstDue, setFirstDue] = useState(initial?.first_due ?? (prefill ? nextOnDay(prefill.day, todayInSaoPaulo()) : todayInSaoPaulo()))
   const [recurrence, setRecurrence] = useState<BillRow['recurrence']>(initial?.recurrence ?? 'monthly')
   const [endDate, setEndDate] = useState(initial?.end_date ?? '')
-  const [category, setCategory] = useState(initial?.category_id ?? '')
+  const [category, setCategory] = useState(initial?.category_id ?? prefill?.categoryId ?? '')
   const [card, setCard] = useState(initial?.card_id ?? '')
   const [payer, setPayer] = useState(initial?.payer_id ?? (scope === 'household' ? meId ?? '' : ''))
   const [error, setError] = useState<string | null>(null)
@@ -222,6 +263,7 @@ function BillForm({ scope, initial, onDone }: { scope: PlanScope; initial: BillR
       if (initial) await write.mutateAsync({ table: 'bills', kind: 'update', id: initial.id, values })
       else await write.mutateAsync({ table: 'bills', kind: 'insert', values: { ...values, scope } })
       toast({ message: initial ? 'Conta atualizada.' : 'Conta cadastrada.' })
+      onSaved?.()
       onDone()
     } catch {
       setError('Não foi possível salvar.')
