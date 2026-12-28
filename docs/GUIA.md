@@ -31,7 +31,15 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
   ícone e cor.
 - **Lançamentos:** resumo do mês (entradas, saídas, resultado), aba **Categorias** (quanto foi em cada
   grupo, com o orçamento) e aba **Transações** (dia a dia); busca e filtros; "Selecionar vários" para mudar categoria ou Pessoal/Casa de uma vez.
-  "A revisar" mostra o que veio da importação sem categoria.
+  "A revisar" mostra o que veio da importação sem categoria, **agrupado por estabelecimento**: escolha a
+  categoria uma vez (o app já sugere quando reconhece), toque em **Aplicar a N** e, com "Fazer sempre assim"
+  marcado, as próximas importações já vêm certas. "Ver um a um" mostra a lista de antes.
+- **Origem:** no topo de Lançamentos, escolha **Consolidado** (tudo), **Conta corrente** (só o que passou pela
+  conta, inclusive o pagamento da fatura) ou **Cartões** (por fatura: escolha o cartão e a fatura pelo mês do
+  vencimento; o resumo mostra compras, estornos, total e quanto já foi pago). A aba Categorias segue a escolha.
+- **Busca:** acha pela descrição, valor ("150,90"), categoria ou grupo ("transporte"), cartão ou conta ("visa"),
+  tipo ("transferência"), "casa" e "sem categoria". Procura no mês aberto; se houver resultados em outros
+  meses, aparece o botão **Buscar em todos os meses**.
 - **Importar extrato:** o arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum. Reimportar o
   mesmo arquivo não duplica nada. Na revisão, marque "Fazer sempre assim" para o app aprender.
   Errou? Em Importar → histórico, use **Desfazer**.
@@ -47,10 +55,15 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
   de duas etapas e os alertas sempre aparecem.
 - **Pra onde foi o dinheiro** e **Categorias contra a média:** toque num grupo (ex.: Alimentação) para ver
   as subcategorias e as médias delas. Para voltar, toque em **← Todos os grupos**.
-- **Saldo previsto:** estimativa para o fim do mês = saldo hoje + receita que ainda costuma entrar −
-  contas e faturas que vencem no mês.
-- **Sino (no topo):** junta contas atrasadas, o que vence hoje, orçamentos em 85% ou estourados e
-  lançamentos a revisar. Tocar num aviso leva direto à tela certa.
+- **Saldo previsto:** estimativa para o fim do mês = saldo hoje + receita que ainda vai entrar −
+  contas e faturas que vencem no mês. Com **entradas previstas** cadastradas (Planejar → Entradas), usa elas;
+  sem nenhuma, usa a média do que entrou nos últimos meses.
+- **"O saldo pode não cobrir":** com entradas previstas cadastradas, o app olha os próximos dias (entradas,
+  contas que saem da conta e faturas). Se o saldo da conta corrente ficar negativo em até 10 dias, aparece um
+  aviso vermelho no topo do Início e no sino, com o que não cobre e quanto falta.
+- **Sino (no topo):** junta contas atrasadas, o que vence hoje, orçamentos em 85% ou estourados,
+  lançamentos a revisar, "o saldo pode não cobrir" e **hora de importar** (a fatura de um cartão fechou e
+  ainda não foi importada, ou o extrato da conta não é importado há mais de 7 dias). Tocar num aviso leva direto à tela certa.
 
 ## 5. Casa e acerto 50/50
 
@@ -63,9 +76,13 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 ## 6. Planejar
 
 - **Orçamento:** limite por categoria (Meu ou Casa). Aviso em 80% e 100% e quanto dá por dia.
-- **Contas a pagar:** aluguel, luz, escola… Marque como paga quando pagar. **Exportar para o
+- **Entradas:** o que costuma entrar na sua conta (salário, freela…), com o dia e o valor (ou "varia").
+  O app sugere as que se repetem nos seus extratos: **Criar** ou **Agora não**. É pessoal.
+- **Contas a pagar:** aluguel, luz, escola… O app também sugere contas que saem da sua conta todo mês
+  ("Encontramos contas que se repetem"), com o formulário já preenchido. Marque como paga quando pagar. **Exportar para o
   calendário (.ics)** cria lembretes no celular com alerta na véspera.
-- **Parcelas e faturas:** faturas abertas e futuras e quando cada parcelamento acaba.
+- **Parcelas e faturas:** faturas abertas e futuras, quando cada parcelamento acaba e, no topo, quais
+  terminam nos próximos 6 meses e quanto isso libera por mês.
 - **Metas:** valor, prazo e aportes. Aporte não conta como gasto.
 
 ## 7. Economizar

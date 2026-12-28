@@ -188,11 +188,34 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   Parcela 2+ é datada no mês anterior ao vencimento (`billing.ts`). Pagamento da fatura no extrato e na fatura vira
   `card_payment` (o outro lado é marcado); duplicata entre arquivos diferentes = `other_file`.
   Nubank (Camila): ainda sem modelo; aguardando amostra em `amostras-privadas/`.
-- Busca dos Lançamentos: texto ou valor ("150,90" exato; "150" acha 150,00–150,99) e período De/Até (todos os meses);
-  regras em `src/domain/search.ts`. Atalhos do Novo lançamento: `src/domain/shortcuts.ts` (5 mais repetidos em 120 dias).
+- Busca dos Lançamentos (`src/domain/search.ts`, sem acento/maiúsculas): descrição, valor ("150,90" exato; "150" acha
+  150,00–150,99), categoria pelo rótulo "Grupo › Sub" (o grupo acha as subs), "sem categoria", cartão/conta, tipo e "casa".
+  Procura no mês aberto + botão "Buscar em todos os meses (N)"; período De/Até continua buscando em todos. Atalhos do Novo lançamento: `src/domain/shortcuts.ts` (5 mais repetidos em 120 dias).
 - Início: ordem dos blocos em `user_preferences.home_order` (`HOME_BLOCKS`, `orderedBlocks`, `moveBlock`; setas em
   Personalizar). Alertas ficam sempre no topo. "Meta mais próxima" (`nearestGoal`; só minhas e da Casa).
 - "Categorias contra a média": abrir um grupo mostra os 12 meses (`categoryMonths`) com média dos meses inteiros com dados.
+
+## Rodada 2 de melhorias
+
+- Lançamentos por origem (`src/domain/ledgerView.ts`, `?origem=conta|cartoes`, `?cartao=`, `?fatura=aaaa-mm`):
+  Conta corrente = contas `checking`/`cash` (compra no cartão fica fora; `card_payment` entra). Cartões = por fatura
+  (mês do VENCIMENTO, `dueMonthOfTx` via `invoiceMonthOfTx`), resumo `invoiceView` igual ao Início. A aba Categorias segue a origem.
+- "A revisar" em lote (`reviewGroups.ts`, `lanc/RevisarLote.tsx`): grupos por `merchantKey` sem as letras soltas do fim; sugestão
+  regra > histórico > `autoCategory` (agora também para receitas: `autoCategory(d, cats, 'income')`). "Fazer sempre assim" cria
+  `category_rules` com o padrão do grupo. A lista de palavras de `autoCategory` só tem marcas/termos genéricos.
+- Entradas previstas: `financas.income_plans` (pessoal, mesmas políticas de `accounts`, conta do mesmo dono por trigger).
+  Regras em `src/domain/incomePlans.ts` (sugestão: mesma origem em ≥ 2 meses, dias até 4 de distância, ≥ R$ 50, "varia" se
+  > 5%; recebida = até 7 dias do dia previsto, mesma origem ou valor até 30%). Com alguma cadastrada, o saldo previsto usa elas
+  (`plannedIncomeRest`); sem nenhuma, a média. Entram na cópia de dados e no "Excluir meus dados".
+- `user_preferences.dismissed` (≤ 200 chaves de 1–80): sugestões dispensadas ("Agora não"): `income:<merchant>|<dia>`,
+  `bill:<merchant>`. Criar a partir da sugestão também a dispensa.
+- "O saldo pode não cobrir" (`src/domain/cashflow.ts`, `personalShortfall`): 35 dias, entrada antes de saída no mesmo dia,
+  alerta se negativo em até 10 dias. Só com entradas previstas e conta corrente; contas no cartão e itens já atrasados ficam
+  fora. A MESMA função roda no app (topo do Início, não pode ser escondido; sino) e no servidor (push a até 3 dias, sem valor).
+- Contas fixas sugeridas (`billSuggest.ts`): gasto da conta (sem cartão/parcela), mesma origem em ≥ 2 dos últimos 4 meses,
+  uma por mês, ±35%. Fim das parcelas: `installmentEndings` (próximos 6 meses).
+- Lembrete para importar (`importReminders.ts`): cartão depois do fechamento sem importação nova; conta com último lote
+  há mais de 7 dias. Só para quem já importou aquela origem. Push no dia seguinte ao fechamento.
 
 ## Lembretes no celular (Web Push)
 
@@ -202,8 +225,9 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Edge Function `supabase/functions/financas-lembretes` (Deno; empacotada com `npm run build:lembretes` em `dist/`, ignorado
   pelo Git; publicada pelo conector com `verify_jwt=false`). Ações: `public-key`, `test` (usuário pelo token), `send`
   (só com `x-cron-secret`). CORS só `https://duduffernandes.github.io`. Remove inscrições que respondem 404/410.
-- Regras puras: `src/domain/reminders.ts` (vence hoje ou amanhã, não paga, **sem valores** na notificação) e
-  `src/push/reminderJob.ts` (conta pessoal → dono; da Casa → os dois; fatura → dono do cartão).
+- Regras puras: `src/domain/reminders.ts` (vence hoje ou amanhã, não paga, saldo que não cobre, fatura que fechou ontem;
+  **sem valores** na notificação) e `src/push/reminderJob.ts` (conta pessoal → dono; da Casa → os dois; fatura → dono do cartão).
+  A função carrega contas corrente/dinheiro, transações delas desde a referência, `income_plans` e `import_batches`.
 - Agendamento: `pg_cron` + `pg_net` (exceção aprovada no projeto "Pessoal"), job `financas-lembretes` às 11h UTC (8h de
   Brasília), criado por `financas_private.schedule_reminders(url)`. `public/push-sw.js` entra no SW por `importScripts`.
 

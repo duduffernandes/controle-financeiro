@@ -24,9 +24,11 @@ export function groupForReview(
   for (const r of rows) {
     const kind = r.kind === 'expense' || r.kind === 'refund' ? 'expense' : r.kind === 'income' ? 'income' : null
     if (!kind) continue
-    // Letra solta não separa ("AMAZON BR *A" e "*B"); a regra "amazon br" vale para os dois (applyRules)
-    const full = merchantKey(r.description)
-    const key = full.split(' ').filter((w) => w.length > 1).join(' ') || full || r.description.trim().toLowerCase()
+    // Letra solta NO FIM não separa ("AMAZON BR *A" e "*B" → "amazon br"); a regra vale para os dois porque applyRules
+    // aceita o padrão como começo do nome. No meio ("posto e cia") ela fica, senão a regra não reconheceria o nome.
+    const words = merchantKey(r.description).split(' ').filter(Boolean)
+    while (words.length > 1 && (words[words.length - 1]?.length ?? 0) <= 1) words.pop()
+    const key = words.join(' ') || r.description.trim().toLowerCase()
     const id = `${kind}|${key}`
     const g = groups.get(id)
     if (g) {

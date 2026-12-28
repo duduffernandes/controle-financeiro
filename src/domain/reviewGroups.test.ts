@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { groupForReview } from './reviewGroups'
+import { applyRules } from '../import/classify'
 
 const r = (id: string, description: string, amountCents: number, kind: 'expense' | 'income' | 'refund' | 'transfer' = 'expense') => ({ id, description, amountCents, kind })
 
@@ -27,5 +28,15 @@ describe('revisar em lote: letra solta no fim do nome', () => {
     const groups = groupForReview([r('1', 'AMAZON BR *A', 100), r('2', 'AMAZON BR *B', 200)], () => null)
     expect(groups).toHaveLength(1)
     expect(groups[0]?.key).toBe('amazon br')
+  })
+})
+
+describe('revisar em lote: a regra criada pelo grupo vale nas próximas importações', () => {
+  it('letra solta no meio do nome fica na chave ("posto e cia"), e a regra reconhece o mesmo estabelecimento', () => {
+    const [g] = groupForReview([r('1', 'POSTO E CIA 12', 100), r('2', 'POSTO E CIA 34', 100)], () => null)
+    expect(g?.key).toBe('posto e cia')
+    expect(applyRules('POSTO E CIA 99', [{ pattern: g?.key ?? '', categoryId: 'c', scope: null }])?.categoryId).toBe('c')
+    const [a] = groupForReview([r('3', 'AMAZON BR *A', 100)], () => null)
+    expect(applyRules('AMAZON BR *Z', [{ pattern: a?.key ?? '', categoryId: 'c', scope: null }])?.categoryId).toBe('c')
   })
 })
