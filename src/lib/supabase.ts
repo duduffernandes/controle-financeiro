@@ -2,6 +2,7 @@ import { createClient } from '@supabase/supabase-js'
 import { env } from './env'
 
 export const supabase = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PUBLISHABLE_KEY, {
+  db: { schema: 'financas' },
   auth: {
     // PKCE devolve "?code=" na URL, o que não conflita com as rotas em "#/".
     flowType: 'pkce',

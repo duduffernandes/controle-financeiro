@@ -32,16 +32,21 @@ export function local(): LocalStatus {
   return json
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type TestClient = SupabaseClient<any, any, any>
+
 export const sql = () => postgres(local().DB_URL, { max: 1, onnotice: () => {} })
 
-export function anonClient(): SupabaseClient {
+export function anonClient(): TestClient {
   return createClient(local().API_URL, local().PUBLISHABLE_KEY, {
+    db: { schema: 'financas' },
     auth: { persistSession: false, autoRefreshToken: false },
   })
 }
 
-function adminClient(): SupabaseClient {
+function adminClient(): TestClient {
   return createClient(local().API_URL, local().SECRET_KEY, {
+    db: { schema: 'financas' },
     auth: { persistSession: false, autoRefreshToken: false },
   })
 }
@@ -58,7 +63,7 @@ export type TestUser = keyof typeof USERS
 export async function resetFixtures(): Promise<Record<TestUser, string>> {
   const db = sql()
   try {
-    await db`delete from public.households`
+    await db`delete from financas.households`
     await db`delete from auth.users where email = any(${Object.values(USERS)})`
   } finally {
     await db.end()
@@ -76,7 +81,7 @@ export async function resetFixtures(): Promise<Record<TestUser, string>> {
   }
   const db2 = sql()
   try {
-    await db2`select private.bootstrap_household(
+    await db2`select financas_private.bootstrap_household(
       'Casa de Teste', ${USERS.eduardo}, 'Eduardo', ${USERS.camila}, 'Camila')`
   } finally {
     await db2.end()

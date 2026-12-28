@@ -26,4 +26,4 @@ jobs:
           if [ ! -f .github/supabase-public.env ]; then echo "Sem projeto configurado."; exit 0; fi
           set -a; . ./.github/supabase-public.env; set +a
           curl --fail --silent --show-error -X POST "$VITE_SUPABASE_URL/rest/v1/rpc/ping" \
-            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" -d '{}'
+            -H "apikey: $VITE_SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" -H "Content-Profile: financas" -d '{}'
