@@ -150,3 +150,43 @@ test('sino de avisos: conta atrasada e lançamento a revisar', async ({ page }) 
   await expect(page).toHaveURL(/lancamentos\?revisar=1/)
   await expect(page.getByText('Loja desconhecida')).toBeVisible()
 })
+
+test('lançamentos: resumo do mês, aba Categorias e dias com cabeçalho', async ({ page }) => {
+  await resetFixtures()
+  const e = await signIn('eduardo')
+  const cats = (await e.from('categories').select('id, name, parent_id')).data as { id: string; name: string; parent_id: string | null }[]
+  const id = (n: string) => cats.find((c) => c.name === n)?.id
+  const today = todayInSaoPaulo()
+  const acc = (await e.from('accounts').insert({ institution: 'Banco Fictício', nickname: 'Corrente', type: 'checking', reference_balance_cents: 100000, reference_date: '2020-01-01' }).select('id').single<{ id: string }>()).data
+  const r = await e.from('transactions').insert([
+    { kind: 'income', date: today, amount_cents: 500000, description: 'Salário', account_id: acc?.id, category_id: id('Salário') },
+    { kind: 'expense', date: today, amount_cents: 30000, description: 'Mercado do bairro', account_id: acc?.id, category_id: id('Mercado') },
+    { kind: 'expense', date: today, amount_cents: 12000, description: 'Jantar', account_id: acc?.id, category_id: id('Restaurantes') },
+  ])
+  if (r.error) throw r.error
+  const bu = await e.from('budgets').insert({ scope: 'personal', category_id: id('Alimentação'), limit_cents: 80000 })
+  if (bu.error) throw bu.error
+
+  await login(page)
+  await page.goto('./#/lancamentos')
+  const resumo = page.getByRole('region', { name: 'Resumo do mês' })
+  await expect(resumo).toContainText('Entradas')
+  await expect(resumo).toContainText('R$ 5.000,00')
+  await expect(resumo).toContainText('Saídas')
+  await expect(resumo).toContainText('R$ 420,00')
+  await expect(resumo).toContainText('Resultado')
+  await expect(resumo).toContainText('R$ 4.580,00')
+  await expect(page.getByRole('heading', { name: /^HOJE, / })).toBeVisible()
+
+  await page.getByRole('tab', { name: 'Categorias' }).click()
+  await expect(page).toHaveURL(/aba=categorias/)
+  const grupo = page.getByRole('button', { name: /Abrir Alimentação/ })
+  await expect(grupo).toContainText('R$ 420,00')
+  await expect(grupo).toContainText('de R$ 800,00')
+  await grupo.click()
+  await expect(page.getByText('Mercado', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Ver lançamentos de Alimentação' }).click()
+  await expect(page.getByText('Jantar')).toBeVisible()
+  await expect(page.getByText('Mercado do bairro')).toBeVisible()
+  await expect(page.getByText('Salário', { exact: true })).toHaveCount(0)
+})

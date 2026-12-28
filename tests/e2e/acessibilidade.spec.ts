@@ -4,7 +4,7 @@ import { PASSWORD, USERS, resetFixtures, signIn } from '../db/helpers'
 import { todayInSaoPaulo } from '../../src/lib/dates'
 
 /** WCAG 2.1 AA automático (contraste, rótulos, nomes de botões, estrutura) nas telas principais, claro e escuro. */
-const PAGES = ['', 'lancamentos', 'novo', 'casa', 'planejar', 'planejar?aba=contas', 'planejar?aba=parcelas', 'planejar?aba=metas',
+const PAGES = ['', 'lancamentos', 'lancamentos?aba=categorias', 'novo', 'casa', 'planejar', 'planejar?aba=contas', 'planejar?aba=parcelas', 'planejar?aba=metas',
   'economizar', 'contas', 'importar', 'ajustes']
 
 async function audit(page: Page, label: string) {

@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { CategoryOptions } from '../components/CategorySelect'
-import { labelOf } from '../domain/categoryTree'
+import { budgetKeys, labelOf } from '../domain/categoryTree'
+import { CategoriasDoMes } from '../components/lanc/CategoriasDoMes'
+import { Card } from '../components/ui'
 import { Link, useSearchParams } from 'react-router'
-import { toTx, useAccounts, useBulkUpdate, useCards, useCategories, useTransactions, type TxRow } from '../data/finance'
+import { toTx, useAccounts, useBudgets, useBulkUpdate, useCards, useCategories, useTransactions, type TxRow } from '../data/finance'
 import { useViewer } from '../data/viewer'
 import { incomeEffect, spendingEffect } from '../domain/rules'
-import { formatDateBR, todayInSaoPaulo } from '../lib/dates'
+import { todayInSaoPaulo } from '../lib/dates'
 import { KIND_LABEL } from '../lib/labels'
 import { monthOf, type YearMonth } from '../lib/months'
 import { merchantKey } from '../domain/suggest'
@@ -13,6 +15,16 @@ import { Money } from '../components/Money'
 import { MonthPicker } from '../components/MonthPicker'
 import { Button, Notice } from '../components/ui'
 import { useToast } from '../components/Toast'
+import { CategoryIcon } from '../components/CategoryIcon'
+import { Icon } from '../components/icons'
+
+const MES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
+/** "HOJE, 22 DEZ", "ONTEM, 21 DEZ" ou "20 DEZ". */
+function dayHeader(date: string, today: string): string {
+  const base = `${Number(date.slice(8, 10))} ${MES[Number(date.slice(5, 7)) - 1] ?? ''}`
+  const diff = Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) / 86_400_000)
+  return diff === 0 ? `HOJE, ${base}` : diff === 1 ? `ONTEM, ${base}` : base
+}
 
 type KindFilter = 'all' | 'spending' | 'income' | 'other'
 type ScopeFilter = 'all' | 'personal' | 'household'
@@ -34,6 +46,7 @@ export function Lancamentos() {
   const month: YearMonth = params.get('mes') ?? monthOf(todayInSaoPaulo())
   const categoryFilter = params.get('categoria')
   const reviewOnly = params.get('revisar') === '1'
+  const tab = params.get('aba') === 'categorias' && !reviewOnly ? 'categorias' : 'transacoes'
   const [query, setQuery] = useState('')
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all')
@@ -42,6 +55,7 @@ export function Lancamentos() {
   const accounts = useAccounts(ownerId)
   const cards = useCards(ownerId)
   const categories = useCategories()
+  const budgets = useBudgets()
 
   const sourceName = (t: TxRow) => {
     if (t.card_id) return cards.data?.find((c) => c.id === t.card_id)?.nickname ?? 'Cartão'
@@ -55,7 +69,8 @@ export function Lancamentos() {
       if (reviewOnly) {
         if (!t.needs_review) return false
       } else if (monthOf(t.date) !== month) return false
-      if (categoryFilter && t.category_id !== categoryFilter) return false
+      // Grupo no filtro = o grupo e as subcategorias dele
+      if (categoryFilter && !budgetKeys(categories.data ?? [], t.category_id).includes(categoryFilter)) return false
       if (scopeFilter !== 'all' && t.scope !== scopeFilter) return false
       if (kindFilter === 'spending' && t.kind !== 'expense' && t.kind !== 'refund') return false
       if (kindFilter === 'income' && t.kind !== 'income') return false
@@ -63,7 +78,7 @@ export function Lancamentos() {
       if (q && !merchantKey(t.description).includes(q) && !t.description.toLowerCase().includes(query.toLowerCase())) return false
       return true
     })
-  }, [txs.data, month, categoryFilter, scopeFilter, kindFilter, query, reviewOnly])
+  }, [txs.data, month, categoryFilter, scopeFilter, kindFilter, query, reviewOnly, categories.data])
 
   const totals = useMemo(() => {
     let spending = 0
@@ -76,11 +91,37 @@ export function Lancamentos() {
     return { spending, income }
   }, [filtered])
 
+  // Aba Categorias: gasto do mês por categoria (respeita só o filtro Pessoal/Casa)
+  const spentByCat = useMemo(() => {
+    const m = new Map<string | null, number>()
+    for (const r of txs.data ?? []) {
+      if (monthOf(r.date) !== month || (scopeFilter !== 'all' && r.scope !== scopeFilter)) continue
+      const v = spendingEffect(toTx(r))
+      if (v !== 0) m.set(r.category_id, (m.get(r.category_id) ?? 0) + v)
+    }
+    return m
+  }, [txs.data, month, scopeFilter])
+  const myBudgets = (budgets.data ?? []).filter((b) => b.scope === 'personal' && b.owner_id === ownerId)
+
   const byDate = useMemo(() => {
     const groups = new Map<string, TxRow[]>()
     for (const t of filtered) groups.set(t.date, [...(groups.get(t.date) ?? []), t])
     return [...groups.entries()]
   }, [filtered])
+
+  const setTab = (t: 'categorias' | 'transacoes') => {
+    const next = new URLSearchParams(params)
+    if (t === 'categorias') next.set('aba', 'categorias')
+    else next.delete('aba')
+    setParams(next, { replace: true })
+  }
+  const groupLink = (g: string) => {
+    const next = new URLSearchParams(params)
+    next.delete('aba')
+    next.set('categoria', g)
+    next.set('mes', month)
+    return `/lancamentos?${next.toString()}`
+  }
 
   const setMonth = (m: YearMonth) => {
     const next = new URLSearchParams(params)
@@ -88,6 +129,7 @@ export function Lancamentos() {
     setParams(next, { replace: true })
   }
 
+  const today = todayInSaoPaulo()
   const viewingOther = ownerId !== meId
   const editable = ownerId !== null && canEdit(ownerId)
   const toReview = (txs.data ?? []).filter((t) => t.needs_review).length
@@ -120,7 +162,7 @@ export function Lancamentos() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Lançamentos</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Lançamentos</h1>
         {!reviewOnly && <MonthPicker value={month} onChange={setMonth} />}
       </div>
 
@@ -159,18 +201,34 @@ export function Lancamentos() {
         <Notice tone="info">Você está vendo os lançamentos pessoais de {nameOf(ownerId)}.</Notice>
       )}
 
-      <dl className="grid grid-cols-2 gap-3 sm:max-w-md">
-        <div className="rounded-xl border border-line bg-card p-3">
-          <dt className="text-sm text-muted">Gastos no mês</dt>
-          <dd className="text-xl font-semibold"><Money cents={totals.spending} /></dd>
-        </div>
-        <div className="rounded-xl border border-line bg-card p-3">
-          <dt className="text-sm text-muted">Receitas no mês</dt>
-          <dd className="text-xl font-semibold"><Money cents={totals.income} /></dd>
-        </div>
-      </dl>
+      <Card aria-labelledby="resumo-lanc">
+        <h2 id="resumo-lanc" className="sr-only">Resumo do mês</h2>
+        <dl className="grid grid-cols-3 gap-2 text-center">
+          <div className="flex flex-col items-center gap-1">
+            <dt className="flex items-center gap-1 text-sm font-semibold text-muted"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-ok-bg text-ok" aria-hidden="true"><Icon name="up" size={14} /></span>Entradas</dt>
+            <dd className="font-bold text-ok"><Money cents={totals.income} /></dd>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <dt className="flex items-center gap-1 text-sm font-semibold text-muted"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-bad-bg text-bad" aria-hidden="true"><Icon name="down" size={14} /></span>Saídas</dt>
+            <dd className="font-bold text-bad"><Money cents={totals.spending} /></dd>
+          </div>
+          <div className="flex flex-col items-center gap-1">
+            <dt className="text-sm font-semibold text-muted">Resultado</dt>
+            <dd className={`font-bold ${totals.income - totals.spending < 0 ? 'text-bad' : ''}`}><Money cents={totals.income - totals.spending} /></dd>
+          </div>
+        </dl>
+      </Card>
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+      {!reviewOnly && (
+        <div role="tablist" aria-label="Ver por" className="grid grid-cols-2 rounded-full bg-card p-1 shadow-sm sm:max-w-sm">
+          {([['transacoes', 'Transações'], ['categorias', 'Categorias']] as const).map(([k, label]) => (
+            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
+              className={`min-h-11 rounded-full text-sm font-semibold ${tab === k ? 'bg-brand text-brand-ink shadow-sm' : ''}`}>{label}</button>
+          ))}
+        </div>
+      )}
+
+      {tab === 'transacoes' && <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <label className="flex grow flex-col gap-1">
           <span className="text-sm font-medium">Buscar</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Descrição"
@@ -195,7 +253,7 @@ export function Lancamentos() {
             <option value="household">Casa</option>
           </select>
         </label>
-      </div>
+      </div>}
       {categoryFilter && (
         <p className="text-sm">
           Filtrando por <strong>{catName(categoryFilter)}</strong>.{' '}
@@ -205,7 +263,10 @@ export function Lancamentos() {
         </p>
       )}
 
-      {txs.isPending ? (
+      {tab === 'categorias' ? (
+        txs.isPending ? <p aria-live="polite">Carregando…</p>
+          : <CategoriasDoMes spentByCat={spentByCat} categories={categories.data ?? []} budgets={myBudgets} linkOf={groupLink} />
+      ) : txs.isPending ? (
         <p aria-live="polite">Carregando…</p>
       ) : txs.isError ? (
         <Notice tone="bad">Não foi possível carregar. <button className="underline" onClick={() => void txs.refetch()}>Tentar de novo</button></Notice>
@@ -218,17 +279,21 @@ export function Lancamentos() {
         <ol className="flex flex-col gap-4">
           {byDate.map(([date, items]) => (
             <li key={date}>
-              <h2 className="mb-1 text-sm font-medium text-muted">{formatDateBR(date)}</h2>
-              <ul className="divide-y divide-line rounded-xl border border-line bg-card">
+              <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
+                <h2 className="text-xs font-bold tracking-wide text-muted">{dayHeader(date, today)}</h2>
+                <span className="text-xs font-semibold text-muted"><Money cents={items.reduce((s, t) => s + (t.kind === 'transfer' ? 0 : signedAmount(t)), 0)} signed /></span>
+              </div>
+              <ul className="divide-y divide-line overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]">
                 {items.map((t) => (
                   <li key={t.id} className="flex items-center">
                     {selecting && (
                       <input type="checkbox" className="ml-4 size-5 shrink-0" aria-label={`Selecionar ${t.description}`}
                         checked={selected.has(t.id)} onChange={(e) => toggle(t.id, e.target.checked)} />
                     )}
-                    <Link to={`/lancamentos/${t.id}`} className="flex min-h-14 min-w-0 flex-1 items-center justify-between gap-3 px-4 py-2 hover:bg-paper"
+                    <Link to={`/lancamentos/${t.id}`} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-card2"
                       onClick={(e) => { if (selecting) { e.preventDefault(); toggle(t.id, !selected.has(t.id)) } }}>
-                      <span className="min-w-0">
+                      <CategoryIcon categoryId={t.kind === 'expense' || t.kind === 'refund' || t.kind === 'income' ? t.category_id : null} size={40} />
+                      <span className="min-w-0 grow">
                         <span className="block truncate font-medium">{t.description}</span>
                         <span className="block truncate text-sm text-muted">
                           {t.kind === 'expense' ? catName(t.category_id) : KIND_LABEL[t.kind]}
@@ -243,7 +308,7 @@ export function Lancamentos() {
                           ? <span className="text-muted"><span className="sr-only">transferência de </span><Money cents={t.amount_cents} className="font-medium" /></span>
                           : <Money cents={signedAmount(t)} signed className="font-medium" />}
                         {t.scope === 'household' && (
-                          <span className="rounded bg-accent/15 px-1.5 text-xs font-medium text-ink">Casa</span>
+                          <span className="rounded-full bg-card2 px-2 text-xs font-semibold text-ink">Casa</span>
                         )}
                       </span>
                     </Link>
