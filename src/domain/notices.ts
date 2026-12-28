@@ -1,4 +1,5 @@
 /** Central de avisos (sino): calculada no aparelho com os dados que a pessoa já vê. Pura. */
+import type { Shortfall } from './cashflow'
 import type { Upcoming } from './dashboard'
 import type { IsoDate } from '../lib/dates'
 import type { Cents } from '../lib/money'
@@ -10,8 +11,14 @@ export function buildNotices(p: {
   budgets: { id: string; name: string; level: 'ok' | 'warn' | 'over'; pct: number }[]
   toReview: number
   closedInvoices: { cardName: string; due: IsoDate; amount: Cents }[]
+  /** O saldo da conta não cobre algo nos próximos dias (cashflow) */
+  shortfall?: Shortfall | null
 }): Notice[] {
   const danger: Notice[] = []
+  if (p.shortfall) {
+    const [, m, d] = p.shortfall.date.split('-')
+    danger.push({ key: 'shortfall', tone: 'danger', title: `O saldo pode não cobrir: ${p.shortfall.title} em ${d}/${m}`, href: '/planejar?aba=entradas' })
+  }
   const risk: Notice[] = []
   const linkOf = (u: Upcoming) => (u.kind === 'bill' ? '/planejar?aba=contas' : '/contas')
   // Faturas atrasadas do mesmo cartão viram um aviso só (com a quantidade)

@@ -12,6 +12,7 @@ import { usePrefs } from '../lib/PrefsContext'
 import { toTx, useAccounts, useBudgets, useCards, useTransactions } from './finance'
 import { toIncomePlan, useIncomePlans } from './incomePlans'
 import { expectedIncomeEvents } from '../domain/incomePlans'
+import { cashflow, firstShortfall } from '../domain/cashflow'
 
 /** Saldo, disponível, saldo previsto e próximos 30 dias: os números do Início (e do sino). */
 export function useHomeMoney() {
@@ -65,7 +66,17 @@ export function useHomeMoney() {
       }),
       invoices,
     })
-    return { bank, saved, debts, billsDue, invoicesDue, projection, upcoming, available: availableNow(bank, debts.map((d) => d.debt), billsDue), hasAccounts: active.length > 0, usesPlans: plannedIncomeRest !== null }
+    // Linha do tempo (35 dias): só com entradas previstas cadastradas; sem elas, qualquer conta "faltaria" antes do salário
+    const in35 = new Date(Date.parse(`${today}T12:00:00Z`) + 35 * 86_400_000).toISOString().slice(0, 10)
+    const shortfall = plans.length > 0 && active.some((a) => a.type === 'checking' || a.type === 'cash') ? firstShortfall(cashflow(bank, today, [
+      ...expectedIncomeEvents(plans, incomeRows, today, in35),
+      // Contas pagas no cartão já estão na fatura
+      // Atrasadas ficam fora: já aparecem no sino e muitas vezes já saíram da conta sem ser marcadas
+      ...openOccurrences(mineToPay.filter((b) => !b.onCard), bills.paidKeys, today, in35).filter((o) => o.due >= today)
+        .map((o) => ({ date: o.due, amountCents: -o.amountCents, title: byId.get(o.billId)?.description ?? 'Conta' })),
+      ...invoices.filter((i) => i.amount > 0 && i.due >= today).map((i) => ({ date: i.due, amountCents: -i.amount, title: `Fatura ${i.cardName}` })),
+    ]), today) : null
+    return { shortfall, bank, saved, debts, billsDue, invoicesDue, projection, upcoming, available: availableNow(bank, debts.map((d) => d.debt), billsDue), hasAccounts: active.length > 0, usesPlans: plannedIncomeRest !== null }
   }, [accounts.data, cards.data, txs.data, today, bills.rows, bills.paidKeys, meId, window, incomePlans.data])
 
   return { money, loading: accounts.isPending || txs.isPending || cards.isPending || bills.loading }

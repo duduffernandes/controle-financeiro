@@ -27,7 +27,8 @@ export function AvisosButton() {
     })),
     toReview: (txs.data ?? []).filter((t) => t.needs_review).length,
     closedInvoices: [],
-  }), [money.upcoming, budgets, txs.data, categories.data])
+    shortfall: money.shortfall,
+  }), [money.upcoming, budgets, txs.data, categories.data, money.shortfall])
 
   const n = loading ? 0 : notices.length
   const danger = notices.some((x) => x.tone === 'danger')

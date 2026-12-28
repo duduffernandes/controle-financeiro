@@ -8,7 +8,7 @@ import { whoSeesMyData } from '../lib/accessSummary'
 import { Notice } from '../components/ui'
 import { Money } from '../components/Money'
 import { useCategories, useHouseholdExpenses } from '../data/finance'
-import { greetingInSaoPaulo, todayInSaoPaulo } from '../lib/dates'
+import { formatDateBR, greetingInSaoPaulo, todayInSaoPaulo } from '../lib/dates'
 import { monthLabel, monthOf } from '../lib/months'
 import { toBill, useMyBills } from '../components/plan/ContasPagar'
 import { openOccurrences } from '../domain/planning'
@@ -98,6 +98,14 @@ export function Inicio() {
           <strong>Recomendado:</strong> ative a verificação em duas etapas.{' '}
           {me?.role === 'admin' && 'Ela é obrigatória para você ver os dados pessoais dos outros membros. '}
           <Link to="/ajustes" className="underline">Ativar em Ajustes</Link>
+        </Notice>
+      )}
+
+      {!loadingMoney && money.shortfall && (
+        <Notice tone="bad">
+          <strong>O saldo pode não cobrir {money.shortfall.title}</strong> em {formatDateBR(money.shortfall.date).slice(0, 5)}:
+          faltam <Money cents={money.shortfall.missing} />.{' '}
+          <Link to="/planejar?aba=entradas" className="underline">Ver entradas previstas</Link>
         </Notice>
       )}
 
