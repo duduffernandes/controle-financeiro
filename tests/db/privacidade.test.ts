@@ -29,7 +29,7 @@ describe('estrutura', () => {
       const rows = await db<{ tablename: string }[]>`
         select c.relname as tablename from pg_class c
         join pg_namespace n on n.oid = c.relnamespace
-        where n.nspname = 'public' and c.relkind in ('r', 'p') and not c.relrowsecurity`
+        where n.nspname = 'financas' and c.relkind in ('r', 'p') and not c.relrowsecurity`
       expect(rows.map((r) => r.tablename)).toEqual([])
     } finally {
       await db.end()
@@ -39,7 +39,7 @@ describe('estrutura', () => {
   it('não existem views no esquema public (views podem furar o RLS)', async () => {
     const db = sql()
     try {
-      const rows = await db`select table_name from information_schema.views where table_schema = 'public'`
+      const rows = await db`select table_name from information_schema.views where table_schema = 'financas'`
       expect(rows).toEqual([])
     } finally {
       await db.end()
@@ -51,7 +51,7 @@ describe('estrutura', () => {
     try {
       const rows = await db<{ proname: string }[]>`
         select p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-        where n.nspname = 'public' and p.prosecdef order by 1`
+        where n.nspname = 'financas' and p.prosecdef order by 1`
       expect(rows.map((r) => r.proname)).toEqual(['set_access_grant'])
     } finally {
       await db.end()
@@ -59,7 +59,7 @@ describe('estrutura', () => {
   })
 
   it('o esquema private não é acessível pela API', async () => {
-    const { error } = await camila.schema('private').rpc('my_household_id')
+    const { error } = await camila.schema('financas_private').rpc('my_household_id')
     expect(error).not.toBeNull()
   })
 })
@@ -102,7 +102,7 @@ describe('intruso autenticado (fora da casa)', () => {
 
   it('não se adiciona à casa', async () => {
     const db = sql()
-    const [hh] = await db<{ id: string }[]>`select id from public.households limit 1`
+    const [hh] = await db<{ id: string }[]>`select id from financas.households limit 1`
     await db.end()
     expect(hh).toBeDefined()
     const { error } = await intruso.from('household_members').insert({
@@ -178,9 +178,9 @@ describe('camila (membro)', () => {
 
 describe('regras de acesso aos dados pessoais (usadas a partir da Fase 2)', () => {
   const canRead = (who: string | null, aal: 'aal1' | 'aal2', owner: string) =>
-    asUser<boolean>(who, aal, `select private.can_read_user_data('${owner}') as result`)
+    asUser<boolean>(who, aal, `select financas_private.can_read_user_data('${owner}') as result`)
   const canEdit = (who: string | null, aal: 'aal1' | 'aal2', owner: string) =>
-    asUser<boolean>(who, aal, `select private.can_edit_user_data('${owner}') as result`)
+    asUser<boolean>(who, aal, `select financas_private.can_edit_user_data('${owner}') as result`)
 
   it('cada um lê e edita os próprios dados', async () => {
     expect(await canRead(ids.camila, 'aal1', ids.camila)).toBe(true)
@@ -227,8 +227,8 @@ describe('eduardo (administrador) e a verificação em duas etapas', () => {
     const { data: grants } = await camila.from('access_grants').select('owner_id, can_read, can_edit')
       .eq('owner_id', ids.eduardo)
     expect(grants).toEqual([{ owner_id: ids.eduardo, can_read: true, can_edit: false }])
-    expect(await asUser<boolean>(ids.camila, 'aal1', `select private.can_read_user_data('${ids.eduardo}') as result`)).toBe(false)
-    expect(await asUser<boolean>(ids.camila, 'aal2', `select private.can_read_user_data('${ids.eduardo}') as result`)).toBe(true)
+    expect(await asUser<boolean>(ids.camila, 'aal1', `select financas_private.can_read_user_data('${ids.eduardo}') as result`)).toBe(false)
+    expect(await asUser<boolean>(ids.camila, 'aal2', `select financas_private.can_read_user_data('${ids.eduardo}') as result`)).toBe(true)
 
     // Não deixa incluir o intruso.
     const bad = await eduardo.rpc('set_access_grant', {

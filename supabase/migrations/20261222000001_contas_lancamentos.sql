@@ -3,7 +3,7 @@
 --
 -- Privacidade:
 --   * accounts, cards e transactions são PESSOAIS: leitura via
---     private.can_read_user_data(owner_id) e escrita via can_edit_user_data(owner_id).
+--     financas_private.can_read_user_data(owner_id) e escrita via can_edit_user_data(owner_id).
 --   * O outro membro NUNCA lê transactions por causa da Casa. Ele lê
 --     household_expenses, que só tem os campos permitidos e é mantida por trigger.
 --   * household_expenses não aceita escrita do cliente.
@@ -12,9 +12,9 @@
 -- -----------------------------------------------------------------------------
 -- Categorias (compartilhadas pela casa: nomes, sem valores)
 -- -----------------------------------------------------------------------------
-create table public.categories (
+create table financas.categories (
   id           uuid primary key default gen_random_uuid(),
-  household_id uuid not null references public.households (id) on delete cascade,
+  household_id uuid not null references financas.households (id) on delete cascade,
   name         text not null check (length(trim(name)) between 1 and 40),
   kind         text not null default 'expense' check (kind in ('expense', 'income')),
   sort_order   int  not null default 100,
@@ -26,10 +26,10 @@ create table public.categories (
 -- -----------------------------------------------------------------------------
 -- Contas e cartões (pessoais)
 -- -----------------------------------------------------------------------------
-create table public.accounts (
+create table financas.accounts (
   id                      uuid primary key default gen_random_uuid(),
   owner_id                uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  household_id            uuid not null references public.households (id) on delete cascade,
+  household_id            uuid not null references financas.households (id) on delete cascade,
   institution             text not null check (length(trim(institution)) between 1 and 40),
   nickname                text not null check (length(trim(nickname)) between 1 and 40),
   type                    text not null check (type in ('checking', 'savings', 'investment', 'cash')),
@@ -40,16 +40,16 @@ create table public.accounts (
   updated_at              timestamptz not null default now()
 );
 
-create table public.cards (
+create table financas.cards (
   id                 uuid primary key default gen_random_uuid(),
   owner_id           uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  household_id       uuid not null references public.households (id) on delete cascade,
+  household_id       uuid not null references financas.households (id) on delete cascade,
   institution        text not null check (length(trim(institution)) between 1 and 40),
   nickname           text not null check (length(trim(nickname)) between 1 and 40),
   last4              text check (last4 ~ '^[0-9]{4}$'),
   closing_day        smallint not null check (closing_day between 1 and 31),
   due_day            smallint not null check (due_day between 1 and 31),
-  payment_account_id uuid references public.accounts (id) on delete set null,
+  payment_account_id uuid references financas.accounts (id) on delete set null,
   archived           boolean not null default false,
   created_at         timestamptz not null default now(),
   updated_at         timestamptz not null default now()
@@ -58,19 +58,19 @@ create table public.cards (
 -- -----------------------------------------------------------------------------
 -- Lançamentos (pessoais). Valor sempre positivo; o tipo define o sentido.
 -- -----------------------------------------------------------------------------
-create table public.transactions (
+create table financas.transactions (
   id                   uuid primary key default gen_random_uuid(),
   owner_id             uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  household_id         uuid not null references public.households (id) on delete cascade,
+  household_id         uuid not null references financas.households (id) on delete cascade,
   kind                 text not null check (kind in ('expense', 'income', 'refund', 'transfer', 'card_payment', 'settlement')),
   scope                text not null default 'personal' check (scope in ('personal', 'household')),
   date                 date not null,
   amount_cents         bigint not null check (amount_cents > 0 and amount_cents < 100000000000),
-  account_id           uuid references public.accounts (id) on delete restrict,
-  card_id              uuid references public.cards (id) on delete restrict,
-  transfer_account_id  uuid references public.accounts (id) on delete restrict,
+  account_id           uuid references financas.accounts (id) on delete restrict,
+  card_id              uuid references financas.cards (id) on delete restrict,
+  transfer_account_id  uuid references financas.accounts (id) on delete restrict,
   direction            text check (direction in ('in', 'out')),
-  category_id          uuid references public.categories (id) on delete set null,
+  category_id          uuid references financas.categories (id) on delete set null,
   description          text not null check (length(trim(description)) between 1 and 120),
   original_description text check (length(original_description) <= 300),
   notes                text check (length(notes) <= 500),
@@ -99,48 +99,48 @@ create table public.transactions (
   check (installment_number is null or installment_number <= installment_total)
 );
 
-create index transactions_owner_date on public.transactions (owner_id, date desc);
-create index transactions_household_scope on public.transactions (household_id, scope) where scope = 'household';
-create index transactions_group on public.transactions (installment_group_id) where installment_group_id is not null;
+create index transactions_owner_date on financas.transactions (owner_id, date desc);
+create index transactions_household_scope on financas.transactions (household_id, scope) where scope = 'household';
+create index transactions_group on financas.transactions (installment_group_id) where installment_group_id is not null;
 
 -- -----------------------------------------------------------------------------
 -- Gastos da casa: SÓ os campos que o outro membro pode ver.
 -- Mantida exclusivamente pelo trigger de transactions.
 -- -----------------------------------------------------------------------------
-create table public.household_expenses (
-  transaction_id     uuid primary key references public.transactions (id) on delete cascade,
-  household_id       uuid not null references public.households (id) on delete cascade,
+create table financas.household_expenses (
+  transaction_id     uuid primary key references financas.transactions (id) on delete cascade,
+  household_id       uuid not null references financas.households (id) on delete cascade,
   paid_by            uuid not null references auth.users (id) on delete cascade,
   date               date not null,
   description        text not null,
   -- Estorno aparece negativo, para reduzir o total da categoria.
   amount_cents       bigint not null,
-  category_id        uuid references public.categories (id) on delete set null,
+  category_id        uuid references financas.categories (id) on delete set null,
   installment_number smallint,
   installment_total  smallint,
   outside_average    boolean not null default false,
   created_at         timestamptz not null default now(),
   updated_at         timestamptz not null default now()
 );
-create index household_expenses_month on public.household_expenses (household_id, date desc);
+create index household_expenses_month on financas.household_expenses (household_id, date desc);
 
-create table public.expense_comments (
+create table financas.expense_comments (
   id             uuid primary key default gen_random_uuid(),
-  transaction_id uuid not null references public.household_expenses (transaction_id) on delete cascade,
-  household_id   uuid not null references public.households (id) on delete cascade,
+  transaction_id uuid not null references financas.household_expenses (transaction_id) on delete cascade,
+  household_id   uuid not null references financas.households (id) on delete cascade,
   author_id      uuid not null default auth.uid() references auth.users (id) on delete cascade,
   kind           text not null default 'comment' check (kind in ('comment', 'dispute', 'resolved')),
   body           text not null check (length(trim(body)) between 1 and 500),
   created_at     timestamptz not null default now()
 );
-create index expense_comments_tx on public.expense_comments (transaction_id, created_at);
+create index expense_comments_tx on financas.expense_comments (transaction_id, created_at);
 
 -- -----------------------------------------------------------------------------
 -- Triggers de consistência (security definer: validam donos de verdade)
 -- -----------------------------------------------------------------------------
 
 -- Preenche household_id a partir do dono e impede troca de dono/casa.
-create or replace function private.set_owner_household()
+create or replace function financas_private.set_owner_household()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare
   v_household uuid;
@@ -150,7 +150,7 @@ begin
       raise exception 'Não é possível trocar o dono de um registro.' using errcode = '42501';
     end if;
   end if;
-  select m.household_id into v_household from public.household_members m where m.user_id = new.owner_id;
+  select m.household_id into v_household from financas.household_members m where m.user_id = new.owner_id;
   if v_household is null then
     raise exception 'O dono precisa ser membro de uma casa.' using errcode = '42501';
   end if;
@@ -159,63 +159,63 @@ begin
   return new;
 end $$;
 
-create trigger accounts_owner before insert or update on public.accounts
-  for each row execute function private.set_owner_household();
-create trigger cards_owner before insert or update on public.cards
-  for each row execute function private.set_owner_household();
-create trigger transactions_owner before insert or update on public.transactions
-  for each row execute function private.set_owner_household();
+create trigger accounts_owner before insert or update on financas.accounts
+  for each row execute function financas_private.set_owner_household();
+create trigger cards_owner before insert or update on financas.cards
+  for each row execute function financas_private.set_owner_household();
+create trigger transactions_owner before insert or update on financas.transactions
+  for each row execute function financas_private.set_owner_household();
 
 -- Conta, cartão, conta de destino e categoria precisam ser do MESMO dono / casa.
-create or replace function private.check_transaction_refs()
+create or replace function financas_private.check_transaction_refs()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if new.account_id is not null and not exists (
-    select 1 from public.accounts a where a.id = new.account_id and a.owner_id = new.owner_id) then
+    select 1 from financas.accounts a where a.id = new.account_id and a.owner_id = new.owner_id) then
     raise exception 'Conta inválida.' using errcode = '42501';
   end if;
   if new.transfer_account_id is not null and not exists (
-    select 1 from public.accounts a where a.id = new.transfer_account_id and a.owner_id = new.owner_id) then
+    select 1 from financas.accounts a where a.id = new.transfer_account_id and a.owner_id = new.owner_id) then
     raise exception 'Conta de destino inválida.' using errcode = '42501';
   end if;
   if new.card_id is not null and not exists (
-    select 1 from public.cards c where c.id = new.card_id and c.owner_id = new.owner_id) then
+    select 1 from financas.cards c where c.id = new.card_id and c.owner_id = new.owner_id) then
     raise exception 'Cartão inválido.' using errcode = '42501';
   end if;
   if new.category_id is not null and not exists (
-    select 1 from public.categories c where c.id = new.category_id and c.household_id = new.household_id) then
+    select 1 from financas.categories c where c.id = new.category_id and c.household_id = new.household_id) then
     raise exception 'Categoria inválida.' using errcode = '42501';
   end if;
   return new;
 end $$;
 
-create trigger transactions_refs before insert or update on public.transactions
-  for each row execute function private.check_transaction_refs();
+create trigger transactions_refs before insert or update on financas.transactions
+  for each row execute function financas_private.check_transaction_refs();
 
-create or replace function private.check_card_refs()
+create or replace function financas_private.check_card_refs()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if new.payment_account_id is not null and not exists (
-    select 1 from public.accounts a where a.id = new.payment_account_id and a.owner_id = new.owner_id) then
+    select 1 from financas.accounts a where a.id = new.payment_account_id and a.owner_id = new.owner_id) then
     raise exception 'Conta de pagamento inválida.' using errcode = '42501';
   end if;
   return new;
 end $$;
 
-create trigger cards_refs before insert or update on public.cards
-  for each row execute function private.check_card_refs();
+create trigger cards_refs before insert or update on financas.cards
+  for each row execute function financas_private.check_card_refs();
 
 -- Sincroniza household_expenses (criar, editar, desmarcar, excluir).
-create or replace function private.sync_household_expense()
+create or replace function financas_private.sync_household_expense()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'DELETE' then
-    delete from public.household_expenses where transaction_id = old.id;
+    delete from financas.household_expenses where transaction_id = old.id;
     return old;
   end if;
 
   if new.scope = 'household' and new.kind in ('expense', 'refund') then
-    insert into public.household_expenses as h (
+    insert into financas.household_expenses as h (
       transaction_id, household_id, paid_by, date, description, amount_cents, category_id,
       installment_number, installment_total, outside_average, updated_at)
     values (
@@ -228,106 +228,106 @@ begin
       installment_total = excluded.installment_total, outside_average = excluded.outside_average,
       updated_at = now();
   else
-    delete from public.household_expenses where transaction_id = new.id;
+    delete from financas.household_expenses where transaction_id = new.id;
   end if;
   return new;
 end $$;
 
-create trigger transactions_household_sync after insert or update or delete on public.transactions
-  for each row execute function private.sync_household_expense();
+create trigger transactions_household_sync after insert or update or delete on financas.transactions
+  for each row execute function financas_private.sync_household_expense();
 
 -- Comentário: autor é sempre quem está logado; casa vem do gasto.
-create or replace function private.set_comment_fields()
+create or replace function financas_private.set_comment_fields()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   new.author_id := auth.uid();
   select h.household_id into new.household_id
-    from public.household_expenses h where h.transaction_id = new.transaction_id;
+    from financas.household_expenses h where h.transaction_id = new.transaction_id;
   if new.household_id is null then
     raise exception 'Gasto da casa não encontrado.' using errcode = '42501';
   end if;
   return new;
 end $$;
 
-create trigger expense_comments_fields before insert on public.expense_comments
-  for each row execute function private.set_comment_fields();
+create trigger expense_comments_fields before insert on financas.expense_comments
+  for each row execute function financas_private.set_comment_fields();
 
-revoke all on all functions in schema private from public, anon, authenticated;
+revoke all on all functions in schema financas_private from public, anon, authenticated;
 grant execute on function
-  private.my_household_id(), private.mfa_ok(), private.is_member_of(uuid),
-  private.is_admin(), private.can_read_user_data(uuid), private.can_edit_user_data(uuid)
+  financas_private.my_household_id(), financas_private.mfa_ok(), financas_private.is_member_of(uuid),
+  financas_private.is_admin(), financas_private.can_read_user_data(uuid), financas_private.can_edit_user_data(uuid)
 to authenticated;
 
 -- -----------------------------------------------------------------------------
 -- Privilégios e RLS
 -- -----------------------------------------------------------------------------
-revoke all on public.categories, public.accounts, public.cards, public.transactions,
-  public.household_expenses, public.expense_comments from anon, authenticated;
+revoke all on financas.categories, financas.accounts, financas.cards, financas.transactions,
+  financas.household_expenses, financas.expense_comments from anon, authenticated;
 
-grant select, insert, update on public.categories to authenticated;
-grant select, insert, update, delete on public.accounts, public.cards, public.transactions to authenticated;
-grant select on public.household_expenses to authenticated;
-grant select, insert, delete on public.expense_comments to authenticated;
+grant select, insert, update on financas.categories to authenticated;
+grant select, insert, update, delete on financas.accounts, financas.cards, financas.transactions to authenticated;
+grant select on financas.household_expenses to authenticated;
+grant select, insert, delete on financas.expense_comments to authenticated;
 
-alter table public.categories         enable row level security;
-alter table public.accounts           enable row level security;
-alter table public.cards              enable row level security;
-alter table public.transactions       enable row level security;
-alter table public.household_expenses enable row level security;
-alter table public.expense_comments   enable row level security;
+alter table financas.categories         enable row level security;
+alter table financas.accounts           enable row level security;
+alter table financas.cards              enable row level security;
+alter table financas.transactions       enable row level security;
+alter table financas.household_expenses enable row level security;
+alter table financas.expense_comments   enable row level security;
 
-create policy categories_select on public.categories for select to authenticated
-  using (private.is_member_of(household_id));
-create policy categories_insert on public.categories for insert to authenticated
-  with check (private.is_member_of(household_id));
-create policy categories_update on public.categories for update to authenticated
-  using (private.is_member_of(household_id)) with check (private.is_member_of(household_id));
+create policy categories_select on financas.categories for select to authenticated
+  using (financas_private.is_member_of(household_id));
+create policy categories_insert on financas.categories for insert to authenticated
+  with check (financas_private.is_member_of(household_id));
+create policy categories_update on financas.categories for update to authenticated
+  using (financas_private.is_member_of(household_id)) with check (financas_private.is_member_of(household_id));
 
 -- accounts, cards, transactions: mesmo padrão (dono, ou permissão explícita com aal2)
-create policy accounts_select on public.accounts for select to authenticated
-  using (private.can_read_user_data(owner_id));
-create policy accounts_insert on public.accounts for insert to authenticated
-  with check (private.can_edit_user_data(owner_id));
-create policy accounts_update on public.accounts for update to authenticated
-  using (private.can_edit_user_data(owner_id)) with check (private.can_edit_user_data(owner_id));
-create policy accounts_delete on public.accounts for delete to authenticated
-  using (private.can_edit_user_data(owner_id));
+create policy accounts_select on financas.accounts for select to authenticated
+  using (financas_private.can_read_user_data(owner_id));
+create policy accounts_insert on financas.accounts for insert to authenticated
+  with check (financas_private.can_edit_user_data(owner_id));
+create policy accounts_update on financas.accounts for update to authenticated
+  using (financas_private.can_edit_user_data(owner_id)) with check (financas_private.can_edit_user_data(owner_id));
+create policy accounts_delete on financas.accounts for delete to authenticated
+  using (financas_private.can_edit_user_data(owner_id));
 
-create policy cards_select on public.cards for select to authenticated
-  using (private.can_read_user_data(owner_id));
-create policy cards_insert on public.cards for insert to authenticated
-  with check (private.can_edit_user_data(owner_id));
-create policy cards_update on public.cards for update to authenticated
-  using (private.can_edit_user_data(owner_id)) with check (private.can_edit_user_data(owner_id));
-create policy cards_delete on public.cards for delete to authenticated
-  using (private.can_edit_user_data(owner_id));
+create policy cards_select on financas.cards for select to authenticated
+  using (financas_private.can_read_user_data(owner_id));
+create policy cards_insert on financas.cards for insert to authenticated
+  with check (financas_private.can_edit_user_data(owner_id));
+create policy cards_update on financas.cards for update to authenticated
+  using (financas_private.can_edit_user_data(owner_id)) with check (financas_private.can_edit_user_data(owner_id));
+create policy cards_delete on financas.cards for delete to authenticated
+  using (financas_private.can_edit_user_data(owner_id));
 
-create policy transactions_select on public.transactions for select to authenticated
-  using (private.can_read_user_data(owner_id));
-create policy transactions_insert on public.transactions for insert to authenticated
-  with check (private.can_edit_user_data(owner_id));
-create policy transactions_update on public.transactions for update to authenticated
-  using (private.can_edit_user_data(owner_id)) with check (private.can_edit_user_data(owner_id));
-create policy transactions_delete on public.transactions for delete to authenticated
-  using (private.can_edit_user_data(owner_id));
+create policy transactions_select on financas.transactions for select to authenticated
+  using (financas_private.can_read_user_data(owner_id));
+create policy transactions_insert on financas.transactions for insert to authenticated
+  with check (financas_private.can_edit_user_data(owner_id));
+create policy transactions_update on financas.transactions for update to authenticated
+  using (financas_private.can_edit_user_data(owner_id)) with check (financas_private.can_edit_user_data(owner_id));
+create policy transactions_delete on financas.transactions for delete to authenticated
+  using (financas_private.can_edit_user_data(owner_id));
 
 -- Gastos da casa: os dois leem; ninguém escreve pelo cliente.
-create policy household_expenses_select on public.household_expenses for select to authenticated
-  using (private.is_member_of(household_id));
+create policy household_expenses_select on financas.household_expenses for select to authenticated
+  using (financas_private.is_member_of(household_id));
 
-create policy comments_select on public.expense_comments for select to authenticated
-  using (private.is_member_of(household_id));
-create policy comments_insert on public.expense_comments for insert to authenticated
-  with check (author_id = auth.uid() and private.is_member_of(household_id));
-create policy comments_delete on public.expense_comments for delete to authenticated
-  using (author_id = auth.uid() and private.is_member_of(household_id));
+create policy comments_select on financas.expense_comments for select to authenticated
+  using (financas_private.is_member_of(household_id));
+create policy comments_insert on financas.expense_comments for insert to authenticated
+  with check (author_id = auth.uid() and financas_private.is_member_of(household_id));
+create policy comments_delete on financas.expense_comments for delete to authenticated
+  using (author_id = auth.uid() and financas_private.is_member_of(household_id));
 
 -- -----------------------------------------------------------------------------
 -- Categorias padrão
 -- -----------------------------------------------------------------------------
-create or replace function private.seed_default_categories(p_household uuid)
+create or replace function financas_private.seed_default_categories(p_household uuid)
 returns void language sql security definer set search_path = '' as $$
-  insert into public.categories (household_id, name, kind, sort_order)
+  insert into financas.categories (household_id, name, kind, sort_order)
   select p_household, c.name, c.kind, c.ord
   from (values
     ('Moradia', 'expense', 10), ('Mercado', 'expense', 20), ('Restaurantes e delivery', 'expense', 30),
@@ -338,11 +338,11 @@ returns void language sql security definer set search_path = '' as $$
   ) as c(name, kind, ord)
   on conflict (household_id, kind, name) do nothing
 $$;
-revoke all on function private.seed_default_categories(uuid) from public, anon, authenticated;
+revoke all on function financas_private.seed_default_categories(uuid) from public, anon, authenticated;
 
-select private.seed_default_categories(id) from public.households;
+select financas_private.seed_default_categories(id) from financas.households;
 
-create or replace function private.bootstrap_household(
+create or replace function financas_private.bootstrap_household(
   p_name text,
   p_admin_email text, p_admin_name text,
   p_member_email text, p_member_name text
@@ -359,15 +359,15 @@ begin
     raise exception 'Crie primeiro os dois usuários em Authentication > Users.';
   end if;
 
-  insert into public.households (name) values (p_name) returning id into v_household;
-  insert into public.household_members (household_id, user_id, role) values
+  insert into financas.households (name) values (p_name) returning id into v_household;
+  insert into financas.household_members (household_id, user_id, role) values
     (v_household, v_admin, 'admin'), (v_household, v_member, 'member');
-  insert into public.profiles (user_id, household_id, display_name) values
+  insert into financas.profiles (user_id, household_id, display_name) values
     (v_admin, v_household, p_admin_name), (v_member, v_household, p_member_name);
-  insert into public.access_grants (household_id, owner_id, grantee_id, can_read, can_edit, updated_by)
+  insert into financas.access_grants (household_id, owner_id, grantee_id, can_read, can_edit, updated_by)
     values (v_household, v_member, v_admin, true, false, v_admin);
-  perform private.seed_default_categories(v_household);
+  perform financas_private.seed_default_categories(v_household);
   return v_household;
 end $$;
-revoke all on function private.bootstrap_household(text, text, text, text, text)
+revoke all on function financas_private.bootstrap_household(text, text, text, text, text)
   from public, anon, authenticated;
