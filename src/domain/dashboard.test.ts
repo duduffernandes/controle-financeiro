@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balanceAt, balanceVsAverage, cardSummary, cycleStart, dailyBalances, monthSeries, verdictOf } from './dashboard'
+import { balanceAt, balanceVsAverage, cardSummary, cycleStart, dailyBalances, monthSeries, next30Days, projectedBalance, verdictOf } from './dashboard'
 import type { Account, Tx } from './types'
 
 const tx = (p: Partial<Tx>): Tx => ({
@@ -83,5 +83,36 @@ describe('séries mensais', () => {
   it('dentro de ±5% é "dentro da média"; média zero não vira porcentagem', () => {
     expect(verdictOf(104, 100, 1).verdict).toBe('within')
     expect(verdictOf(50, 0, 1)).toMatchObject({ pct: null, verdict: 'above' })
+  })
+})
+
+describe('saldo previsto para o fim do mês', () => {
+  it('soma a receita que ainda costuma entrar e tira contas e faturas', () => {
+    expect(projectedBalance({ balance: 500000, incomeThisMonth: 0, incomeAverageFullMonth: 850000, billsDueRest: 250000, invoicesDueRest: 119590 }))
+      .toEqual({ projected: 980410, expectedIncome: 850000 })
+  })
+  it('receita já acima da média não soma nada; sem média, também não', () => {
+    expect(projectedBalance({ balance: 1000, incomeThisMonth: 900000, incomeAverageFullMonth: 850000, billsDueRest: 0, invoicesDueRest: 0 }).expectedIncome).toBe(0)
+    expect(projectedBalance({ balance: 1000, incomeThisMonth: 0, incomeAverageFullMonth: null, billsDueRest: 300, invoicesDueRest: 0 })).toEqual({ projected: 700, expectedIncome: 0 })
+  })
+})
+
+describe('próximos 30 dias', () => {
+  const today = '2026-12-10'
+  const bill = (billId: string, due: string, state: 'overdue' | 'today' | 'upcoming', amountCents = 1000) =>
+    ({ billId, due, state, amountCents, title: `Conta ${billId}`, subtitle: 'Pessoal' })
+  it('junta contas e faturas em ordem, com atrasadas e sem passar de 30 dias', () => {
+    const list = next30Days({
+      today,
+      bills: [bill('aluguel', '2026-12-09', 'overdue'), bill('luz', '2027-01-09', 'upcoming'), bill('longe', '2027-01-10', 'upcoming'), bill('hoje', '2026-12-10', 'today')],
+      invoices: [
+        { cardId: 'c1', cardName: 'Roxinho', due: '2026-12-12', amount: 50000, state: 'closed' },
+        { cardId: 'c2', cardName: 'Zerado', due: '2026-12-15', amount: 0, state: 'paid' },
+      ],
+    })
+    expect(list.map((u) => [u.key, u.state])).toEqual([
+      ['bill:aluguel|2026-12-09', 'overdue'], ['bill:hoje|2026-12-10', 'today'], ['invoice:c1|2026-12-12', 'soon'], ['bill:luz|2027-01-09', 'upcoming'],
+    ])
+    expect(list[2]).toMatchObject({ kind: 'invoice', title: 'Fatura Roxinho', amount: 50000 })
   })
 })

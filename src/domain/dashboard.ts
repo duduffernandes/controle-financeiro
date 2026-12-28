@@ -188,3 +188,59 @@ export function monthSeries(valueUpTo: (m: YearMonth, day: number) => Cents, tod
   }
   return { vs: verdictOf(current, avg, used.length), fullAverage: fullAvg, history, day }
 }
+
+// ----------------------------------------------------------------------------
+// Saldo previsto para o fim do mês (estimativa)
+// ----------------------------------------------------------------------------
+
+/**
+ * Saldo previsto = saldo de hoje (corrente + dinheiro) + receita que ainda costuma entrar
+ * − contas até o fim do mês − faturas que vencem até o fim do mês (não pagas).
+ * Receita esperada = max(0, média de receita dos meses completos com dados − o que já entrou neste mês).
+ */
+export function projectedBalance(p: {
+  balance: Cents; incomeThisMonth: Cents; incomeAverageFullMonth: Cents | null; billsDueRest: Cents; invoicesDueRest: Cents
+}): { projected: Cents; expectedIncome: Cents } {
+  const expectedIncome = Math.max(0, (p.incomeAverageFullMonth ?? 0) - p.incomeThisMonth)
+  return { projected: p.balance + expectedIncome - p.billsDueRest - p.invoicesDueRest, expectedIncome }
+}
+
+// ----------------------------------------------------------------------------
+// Próximos 30 dias: contas e faturas numa lista só
+// ----------------------------------------------------------------------------
+
+export interface Upcoming {
+  key: string
+  date: IsoDate
+  title: string
+  subtitle: string
+  amount: Cents
+  kind: 'bill' | 'invoice'
+  state: 'overdue' | 'today' | 'soon' | 'upcoming'
+}
+
+function stateOf(date: IsoDate, today: IsoDate): Upcoming['state'] {
+  if (date < today) return 'overdue'
+  if (date === today) return 'today'
+  return date <= addDays(today, 3) ? 'soon' : 'upcoming'
+}
+
+/** Atrasadas + o que vence de hoje até daqui a 30 dias, em ordem de data. Fatura zerada fica fora. */
+export function next30Days(p: {
+  today: IsoDate
+  bills: { billId: string; due: IsoDate; amountCents: Cents; title: string; subtitle: string }[]
+  invoices: { cardId: string; cardName: string; due: IsoDate; amount: Cents; state: string }[]
+}): Upcoming[] {
+  const until = addDays(p.today, 30)
+  const out: Upcoming[] = []
+  for (const b of p.bills) {
+    if (b.due > until) continue
+    out.push({ key: `bill:${b.billId}|${b.due}`, date: b.due, title: b.title, subtitle: b.subtitle, amount: b.amountCents, kind: 'bill', state: stateOf(b.due, p.today) })
+  }
+  for (const i of p.invoices) {
+    if (i.amount <= 0 || i.due > until) continue
+    out.push({ key: `invoice:${i.cardId}|${i.due}`, date: i.due, title: `Fatura ${i.cardName}`, subtitle: i.state === 'open' ? 'Fatura aberta' : 'Fatura fechada',
+      amount: i.amount, kind: 'invoice', state: stateOf(i.due, p.today) })
+  }
+  return out.sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key))
+}
