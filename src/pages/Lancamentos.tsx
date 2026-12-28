@@ -92,14 +92,18 @@ export function Lancamentos() {
   }, [filtered])
 
   // Aba Categorias: gasto do mês por categoria (respeita só o filtro Pessoal/Casa)
-  const spentByCat = useMemo(() => {
+  const { spentByCat, personalByCat } = useMemo(() => {
     const m = new Map<string | null, number>()
+    const own = new Map<string | null, number>() // só os pessoais: é o que o orçamento pessoal compara
     for (const r of txs.data ?? []) {
-      if (monthOf(r.date) !== month || (scopeFilter !== 'all' && r.scope !== scopeFilter)) continue
+      if (monthOf(r.date) !== month) continue
       const v = spendingEffect(toTx(r))
-      if (v !== 0) m.set(r.category_id, (m.get(r.category_id) ?? 0) + v)
+      if (v === 0) continue
+      if (r.scope === 'personal') own.set(r.category_id, (own.get(r.category_id) ?? 0) + v)
+      if (scopeFilter !== 'all' && r.scope !== scopeFilter) continue
+      m.set(r.category_id, (m.get(r.category_id) ?? 0) + v)
     }
-    return m
+    return { spentByCat: m, personalByCat: own }
   }, [txs.data, month, scopeFilter])
   const myBudgets = (budgets.data ?? []).filter((b) => b.scope === 'personal' && b.owner_id === ownerId)
 
@@ -265,7 +269,7 @@ export function Lancamentos() {
 
       {tab === 'categorias' ? (
         txs.isPending ? <p aria-live="polite">Carregando…</p>
-          : <CategoriasDoMes spentByCat={spentByCat} categories={categories.data ?? []} budgets={myBudgets} linkOf={groupLink} />
+          : <CategoriasDoMes spentByCat={spentByCat} personalByCat={personalByCat} categories={categories.data ?? []} budgets={myBudgets} linkOf={groupLink} />
       ) : txs.isPending ? (
         <p aria-live="polite">Carregando…</p>
       ) : txs.isError ? (

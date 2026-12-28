@@ -26,7 +26,8 @@ export function buildNotices(p: {
   for (const [card, list] of lateInvoices) {
     const first = list[0]
     if (!first) continue
-    danger.push({ key: first.key, tone: 'danger', title: list.length === 1 ? `Fatura atrasada: ${card}` : `${list.length} faturas atrasadas: ${card}`, href: '/contas' })
+    const n = list.reduce((s, u) => s + (u.count ?? 1), 0)
+    danger.push({ key: first.key, tone: 'danger', title: n === 1 ? `Fatura atrasada: ${card}` : `${n} faturas atrasadas: ${card}`, href: '/contas' })
   }
   for (const b of p.budgets) if (b.level === 'over') danger.push({ key: `budget:${b.id}`, tone: 'danger', title: `Orçamento estourado: ${b.name}`, href: '/planejar' })
   for (const i of p.closedInvoices) risk.push({ key: `closed:${i.cardName}|${i.due}`, tone: 'risk', title: `Fatura fechada para pagar: ${i.cardName}`, href: '/contas' })

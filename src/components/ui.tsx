@@ -123,3 +123,16 @@ export function FullScreenMessage({ title, children }: { title: string; children
     </main>
   )
 }
+
+/** Botão "Ver detalhes" / "Esconder detalhes" de um cartão resumido. */
+export function DetailsToggle({ open, onToggle, what, controls }: { open: boolean; onToggle: () => void; what: string; controls: string }) {
+  return (
+    <button type="button" aria-expanded={open} aria-controls={controls} onClick={onToggle}
+      aria-label={`${open ? 'Esconder' : 'Ver'} detalhes ${what}`}
+      className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-full bg-card2 px-4 text-sm font-semibold text-ink active:scale-[.97]">
+      {open ? 'Esconder detalhes' : 'Ver detalhes'}
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
+        aria-hidden="true" className={open ? 'rotate-180' : ''}><path d="m6 9 6 6 6-6" /></svg>
+    </button>
+  )
+}

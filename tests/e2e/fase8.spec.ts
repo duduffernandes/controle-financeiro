@@ -190,3 +190,34 @@ test('lançamentos: resumo do mês, aba Categorias e dias com cabeçalho', async
   await expect(page.getByText('Mercado do bairro')).toBeVisible()
   await expect(page.getByText('Salário', { exact: true })).toHaveCount(0)
 })
+
+test('saldo e saldo previsto resumidos, com botão para ver os detalhes', async ({ page }) => {
+  await resetFixtures()
+  const e = await signIn('eduardo')
+  const today = todayInSaoPaulo()
+  const prev = `${shiftMonth(monthOf(today), -1)}-05`
+  const acc = (await e.from('accounts').insert({ institution: 'Banco Fictício', nickname: 'Corrente', type: 'checking', reference_balance_cents: 100000, reference_date: '2020-01-01' }).select('id').single<{ id: string }>()).data
+  const r = await e.from('transactions').insert([
+    { kind: 'income', date: prev, amount_cents: 300000, description: 'Salário', account_id: acc?.id },
+    { kind: 'expense', date: today, amount_cents: 5000, description: 'Padaria', account_id: acc?.id },
+  ])
+  if (r.error) throw r.error
+
+  await login(page)
+  const saldo = page.getByRole('region', { name: 'Saldo em conta corrente' })
+  await expect(saldo).toContainText('R$ 3.950,00')
+  await expect(saldo.locator('a', { hasText: 'Disponível de verdade' })).toBeVisible()
+  const abrir = saldo.getByRole('button', { name: /detalhes do saldo$/ })
+  await expect(abrir).toHaveAttribute('aria-expanded', 'false')
+  await expect(saldo.getByRole('button', { name: /Ver em tabela/ })).toHaveCount(0)
+  await abrir.click()
+  await expect(abrir).toHaveAttribute('aria-expanded', 'true')
+  await expect(saldo.getByRole('button', { name: /Ver em tabela/ })).toBeVisible()
+  await expect(saldo).toContainText('Média do saldo')
+
+  const previsto = page.getByRole('region', { name: 'Saldo previsto para o fim do mês' })
+  await expect(previsto.getByText('Receita que ainda costuma entrar')).toHaveCount(0)
+  await previsto.getByRole('button', { name: 'Ver detalhes do saldo previsto' }).click()
+  await expect(previsto.getByText('Receita que ainda costuma entrar')).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})

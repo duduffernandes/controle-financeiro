@@ -4,7 +4,8 @@ import { Money } from '../components/Money'
 import { ScopeSwitch } from '../components/plan/common'
 import { useSavings, type SaveView } from '../components/save/useSavings'
 import { useToast } from '../components/Toast'
-import { Button, Notice } from '../components/ui'
+import { Button, Notice, Pill } from '../components/ui'
+import { Icon } from '../components/icons'
 import { useDecideSuggestion } from '../data/finance'
 import { useViewer } from '../data/viewer'
 import type { Saving, SpendItem } from '../domain/savings'
@@ -114,14 +115,17 @@ export function SavingCard({ sug, view, itemsById, onAct, busy, compact = false 
   const Tag = compact ? 'div' : 'li'
   return (
     <Tag className="flex min-w-0 flex-col gap-2 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <h3 className="min-w-0 font-semibold">{sug.title}</h3>
-        {sug.monthly !== null && sug.yearly !== null && (
-          <span className="flex shrink-0 items-baseline gap-2 sm:block sm:text-right">
-            <span className="font-semibold text-ok sm:block"><Money cents={sug.yearly} />/ano</span>
-            <span className="text-sm text-muted sm:block"><Money cents={sug.monthly} />/mês</span>
-          </span>
-        )}
+      <div className="flex items-start gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-ok-bg text-ok" aria-hidden="true"><Icon name="sparkles" size={22} /></span>
+        <div className="flex min-w-0 grow flex-wrap items-start justify-between gap-2">
+          <h3 className="min-w-0 font-bold">{sug.title}</h3>
+          {sug.monthly !== null && sug.yearly !== null && (
+            <span className="flex shrink-0 flex-col items-start gap-1 sm:items-end">
+              <Pill kind="down_good">Economia de <Money cents={sug.yearly} />/ano</Pill>
+              <span className="text-sm text-muted"><Money cents={sug.monthly} />/mês</span>
+            </span>
+          )}
+        </div>
       </div>
       <p className="text-sm">{sug.found}</p>
       <p className="text-sm"><strong>O que fazer:</strong> {sug.action}</p>

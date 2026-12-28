@@ -38,4 +38,9 @@ describe('central de avisos', () => {
     })
     expect(n.map((x) => x.title)).toEqual(['2 faturas atrasadas: Cartão Azul', 'Fatura atrasada: Cartão Verde'])
   })
+
+  it('linha que já junta várias faturas conta todas no aviso', () => {
+    const n = buildNotices({ upcoming: [up({ key: 'a', kind: 'invoice', title: 'Fatura Azul', state: 'overdue', count: 3 })], budgets: [], toReview: 0, closedInvoices: [] })
+    expect(n[0]?.title).toBe('3 faturas atrasadas: Azul')
+  })
 })

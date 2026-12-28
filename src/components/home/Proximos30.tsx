@@ -30,8 +30,8 @@ export function Proximos30({ items, today }: { items: Upcoming[]; today: string 
                     <span className="text-[0.65rem] font-bold text-muted">{MES[Number(u.date.slice(5, 7)) - 1]}</span>
                   </span>
                   <span className="min-w-0 grow">
-                    <span className="flex items-center gap-1.5 truncate font-semibold">
-                      <Icon name={u.kind === 'bill' ? 'receipt' : 'card'} size={16} className="text-muted" />{u.title}
+                    <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+                      <Icon name={u.kind === 'bill' ? 'receipt' : 'card'} size={16} className="shrink-0 text-muted" /><span className="truncate">{u.title}</span>
                     </span>
                     <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">
                       {u.subtitle}

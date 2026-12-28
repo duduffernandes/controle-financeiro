@@ -116,3 +116,23 @@ describe('próximos 30 dias', () => {
     expect(list[2]).toMatchObject({ kind: 'invoice', title: 'Fatura Roxinho', amount: 50000 })
   })
 })
+
+describe('próximos 30 dias: faturas atrasadas do mesmo cartão juntas', () => {
+  it('vira uma linha só, com a soma, a data mais antiga e a quantidade', () => {
+    const r = next30Days({
+      today: '2026-12-28',
+      bills: [],
+      invoices: [
+        { cardId: 'c1', cardName: 'Azul', due: '2026-10-10', amount: 10000, state: 'closed' },
+        { cardId: 'c1', cardName: 'Azul', due: '2026-11-10', amount: 20000, state: 'closed' },
+        { cardId: 'c1', cardName: 'Azul', due: '2027-01-10', amount: 5000, state: 'open' },
+        { cardId: 'c2', cardName: 'Verde', due: '2026-12-10', amount: 3000, state: 'closed' },
+      ],
+    })
+    expect(r.map((u) => [u.title, u.date, u.amount, u.state, u.subtitle, u.count ?? 1])).toEqual([
+      ['Fatura Azul', '2026-10-10', 30000, 'overdue', '2 faturas atrasadas', 2],
+      ['Fatura Verde', '2026-12-10', 3000, 'overdue', 'Fatura fechada', 1],
+      ['Fatura Azul', '2027-01-10', 5000, 'upcoming', 'Fatura aberta', 1],
+    ])
+  })
+})

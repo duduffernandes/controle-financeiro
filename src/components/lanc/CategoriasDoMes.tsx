@@ -7,17 +7,17 @@ import { Money } from '../Money'
 import type { Cents } from '../../lib/money'
 
 /** Aba Categorias de Lançamentos: grupos com o total do mês e o orçamento; tocar abre as subcategorias. */
-export function CategoriasDoMes({ spentByCat, categories, budgets, linkOf }: {
-  spentByCat: Map<string | null, Cents>; categories: Category[]; budgets: BudgetRow[]; linkOf: (groupId: string) => string
+export function CategoriasDoMes({ spentByCat, personalByCat, categories, budgets, linkOf }: {
+  spentByCat: Map<string | null, Cents>; personalByCat: Map<string | null, Cents>; categories: Category[]; budgets: BudgetRow[]; linkOf: (groupId: string) => string
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const tree = buildTree(categories.filter((c) => c.kind === 'expense'))
-  const totalOf = (id: string) => {
+  const totalOf = (id: string, from: Map<string | null, Cents> = spentByCat) => {
     let s = 0
-    for (const [cat, v] of spentByCat) if (cat !== null && budgetKeys(categories, cat).includes(id)) s += v
+    for (const [cat, v] of from) if (cat !== null && budgetKeys(categories, cat).includes(id)) s += v
     return s
   }
-  const groups = tree.map((g) => ({ g, total: totalOf(g.id), budget: budgets.find((b) => b.category_id === g.id)?.limit_cents ?? null }))
+  const groups = tree.map((g) => ({ g, total: totalOf(g.id), personal: totalOf(g.id, personalByCat), budget: budgets.find((b) => b.category_id === g.id)?.limit_cents ?? null }))
     .filter((x) => x.total !== 0 || x.budget !== null)
     .sort((a, b) => b.total - a.total)
   const none = spentByCat.get(null) ?? 0
@@ -55,7 +55,7 @@ export function CategoriasDoMes({ spentByCat, categories, budgets, linkOf }: {
   if (groups.length === 0 && none === 0) return <p className="text-muted">Nenhum gasto neste mês.</p>
   return (
     <ul className="flex flex-col gap-2">
-      {groups.map(({ g, total, budget }) => (
+      {groups.map(({ g, total, personal, budget }) => (
         <li key={g.id}>
           <button type="button" onClick={() => setOpen(g.id)}
             className="rise flex w-full items-center gap-3 rounded-3xl bg-card p-3 text-left shadow-[var(--shadow-soft)] transition hover:bg-card2 active:scale-[.99]">
@@ -63,9 +63,12 @@ export function CategoriasDoMes({ spentByCat, categories, budgets, linkOf }: {
             <span className="flex min-w-0 grow flex-col gap-1">
               <span className="flex items-baseline justify-between gap-2">
                 <span className="truncate font-semibold"><span className="sr-only">Abrir </span>{g.name}</span>
-                <span className="whitespace-nowrap text-sm"><Money cents={total} className="font-bold" />{budget !== null && <span className="text-muted"> de <Money cents={budget} /></span>}</span>
+                <Money cents={total} className="whitespace-nowrap text-sm font-bold" />
               </span>
-              {budget !== null && bar(total, budget)}
+              {budget !== null && <>
+                {bar(personal, budget)}
+                <span className="text-xs text-muted">Orçamento pessoal: <Money cents={personal} /> de <Money cents={budget} /></span>
+              </>}
             </span>
           </button>
         </li>

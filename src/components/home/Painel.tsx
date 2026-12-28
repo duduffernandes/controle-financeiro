@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toTx, useAccounts, useCards, useHouseholdExpenses, useTransactions } from '../../data/finance'
 import { costOf, cutoffDate, type Entry } from '../../domain/average'
@@ -12,7 +12,7 @@ import { monthLabel, monthOf, shiftMonth, type YearMonth } from '../../lib/month
 import { usePrefs } from '../../lib/PrefsContext'
 import { BalanceLine, ColumnChart, Delta, Sparkline, type Column } from '../charts'
 import { Money } from '../Money'
-import { Card, Notice } from '../ui'
+import { Card, DetailsToggle, Notice } from '../ui'
 import { Icon } from '../icons'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
@@ -67,6 +67,7 @@ export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: 
   const accounts = useAccounts(meId)
   const txs = useTransactions(meId)
   const window = prefs.averageWindow
+  const [open, setOpen] = useState(false)
 
   const data = useMemo(() => {
     const all = (txs.data ?? []).map(toTx)
@@ -96,23 +97,27 @@ export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: 
 
   return (
     <Card aria-labelledby="saldo-cc" className="rise flex min-w-0 flex-col gap-4 bg-gradient-to-br from-card to-card2 p-5">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h2 id="saldo-cc" className="flex items-center gap-2 text-sm font-semibold text-muted"><Icon name="wallet" size={18} className="text-brand" />Saldo em conta corrente</h2>
           <p className="mt-1 leading-none"><Money cents={data.vs.current} size="hero" /></p>
           <p className="mt-2"><Delta vs={data.vs} goodWhen="up" what={`da média do dia ${day}`} /></p>
-          {data.vs.average !== null && (
-            <p className="text-sm text-muted">
-              Média do saldo no dia {day} dos últimos {plural(data.vs.periods, 'mês', 'meses')} com dados: <Money cents={data.vs.average} />.
-            </p>
-          )}
         </div>
-        <Link to="/contas" className="flex min-w-[12rem] flex-col rounded-2xl bg-brand p-4 text-brand-ink shadow-sm transition hover:brightness-110 active:scale-[.98]">
-          <span className="text-sm font-semibold opacity-90">Disponível de verdade</span>
+        <Link to="/contas" className="flex min-w-[11rem] flex-col rounded-2xl bg-brand px-4 py-3 text-brand-ink shadow-sm transition hover:brightness-110 active:scale-[.98]">
+          <span className="text-sm font-semibold">Disponível de verdade</span>
           <span><Money cents={available} size="md" /></span>
-          <span className="text-xs opacity-90">saldo{data.cashTotal ? ' + dinheiro' : ''} − faturas em aberto − contas até o fim do mês{billsDue > 0 && <> (<Money cents={billsDue} />)</>}</span>
         </Link>
       </div>
+      <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo" controls="saldo-cc-detalhes" />
+      {open && <div id="saldo-cc-detalhes" className="flex flex-col gap-4">
+      {data.vs.average !== null && (
+        <p className="text-sm text-muted">
+          Média do saldo no dia {day} dos últimos {plural(data.vs.periods, 'mês', 'meses')} com dados: <Money cents={data.vs.average} />.
+        </p>
+      )}
+      <p className="text-sm text-muted">
+        Disponível de verdade = saldo{data.cashTotal ? ' + dinheiro' : ''} − faturas em aberto − contas até o fim do mês{billsDue > 0 && <> (<Money cents={billsDue} />)</>}.
+      </p>
 
       {data.series.length > 1 && (
         <BalanceLine
@@ -132,6 +137,7 @@ export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: 
           {saved !== 0 && <li className="flex justify-between gap-2 py-2"><span className="text-muted">Guardado (poupança e investimentos)</span><Money cents={saved} className="shrink-0 whitespace-nowrap" /></li>}
         </ul>
       )}
+      </div>}
       {!data.hasChecking && <p className="text-sm text-muted">Nenhuma conta corrente cadastrada.</p>}
     </Card>
   )

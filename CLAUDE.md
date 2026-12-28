@@ -169,8 +169,10 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Toda seta ↑/↓ compara com a média dos meses anteriores COM DADOS, até o mesmo ponto; ±5% = "dentro da
   média". Cálculos em `src/domain/dashboard.ts` (`projectedBalance`, `next30Days`). Gráficos SVG próprios
   (`charts.tsx`, `home/Rosca.tsx`, `home/CategoriasDrill.tsx`), com "Ver em tabela" ou legenda em texto.
+- Saldo em conta corrente e saldo previsto abrem resumidos (valor, selo e disponível); `DetailsToggle` ("Ver detalhes") mostra média, explicação, gráfico e linhas.
+- Faturas atrasadas do mesmo cartão viram uma linha só em `next30Days` (`count`) e um aviso só no sino.
 - Sino (`Avisos.tsx`): `src/domain/notices.ts`, calculado no aparelho, sem tabela.
-- Lançamentos: resumo Entradas/Saídas/Resultado, abas `?aba=categorias` (grupos com orçamento) e
+- Lançamentos: resumo Entradas/Saídas/Resultado, abas `?aba=categorias` (grupos com total do mês; a barra do orçamento conta só os gastos PESSOAIS) e
   Transações por dia ("HOJE, 22 DEZ"). `?categoria=<grupo>` inclui as subcategorias.
 
 ## Comandos

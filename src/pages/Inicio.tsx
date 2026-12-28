@@ -152,8 +152,8 @@ function TopSaving() {
   return (
     <section aria-labelledby="principal-sugestao" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 id="principal-sugestao" className="text-lg font-semibold">Principal sugestão</h2>
-        <Link to="/economizar" className="text-sm underline">Ver todas</Link>
+        <h2 id="principal-sugestao" className="text-lg font-bold">Principal sugestão</h2>
+        <Link to="/economizar" className="text-sm font-semibold text-brand underline-offset-2 hover:underline">Ver todas</Link>
       </div>
       {top ? <SavingCard sug={top} view="personal" itemsById={s.itemsById} compact />
         : <p className="text-sm text-muted">Nenhuma sugestão de economia agora. Elas aparecem com pelo menos 3 meses de lançamentos.</p>}

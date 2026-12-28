@@ -217,6 +217,8 @@ export interface Upcoming {
   amount: Cents
   kind: 'bill' | 'invoice'
   state: 'overdue' | 'today' | 'soon' | 'upcoming'
+  /** Quantas faturas atrasadas do mesmo cartão estão juntas nesta linha (padrão 1) */
+  count?: number
 }
 
 function stateOf(date: IsoDate, today: IsoDate): Upcoming['state'] {
@@ -237,10 +239,21 @@ export function next30Days(p: {
     if (b.due > until) continue
     out.push({ key: `bill:${b.billId}|${b.due}`, date: b.due, title: b.title, subtitle: b.subtitle, amount: b.amountCents, kind: 'bill', state: stateOf(b.due, p.today) })
   }
-  for (const i of p.invoices) {
+  // Faturas atrasadas do mesmo cartão viram uma linha só (soma, data mais antiga, quantidade)
+  const late = new Map<string, Upcoming>()
+  for (const i of [...p.invoices].sort((a, b) => a.due.localeCompare(b.due))) {
     if (i.amount <= 0 || i.due > until) continue
-    out.push({ key: `invoice:${i.cardId}|${i.due}`, date: i.due, title: `Fatura ${i.cardName}`, subtitle: i.state === 'open' ? 'Fatura aberta' : 'Fatura fechada',
-      amount: i.amount, kind: 'invoice', state: stateOf(i.due, p.today) })
+    const state = stateOf(i.due, p.today)
+    const prev = late.get(i.cardId)
+    if (state === 'overdue' && prev) {
+      const count = (prev.count ?? 1) + 1
+      Object.assign(prev, { amount: prev.amount + i.amount, count, subtitle: `${count} faturas atrasadas` })
+      continue
+    }
+    const u: Upcoming = { key: `invoice:${i.cardId}|${i.due}`, date: i.due, title: `Fatura ${i.cardName}`, subtitle: i.state === 'open' ? 'Fatura aberta' : 'Fatura fechada',
+      amount: i.amount, kind: 'invoice', state }
+    if (state === 'overdue') late.set(i.cardId, u)
+    out.push(u)
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key))
 }
