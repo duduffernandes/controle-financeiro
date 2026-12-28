@@ -4,7 +4,7 @@ import { buildSavings, findRecurring, measure, realized, type SpendItem } from '
 let n = 0
 const it_ = (date: string, cents: number, description: string, categoryId: string | null = 'outros', extra: Partial<SpendItem> = {}): SpendItem =>
   ({ id: `t${++n}`, date, cents, description, categoryId, installment: false, outsideAverage: false, ...extra })
-const cats: Record<string, string> = { outros: 'Outros', assin: 'Assinaturas', merc: 'Mercado', rest: 'Restaurantes e delivery', tar: 'Tarifas e juros', mor: 'Moradia', casa: 'Moradia' }
+const cats: Record<string, string> = { outros: 'Outros', assin: 'Assinaturas', merc: 'Alimentação › Mercado', rest: 'Alimentação › Restaurantes', tar: 'Financeiro › Juros e multas', mor: 'Moradia › Aluguel ou financiamento', casa: 'Moradia' }
 const name = (id: string | null) => (id ? cats[id] ?? '—' : 'Sem categoria')
 const months = (...ms: string[]) => new Set(ms)
 const ALL = months('2026-01', '2026-02', '2026-03', '2026-04', '2026-05')
@@ -108,5 +108,12 @@ describe('economia realizada', () => {
     expect(realized(items, t, 3990, '2026-03-20', today, ALL, name)).toEqual({ months: 2, saved: 1990, lastMonth: 2000 })
     // Decidiu agora: nenhum mês completo depois
     expect(realized(items, t, 3990, today, today, ALL, name).months).toBe(0)
+  })
+})
+
+describe('regras pelo grupo da categoria', () => {
+  it('gasto no grupo Financeiro conta como tarifa mesmo sem palavra de tarifa na descrição', () => {
+    const items = [it_('2026-04-05', 3000, 'BANCO XYZ PACOTE', 'tar'), it_('2026-05-05', 3000, 'COBRANCA MENSAL', 'tar')]
+    expect(measure(items, { type: 'fees' }, '2026-05', name)).toBe(3000)
   })
 })

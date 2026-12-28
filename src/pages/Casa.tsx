@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { labelOf } from '../domain/categoryTree'
 import { Link, useSearchParams } from 'react-router'
 import { AcertoCasa } from '../components/AcertoCasa'
 import { useAddComment, useCategories, useCommentCounts, useComments, useHouseholdExpenses, type HouseholdExpense } from '../data/finance'
@@ -69,7 +70,7 @@ export function Casa() {
   const expenses = useHouseholdExpenses()
   const categories = useCategories()
   const counts = useCommentCounts()
-  const catName = (id: string | null) => categories.data?.find((c) => c.id === id)?.name ?? 'Sem categoria'
+  const catName = (id: string | null) => labelOf(categories.data ?? [], id)
 
   const allInMonth = useMemo(() => (expenses.data ?? []).filter((e) => monthOf(e.date) === month), [expenses.data, month])
   const inMonth = categoryFilter ? allInMonth.filter((e) => (e.category_id ?? 'none') === categoryFilter) : allInMonth

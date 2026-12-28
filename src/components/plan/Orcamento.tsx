@@ -1,6 +1,7 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { budgetKeys, labelOf } from '../../domain/categoryTree'
 import { Link } from 'react-router'
-import { toTx, useBudgets, useCategories, useHouseholdExpenses, useTransactions, useWriteBudget } from '../../data/finance'
+import { toTx, useBudgets, useCategories, useHouseholdExpenses, useTransactions, useWriteBudget, type Category } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
 import { budgetStatus, suggestLimit } from '../../domain/planning'
 import { spendingEffect } from '../../domain/rules'
@@ -18,14 +19,18 @@ export function useMonthlyByCategory(scope: PlanScope) {
   const { meId } = useViewer()
   const txs = useTransactions(meId)
   const household = useHouseholdExpenses()
+  const categories = useCategories()
   return useMemo(() => {
+    const cats = categories.data ?? []
     const map = new Map<string, Map<YearMonth, number>>()
     const dataMonths = new Set<YearMonth>()
+    // O gasto de uma subcategoria também soma no grupo (orçamento por grupo = grupo + subcategorias)
     const add = (cat: string | null, m: YearMonth, v: number) => {
-      const key = cat ?? 'none'
-      const inner = map.get(key) ?? new Map<YearMonth, number>()
-      inner.set(m, (inner.get(m) ?? 0) + v)
-      map.set(key, inner)
+      for (const key of budgetKeys(cats, cat)) {
+        const inner = map.get(key) ?? new Map<YearMonth, number>()
+        inner.set(m, (inner.get(m) ?? 0) + v)
+        map.set(key, inner)
+      }
     }
     if (scope === 'personal') {
       for (const t of txs.data ?? []) {
@@ -41,7 +46,7 @@ export function useMonthlyByCategory(scope: PlanScope) {
       }
     }
     return { byCategory: map, dataMonths, loading: txs.isPending || household.isPending }
-  }, [scope, txs.data, txs.isPending, household.data, household.isPending])
+  }, [scope, txs.data, txs.isPending, household.data, household.isPending, categories.data])
 }
 
 export function Orcamento({ scope }: { scope: PlanScope }) {
@@ -58,7 +63,7 @@ export function Orcamento({ scope }: { scope: PlanScope }) {
 
   const mine = (budgets.data ?? []).filter((b) => b.scope === scope && (scope === 'household' || b.owner_id === meId))
   const expenseCats = (categories.data ?? []).filter((c) => c.kind === 'expense' && !c.archived)
-  const catName = (id: string) => categories.data?.find((c) => c.id === id)?.name ?? '—'
+  const catName = (id: string) => labelOf(categories.data ?? [], id)
   const spentOf = (cat: string) => byCategory.get(cat)?.get(month) ?? 0
   const suggestionOf = (cat: string) => suggestLimit(byCategory.get(cat) ?? new Map(), monthOf(today), dataMonths)
   const link = (cat: string) => scope === 'personal' ? `/lancamentos?mes=${month}&categoria=${cat}` : `/casa?mes=${month}&categoria=${cat}#lista-casa`
@@ -160,7 +165,7 @@ function LimitForm({ initial, suggestion, onSave, onCancel }: { initial?: number
 }
 
 function NewBudget({ scope, used, categories, suggestionOf, onDone }: {
-  scope: PlanScope; used: Set<string>; categories: { id: string; name: string }[]; suggestionOf: (c: string) => number | null; onDone: () => void
+  scope: PlanScope; used: Set<string>; categories: Category[]; suggestionOf: (c: string) => number | null; onDone: () => void
 }) {
   const write = useWriteBudget()
   const toast = useToast()
@@ -172,7 +177,7 @@ function NewBudget({ scope, used, categories, suggestionOf, onDone }: {
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Categoria</span>
         <select className={selectClass} value={cat} onChange={(e) => setCat(e.target.value)}>
-          {free.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          {free.map((c) => <option key={c.id} value={c.id}>{labelOf(categories, c.id)}{c.parent_id === null && categories.some((k) => k.parent_id === c.id) ? ' (grupo inteiro)' : ''}</option>)}
         </select>
       </label>
       <LimitForm key={cat} suggestion={suggestionOf(cat)} onCancel={onDone} onSave={async (cents) => {

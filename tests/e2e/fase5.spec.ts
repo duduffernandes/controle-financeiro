@@ -34,7 +34,7 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
 
   // Orçamento pessoal: Mercado 100,00 com 85,00 gastos → aviso de 80%
   await page.getByRole('button', { name: '+ Novo limite' }).click()
-  await page.getByLabel('Categoria').selectOption({ label: 'Mercado' })
+  await page.getByLabel('Categoria').selectOption({ label: 'Alimentação › Mercado' })
   await page.getByLabel('Limite por mês').fill('100,00')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByText('Atenção: já usou 85%')).toBeVisible()

@@ -58,7 +58,7 @@ test('importar OFX, reimportar sem duplicar e desfazer', async ({ page }, info) 
   // Categoria na primeira padaria vale também para a segunda (mesmo estabelecimento)
   const rows = page.getByRole('listitem').filter({ hasText: `PADARIA FICTICIA ${tag.toUpperCase()}` })
   await expect(rows).toHaveCount(2)
-  await rows.first().getByLabel('Categoria').selectOption({ label: 'Mercado' })
+  await rows.first().getByLabel('Categoria').selectOption({ label: 'Alimentação › Mercado' })
   await expect(rows.nth(1).getByLabel('Categoria')).toHaveValue(await rows.first().getByLabel('Categoria').inputValue())
   await rows.first().getByLabel(/Fazer sempre assim/).check()
 

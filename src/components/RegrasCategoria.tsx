@@ -1,4 +1,5 @@
 import { useCategories, useCategoryRules, useDeleteRule } from '../data/finance'
+import { labelOf } from '../domain/categoryTree'
 import { useViewer } from '../data/viewer'
 import { Button } from './ui'
 
@@ -8,7 +9,7 @@ export function RegrasCategoria() {
   const rules = useCategoryRules(meId)
   const categories = useCategories()
   const del = useDeleteRule()
-  const name = (id: string) => categories.data?.find((c) => c.id === id)?.name ?? '—'
+  const name = (id: string) => labelOf(categories.data ?? [], id)
   if ((rules.data ?? []).length === 0) {
     return <p className="text-sm text-muted">Nenhuma regra ainda. Ao importar, marque “Fazer sempre assim” para criar uma.</p>
   }

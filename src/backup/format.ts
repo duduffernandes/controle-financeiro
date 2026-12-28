@@ -12,7 +12,7 @@ type Row = Record<string, unknown>
 
 /** Colunas gravadas por tabela, na ordem em que a restauração precisa inserir. */
 export const TABLES = {
-  categories: ['id', 'name', 'kind', 'sort_order', 'archived'],
+  categories: ['id', 'name', 'kind', 'sort_order', 'archived', 'parent_id', 'icon', 'color'],
   accounts: ['id', 'owner_id', 'institution', 'nickname', 'type', 'reference_balance_cents', 'reference_date', 'archived'],
   cards: ['id', 'owner_id', 'institution', 'nickname', 'last4', 'closing_day', 'due_day', 'payment_account_id', 'archived'],
   import_batches: ['id', 'owner_id', 'account_id', 'card_id', 'format', 'bank', 'period_start', 'period_end', 'row_count'],
@@ -116,19 +116,27 @@ export function planRestore(backup: Backup, current: BackupData, me: string): Re
     return { newCategories: [], insert, skipped: 0, notYours: TABLE_ORDER.reduce((n, t) => n + backup.data[t].length, 0) }
   }
 
-  // Categorias: por id; senão por nome+tipo; senão cria
+  // Categorias: por id; senão por tipo + grupo + nome; senão cria. Grupos antes das subcategorias.
   const catMap = new Map<string, string>()
-  const byName = new Map(current.categories.map((c) => [`${str(c.kind)}|${str(c.name).toLowerCase()}`, str(c.id)]))
+  const nameOf = (rows: Row[], id: unknown) => str(rows.find((r) => str(r.id) === str(id))?.name).toLowerCase()
+  const keyOf = (rows: Row[], c: Row, parentName = c.parent_id ? nameOf(rows, c.parent_id) : '') =>
+    `${str(c.kind)}|${parentName}|${str(c.name).toLowerCase()}`
+  const byName = new Map(current.categories.map((c) => [keyOf(current.categories, c), str(c.id)]))
   const ids = new Set(current.categories.map((c) => str(c.id)))
   const newCategories: Row[] = []
-  for (const c of backup.data.categories) {
+  const ordered = [...backup.data.categories].sort((a, b) => (a.parent_id ? 1 : 0) - (b.parent_id ? 1 : 0))
+  for (const c of ordered) {
     const id = str(c.id)
     if (ids.has(id)) { catMap.set(id, id); continue }
-    const same = byName.get(`${str(c.kind)}|${str(c.name).toLowerCase()}`)
+    const key = keyOf(backup.data.categories, c)
+    // Cópia antiga (sem grupo): aceita a categoria de mesmo nome e tipo em qualquer grupo, se só houver uma
+    const loose = 'parent_id' in c ? [] : current.categories.filter((x) => str(x.kind) === str(c.kind) && str(x.name).toLowerCase() === str(c.name).toLowerCase())
+    const same = byName.get(key) ?? (loose.length === 1 && loose[0] ? str(loose[0].id) : undefined)
     if (same) { catMap.set(id, same); continue }
-    newCategories.push(c)
+    const parent = c.parent_id ? catMap.get(str(c.parent_id)) ?? null : null
+    newCategories.push({ ...c, parent_id: parent })
     catMap.set(id, id)
-    byName.set(`${str(c.kind)}|${str(c.name).toLowerCase()}`, id)
+    byName.set(key, id)
   }
   const mapCat = (r: Row): Row => ('category_id' in r && r.category_id ? { ...r, category_id: catMap.get(str(r.category_id)) ?? null } : r)
 

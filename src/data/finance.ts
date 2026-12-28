@@ -13,6 +13,9 @@ const categorySchema = z.object({
   kind: z.enum(['expense', 'income']),
   sort_order: z.number(),
   archived: z.boolean(),
+  parent_id: z.uuid().nullable(),
+  icon: z.string(),
+  color: z.string(),
 })
 export type Category = z.infer<typeof categorySchema>
 
@@ -330,10 +333,16 @@ export function useRestoreTransactions() {
 export function useSaveCategory() {
   const invalidate = useInvalidate()
   return useMutation({
-    mutationFn: async (c: { id?: string; household_id: string; name: string; kind: 'expense' | 'income'; archived?: boolean }) => {
+    mutationFn: async (c: {
+      id?: string; household_id: string; name: string; kind: 'expense' | 'income'; archived?: boolean
+      parent_id?: string | null; icon?: string; color?: string
+    }) => {
       const { id, ...rest } = c
+      const patch: Record<string, unknown> = { name: rest.name, archived: rest.archived ?? false }
+      if (rest.icon !== undefined) patch.icon = rest.icon
+      if (rest.color !== undefined) patch.color = rest.color
       const { error } = id
-        ? await supabase.from('categories').update({ name: rest.name, archived: rest.archived ?? false }).eq('id', id)
+        ? await supabase.from('categories').update(patch).eq('id', id)
         : await supabase.from('categories').insert(rest)
       fail(error)
     },

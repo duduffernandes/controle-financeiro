@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { labelOf } from '../domain/categoryTree'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { useHousehold } from '../data/household'
@@ -152,7 +153,7 @@ function MediaCard({ meId, today, householdLoading }: { meId: string; today: str
   const [month, setMonth] = useState<YearMonth>(monthOf(today))
   const view = prefs.averageView
   const window = prefs.averageWindow
-  const catName = (id: string | null) => categories.data?.find((c) => c.id === id)?.name ?? 'Sem categoria'
+  const catName = (id: string | null) => labelOf(categories.data ?? [], id)
 
   const { entries, dataMonths } = useCostEntries(meId, view)
   const series = useMemo(() => monthSeries(costUpTo(entries, meId), today, dataMonths, window, 6), [entries, meId, today, dataMonths, window])
@@ -283,7 +284,7 @@ function BudgetAlerts({ today }: { today: string }) {
     })
     .filter((a) => a.st.level !== 'ok')
   if (alerts.length === 0) return null
-  const name = (id: string) => categories.data?.find((c) => c.id === id)?.name ?? '—'
+  const name = (id: string) => labelOf(categories.data ?? [], id)
   return (
     <Notice tone={alerts.some((a) => a.st.level === 'over') ? 'bad' : 'warn'}>
       <p className="font-medium">Orçamento do mês</p>

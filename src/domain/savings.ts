@@ -71,9 +71,10 @@ const SERVICES: { group: string; label: string; re: RegExp }[] = [
   { group: 'music', label: 'streaming de música', re: /\b(spotify|deezer|tidal|youtube music|apple music|amazon music)\b/ },
   { group: 'storage', label: 'armazenamento em nuvem', re: /\b(icloud|google one|dropbox|onedrive)\b/ },
 ]
-const ESSENTIAL_CATS = /\b(moradia|educacao|saude|impostos)\b/
+const ESSENTIAL_CATS = /^(moradia|educacao|saude|impostos)\b/
 
-const isFee = (i: SpendItem, cat: string) => FEE_RE.test(norm(i.description)) || /tarifas e juros/.test(norm(cat))
+// O nome da categoria vem como "Grupo › Subcategoria": o grupo Financeiro inteiro conta como tarifa.
+const isFee = (i: SpendItem, cat: string) => FEE_RE.test(norm(i.description)) || /^financeiro\b|tarifas e juros/.test(norm(cat))
 const isUtility = (i: SpendItem) => UTILITY_RE.test(merchantKey(i.description))
 
 /** Meses completos com dados, do mais recente para o mais antigo. */

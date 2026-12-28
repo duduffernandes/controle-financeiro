@@ -13,6 +13,7 @@ import { KIND_LABEL } from '../lib/labels'
 import { formatCents, parseBRLToCents } from '../lib/money'
 import { Button, Field, Notice } from '../components/ui'
 import { useToast } from '../components/Toast'
+import { CategoryPicker } from '../components/CategorySelect'
 
 const KINDS: TxKind[] = ['expense', 'income', 'transfer', 'refund', 'card_payment', 'settlement']
 
@@ -94,7 +95,6 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
     [cards.data, existing],
   )
   const catKind = kind === 'income' ? 'income' : 'expense'
-  const cats = (categories.data ?? []).filter((c) => c.kind === catKind && !c.archived)
   const usesCategory = kind === 'expense' || kind === 'income' || kind === 'refund'
   const canBeHousehold = kind === 'expense' || kind === 'refund'
   const allowsCard = kind === 'expense' || kind === 'refund'
@@ -285,17 +285,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
         )}
 
         {usesCategory && (
-          <fieldset>
-            <legend className="mb-2 text-sm font-medium">Categoria</legend>
-            <div className="flex flex-wrap gap-2">
-              {cats.map((c) => (
-                <Chip key={c.id} selected={categoryId === c.id}
-                  onClick={() => setCategoryId(categoryChoice === c.id ? null : c.id)}>
-                  {c.name}
-                </Chip>
-              ))}
-            </div>
-          </fieldset>
+          <CategoryPicker categories={categories.data ?? []} kind={catKind} value={categoryId} onChange={setCategoryId} />
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">

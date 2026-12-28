@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { labelOf } from '../../domain/categoryTree'
 import { toTx, useCategories, useHouseholdExpenses, useSuggestionActions, useTransactions } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
 import { futureInstallments } from '../../domain/planning'
@@ -18,7 +19,7 @@ export function useSavings(view: SaveView) {
   const today = todayInSaoPaulo()
 
   return useMemo(() => {
-    const catName = (id: string | null) => (id ? categories.data?.find((c) => c.id === id)?.name ?? '—' : 'Sem categoria')
+    const catName = (id: string | null) => labelOf(categories.data ?? [], id)
     const dataMonths = new Set<YearMonth>()
     let items: SpendItem[] = []
     let incomeByMonth: Map<YearMonth, number> | undefined

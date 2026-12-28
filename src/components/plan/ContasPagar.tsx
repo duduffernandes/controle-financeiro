@@ -1,4 +1,5 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import { CategoryOptions } from '../CategorySelect'
 import { useBillPayments, useBills, useCards, useCategories, useWriteBill, type BillRow } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
 import { billState, buildIcs, occurrences, openOccurrences, type Bill } from '../../domain/planning'
@@ -252,7 +253,7 @@ function BillForm({ scope, initial, onDone }: { scope: PlanScope; initial: BillR
         <span className="text-sm font-medium">Categoria (opcional)</span>
         <select className={selectClass} value={category} onChange={(e) => setCategory(e.target.value)}>
           <option value="">—</option>
-          {(categories.data ?? []).filter((c) => c.kind === 'expense' && !c.archived).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          <CategoryOptions categories={categories.data ?? []} kind="expense" />
         </select>
       </label>
       {scope === 'personal' ? (

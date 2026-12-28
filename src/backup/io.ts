@@ -67,7 +67,12 @@ export async function runRestore(client: Client, plan: RestorePlan, onProgress?:
       onProgress?.(`${total} itens restaurados…`)
     }
   }
-  if (plan.newCategories.length) await write('categories', plan.newCategories)
+  if (plan.newCategories.length) {
+    // Categoria é da casa: precisa do id da casa (o banco confere se a pessoa é membro)
+    const { data: hh, error } = await client.from('households').select('id').limit(1).single<{ id: string }>()
+    if (error || !hh) throw new Error('Parou em categorias: casa não encontrada.')
+    await write('categories', plan.newCategories.map((c) => ({ ...c, household_id: hh.id })))
+  }
   // Cartões antes das contas apontarem? Contas primeiro (cartão pode citar a conta de débito).
   for (const t of TABLE_ORDER) if (t !== 'categories' && plan.insert[t].length) await write(t, plan.insert[t])
   return total

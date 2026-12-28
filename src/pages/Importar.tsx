@@ -1,4 +1,5 @@
 import { useMemo, useState, type ChangeEvent } from 'react'
+import { CategoryOptions } from '../components/CategorySelect'
 import { Link } from 'react-router'
 import {
   toTx, useAccounts, useCards, useCategories, useCategoryRules, useImportBatches, useImportTemplates,
@@ -476,8 +477,6 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
       || (filter === 'duplicate' && r.status.kind === 'duplicate')
       || (filter === 'nocat' && r.include && r.categoryId === null && (r.kind === 'expense' || r.kind === 'income' || r.kind === 'refund')))
   const errorLines = new Map(plan.errors.map((e) => [e.line, e.message]))
-  const expenseCats = categories.filter((c) => !c.archived && c.kind === 'expense')
-  const incomeCats = categories.filter((c) => !c.archived && c.kind === 'income')
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
@@ -533,8 +532,8 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
             e.target.value = ''
           }}>
             <option value="">Mudar categoria…</option>
-            {expenseCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            {incomeCats.map((c) => <option key={c.id} value={c.id}>{c.name} (receita)</option>)}
+            <CategoryOptions categories={categories} kind="expense" />
+            <CategoryOptions categories={categories} kind="income" suffix=" (receita)" />
           </select>
           <Button variant="secondary" onClick={() => bulk({ scope: 'household' })}>Marcar Casa</Button>
           <Button variant="secondary" onClick={() => bulk({ scope: 'personal' })}>Marcar Pessoal</Button>
@@ -548,7 +547,6 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
           const err = errorLines.get(r.row.line)
           const canHousehold = r.kind === 'expense' || r.kind === 'refund'
           const hasCategory = r.kind === 'expense' || r.kind === 'income' || r.kind === 'refund'
-          const cats = r.kind === 'income' ? incomeCats : expenseCats
           const key = merchantKey(r.row.description)
           return (
             <li key={i} className={`flex min-w-0 flex-col gap-2 rounded-lg border p-3 ${err ? 'border-bad' : 'border-line'} ${r.include ? 'bg-card' : 'bg-paper opacity-70'}`}>
@@ -594,7 +592,7 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
                 {r.include && r.action === 'insert' && hasCategory && (
                   <select className={selectClass} aria-label="Categoria" value={r.categoryId ?? ''} onChange={(e) => update(i, { categoryId: e.target.value || null }, true)}>
                     <option value="">Sem categoria</option>
-                    {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    <CategoryOptions categories={categories} kind={r.kind === 'income' ? 'income' : 'expense'} keep={r.categoryId} />
                   </select>
                 )}
                 {r.include && r.action === 'insert' && r.kind === 'transfer' && (

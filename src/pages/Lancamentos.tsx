@@ -1,4 +1,6 @@
 import { useMemo, useState } from 'react'
+import { CategoryOptions } from '../components/CategorySelect'
+import { labelOf } from '../domain/categoryTree'
 import { Link, useSearchParams } from 'react-router'
 import { toTx, useAccounts, useBulkUpdate, useCards, useCategories, useTransactions, type TxRow } from '../data/finance'
 import { useViewer } from '../data/viewer'
@@ -45,7 +47,7 @@ export function Lancamentos() {
     if (t.card_id) return cards.data?.find((c) => c.id === t.card_id)?.nickname ?? 'Cartão'
     return accounts.data?.find((a) => a.id === t.account_id)?.nickname ?? 'Conta'
   }
-  const catName = (id: string | null) => categories.data?.find((c) => c.id === id)?.name ?? 'Sem categoria'
+  const catName = (id: string | null) => labelOf(categories.data ?? [], id)
 
   const filtered = useMemo(() => {
     const q = merchantKey(query)
@@ -262,12 +264,11 @@ export function Lancamentos() {
               const cat = categories.data?.find((c) => c.id === id)
               if (!cat) return
               const rows = selectedRows.filter((t) => (cat.kind === 'income' ? t.kind === 'income' : t.kind === 'expense' || t.kind === 'refund'))
-              void applyBulk({ category_id: id, needs_review: false }, rows, `Categoria “${cat.name}” aplicada`)
+              void applyBulk({ category_id: id, needs_review: false }, rows, `Categoria “${catName(cat.id)}” aplicada`)
             }}>
             <option value="">Mudar categoria…</option>
-            {(categories.data ?? []).filter((c) => !c.archived).map((c) => (
-              <option key={c.id} value={c.id}>{c.name}{c.kind === 'income' ? ' (receita)' : ''}</option>
-            ))}
+            <CategoryOptions categories={categories.data ?? []} kind="expense" />
+            <CategoryOptions categories={categories.data ?? []} kind="income" suffix=" (receita)" />
           </select>
           <Button variant="secondary" disabled={bulk.isPending} onClick={() => void applyBulk({ scope: 'household' }, spendingRows, 'Marcados como Casa')}>Marcar Casa</Button>
           <Button variant="secondary" disabled={bulk.isPending} onClick={() => void applyBulk({ scope: 'personal' }, spendingRows, 'Marcados como Pessoal')}>Marcar Pessoal</Button>

@@ -80,3 +80,43 @@ describe('CSV', () => {
     expect(lines[2]).toBe('02/12/2026;Salário;5000,00;Receita;Pessoal;;Corrente;;;')
   })
 })
+
+describe('restauração de categorias em grupos', () => {
+  it('acha a subcategoria pelo nome dentro do grupo e cria grupo antes da filha', () => {
+    const b = buildBackup(ME, {
+      categories: [
+        { id: 'b-sub', name: 'Feira', kind: 'expense', parent_id: 'b-ali', icon: 'utensils', color: 'orange' },
+        { id: 'b-ali', name: 'Alimentação', kind: 'expense', parent_id: null, icon: 'utensils', color: 'orange' },
+        { id: 'b-merc', name: 'Mercado', kind: 'expense', parent_id: 'b-ali', icon: 'utensils', color: 'orange' },
+        { id: 'b-g2', name: 'Sítio', kind: 'expense', parent_id: null, icon: 'house', color: 'green' },
+        { id: 'b-g2s', name: 'Mercado', kind: 'expense', parent_id: 'b-g2', icon: 'house', color: 'green' },
+      ],
+      transactions: [{ id: 't9', owner_id: ME, category_id: 'b-merc', fingerprint: 'f9' }, { id: 't10', owner_id: ME, category_id: 'b-g2s', fingerprint: 'f10' }],
+    }, new Date(0))
+    const current = empty()
+    current.categories = [
+      { id: 'c-ali', name: 'Alimentação', kind: 'expense', parent_id: null },
+      { id: 'c-merc', name: 'Mercado', kind: 'expense', parent_id: 'c-ali' },
+    ]
+    const plan = planRestore(b, current, ME)
+    // Mercado de Alimentação já existe; Mercado do Sítio é outro
+    expect(plan.insert.transactions.map((t) => t.category_id)).toEqual(['c-merc', 'b-g2s'])
+    expect(plan.newCategories.map((c) => [c.id, c.parent_id]).sort()).toEqual([['b-g2', null], ['b-g2s', 'b-g2'], ['b-sub', 'c-ali']])
+    // o grupo novo vem antes da filha dele
+    const ix = (id: string) => plan.newCategories.findIndex((c) => c.id === id)
+    expect(ix('b-g2')).toBeLessThan(ix('b-g2s'))
+  })
+  it('cópia antiga (sem grupo) acha a categoria que mudou para dentro de um grupo', () => {
+    const b = buildBackup(ME, { categories: [{ id: 'old-merc', name: 'Mercado', kind: 'expense' }],
+      transactions: [{ id: 't1', owner_id: ME, category_id: 'old-merc', fingerprint: 'f1' }] }, new Date(0))
+    const current = empty()
+    current.categories = [{ id: 'c-ali', name: 'Alimentação', kind: 'expense', parent_id: null }, { id: 'c-merc', name: 'Mercado', kind: 'expense', parent_id: 'c-ali' }]
+    const plan = planRestore(b, current, ME)
+    expect(plan.newCategories).toEqual([])
+    expect(plan.insert.transactions[0]?.category_id).toBe('c-merc')
+  })
+  it('a cópia guarda grupo, ícone e cor', () => {
+    const b = buildBackup(ME, { categories: [{ id: 'x', name: 'A', kind: 'expense', parent_id: null, icon: 'house', color: 'blue', household_id: 'h' }] }, new Date(0))
+    expect(b.data.categories[0]).toEqual({ id: 'x', name: 'A', kind: 'expense', parent_id: null, icon: 'house', color: 'blue' })
+  })
+})
