@@ -61,6 +61,7 @@ test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', 
   await expect(list).not.toContainText('NETFLIX')
   await page.getByRole('link', { name: 'Ajustes' }).filter({ visible: true }).first().click()
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
 
   // Camila: vê a sugestão da Casa, nada do pessoal do Eduardo, e o "vou fazer" dele não aparece para ela
   await login(page, 'camila')

@@ -52,6 +52,7 @@ test('gasto da Casa aparece para o outro só com os campos permitidos', async ({
 
   await page.goto('./#/ajustes')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
 
   // Camila vê o gasto na Casa, sem cartão
   await login(page, 'camila')

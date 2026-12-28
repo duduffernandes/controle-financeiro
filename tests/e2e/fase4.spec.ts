@@ -69,6 +69,7 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
   await expect(media).toContainText('R$ 385,00')
   await page.goto('./#/ajustes')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
 
   // Eduardo: vê o fechamento e o histórico; seu custo real e a média
   await login(page, 'eduardo')

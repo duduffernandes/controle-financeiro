@@ -104,6 +104,7 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
 
   await page.goto('./#/ajustes')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
 
   // Camila vê a conta e a meta da Casa, mas não o orçamento pessoal do Eduardo
   await login(page, 'camila')

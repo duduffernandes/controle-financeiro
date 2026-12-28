@@ -68,12 +68,14 @@ test('início personalizável por login', async ({ page }) => {
   // A escolha é do login: a Camila continua vendo
   await page.goto('./#/ajustes')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
   await login(page, 'camila')
   await expect(page.getByRole('region', { name: /até o dia/ })).toBeVisible()
 
   // Restaurar padrão
   await page.goto('./#/ajustes')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
+  await expect(page.getByLabel('E-mail')).toBeVisible()
   await login(page)
   await page.getByRole('button', { name: 'Personalizar o Início' }).click()
   await page.getByRole('button', { name: 'Restaurar padrão' }).click()
