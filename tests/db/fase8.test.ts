@@ -1,9 +1,12 @@
 /** Fase 8 — categorias em grupos e subcategorias; preferências do Início. */
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { resetFixtures, signIn, sql } from './helpers'
+import { anonClient, resetFixtures, signIn, sql, type TestUser } from './helpers'
+import { deleteMyData } from '../../src/backup/io'
 
+let ids: Record<TestUser, string>
 let eduardo: SupabaseClient
+let camila: SupabaseClient
 let intruso: SupabaseClient
 
 const need = <T,>(v: T | null | undefined): T => { if (v === null || v === undefined) throw new Error('faltou'); return v }
@@ -11,8 +14,8 @@ const need = <T,>(v: T | null | undefined): T => { if (v === null || v === undef
 type Cat = { id: string; name: string; kind: string; parent_id: string | null; icon: string; color: string; archived: boolean; household_id: string }
 
 beforeAll(async () => {
-  await resetFixtures()
-  ;[eduardo, intruso] = await Promise.all([signIn('eduardo'), signIn('intruso')])
+  ids = await resetFixtures()
+  ;[eduardo, camila, intruso] = await Promise.all([signIn('eduardo'), signIn('camila'), signIn('intruso')])
 })
 
 async function cats(c: SupabaseClient): Promise<Cat[]> {
@@ -117,5 +120,37 @@ describe('categorias em dois níveis', () => {
     const hid = need((await cats(eduardo))[0]).household_id
     expect((await eduardo.from('categories').insert({ household_id: hid, name: 'Ícone ruim', kind: 'expense', icon: 'javascript' })).error).not.toBeNull()
     expect((await eduardo.from('categories').insert({ household_id: hid, name: 'Cor ruim', kind: 'expense', color: '#ff0000' })).error).not.toBeNull()
+  })
+})
+
+describe('preferências do Início (por login)', () => {
+  it('cada um grava e lê só a própria escolha', async () => {
+    const r = await eduardo.from('user_preferences').upsert({ home_hidden: ['rosca'] }, { onConflict: 'owner_id' }).select('owner_id, home_hidden').single<{ owner_id: string; home_hidden: string[] }>()
+    expect(r.error).toBeNull()
+    expect(r.data).toEqual({ owner_id: ids.eduardo, home_hidden: ['rosca'] })
+    // Camila não vê a linha do Eduardo (mesmo com a permissão de ver os dados dela)
+    expect((await camila.from('user_preferences').select('*')).data).toEqual([])
+    // Tentar gravar no nome do Eduardo grava para ela mesma
+    const c = await camila.from('user_preferences').insert({ owner_id: ids.eduardo, home_hidden: ['saldo'] }).select('owner_id').single<{ owner_id: string }>()
+    expect(c.data?.owner_id).toBe(ids.camila)
+    expect((await eduardo.from('user_preferences').select('home_hidden').single<{ home_hidden: string[] }>()).data?.home_hidden).toEqual(['rosca'])
+    // Nem trocar o dono depois
+    expect((await camila.from('user_preferences').update({ owner_id: ids.eduardo }).eq('owner_id', ids.camila).select()).error).not.toBeNull()
+  })
+  it('anônimo e quem não é da casa não gravam', async () => {
+    expect((await anonClient().from('user_preferences').insert({ home_hidden: [] })).error).not.toBeNull()
+    expect((await intruso.from('user_preferences').insert({ home_hidden: [] })).error).not.toBeNull()
+  })
+  it('lista tem limite de tamanho', async () => {
+    const many = Array.from({ length: 31 }, (_, i) => `k${i}`)
+    expect((await eduardo.from('user_preferences').update({ home_hidden: many }).eq('owner_id', ids.eduardo).select()).error).not.toBeNull()
+  })
+})
+
+describe('excluir meus dados', () => {
+  it('apaga também a escolha do Início', async () => {
+    await camila.from('user_preferences').upsert({ home_hidden: ['saldo'] }, { onConflict: 'owner_id' })
+    await deleteMyData(camila, ids.camila)
+    expect((await camila.from('user_preferences').select('owner_id')).data).toEqual([])
   })
 })

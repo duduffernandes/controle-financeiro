@@ -39,3 +39,42 @@ test('categorias em grupos', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Mercado', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Feira', exact: true })).toHaveCount(0)
 })
+
+test('início personalizável por login', async ({ page }) => {
+  await resetFixtures()
+  await login(page)
+  const resumo = page.getByRole('region', { name: /até o dia/ })
+  await expect(resumo).toBeVisible()
+  await page.getByRole('button', { name: 'Personalizar o Início' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Personalizar o Início' })
+  await expect(dlg.getByRole('switch', { name: 'Quem vê o quê' })).toHaveCount(0)
+  const sw = dlg.getByRole('switch', { name: 'Resumo do mês' })
+  await expect(sw).toBeChecked()
+  await sw.click()
+  await expect(sw).not.toBeChecked()
+  await dlg.getByRole('button', { name: 'Pronto' }).click()
+  await expect(resumo).toHaveCount(0)
+  // "Quem vê o quê" nunca some
+  await expect(page.getByRole('region', { name: 'Quem vê o quê' })).toBeVisible()
+
+  // Continua escondido depois de recarregar (está no banco, não no aparelho)
+  await page.reload()
+  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Quem vê o quê' })).toBeVisible()
+  await expect(page.getByRole('region', { name: /até o dia/ })).toHaveCount(0)
+
+  // A escolha é do login: a Camila continua vendo
+  await page.goto('./#/ajustes')
+  await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
+  await login(page, 'camila')
+  await expect(page.getByRole('region', { name: /até o dia/ })).toBeVisible()
+
+  // Restaurar padrão
+  await page.goto('./#/ajustes')
+  await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
+  await login(page)
+  await page.getByRole('button', { name: 'Personalizar o Início' }).click()
+  await page.getByRole('button', { name: 'Restaurar padrão' }).click()
+  await page.getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.getByRole('region', { name: /até o dia/ })).toBeVisible()
+})

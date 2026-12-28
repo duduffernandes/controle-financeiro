@@ -22,6 +22,9 @@ import { SavingCard } from './Economizar'
 import { CategoriasMes, FaturasCartoes, ResumoMes, SaldoContaCorrente, costUpTo, shortMonth, useCostEntries } from '../components/home/Painel'
 import { ColumnChart } from '../components/charts'
 import { monthSeries } from '../domain/dashboard'
+import { useHomePrefs } from '../data/homePrefs'
+import type { HomeSectionKey } from '../domain/homeSections'
+import { Personalizar } from '../components/home/Personalizar'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const short = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${ym.slice(2, 4)}`
@@ -37,6 +40,7 @@ export function Inicio() {
   const household = useHouseholdExpenses()
   const bills = useMyBills()
   const today = todayInSaoPaulo()
+  const { isVisible } = useHomePrefs()
 
   const money = useMemo(() => {
     const all = (txs.data ?? []).map(toTx)
@@ -82,9 +86,12 @@ export function Inicio() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header>
-        <p className="text-sm text-muted">{data.household.name}</p>
-        <h1 className="text-2xl font-semibold">Olá, {me?.name ?? 'você'}</h1>
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm text-muted">{data.household.name}</p>
+          <h1 className="text-2xl font-bold">Olá, {me?.name ?? 'você'}</h1>
+        </div>
+        <Personalizar />
       </header>
 
       {!hasMfa && (
@@ -95,11 +102,11 @@ export function Inicio() {
         </Notice>
       )}
 
-      {meId && (loadingMoney ? <p>Carregando…</p> : (
+      {meId && isVisible('saldo') && (loadingMoney ? <p>Carregando…</p> : (
         <SaldoContaCorrente meId={meId} today={today} available={money.available} billsDue={money.billsDue} saved={money.saved} />
       ))}
 
-      {meId && <FaturasCartoes meId={meId} today={today} />}
+      {meId && isVisible('faturas') && <FaturasCartoes meId={meId} today={today} />}
 
       {upcomingBills.some((o) => o.state === 'overdue' || o.state === 'today') && (
         <Notice tone="warn">
@@ -112,11 +119,11 @@ export function Inicio() {
 
       <BudgetAlerts today={today} />
 
-      {meId && <ResumoMes meId={meId} today={today} />}
+      {meId && isVisible('resumo') && <ResumoMes meId={meId} today={today} />}
 
-      {meId && <MediaCard meId={meId} today={today} householdLoading={household.isPending} />}
+      {meId && <MediaCard meId={meId} today={today} householdLoading={household.isPending} isVisible={isVisible} />}
 
-      {upcomingBills.length > 0 && (
+      {isVisible('dias30') && upcomingBills.length > 0 && (
         <section aria-labelledby="vencimentos" className="rounded-xl border border-line bg-card p-4">
           <h2 id="vencimentos" className="mb-2 font-semibold">Contas a pagar nos próximos 7 dias</h2>
           <ul className="flex flex-col divide-y divide-line">
@@ -133,7 +140,7 @@ export function Inicio() {
         </section>
       )}
 
-      <TopSaving />
+      {isVisible('sugestao') && <TopSaving />}
 
       <section aria-labelledby="privacidade" className="rounded-xl border border-line bg-card p-4">
         <h2 id="privacidade" className="mb-2 font-semibold">Quem vê o quê</h2>
@@ -146,7 +153,7 @@ export function Inicio() {
   )
 }
 
-function MediaCard({ meId, today, householdLoading }: { meId: string; today: string; householdLoading: boolean }) {
+function MediaCard({ meId, today, householdLoading, isVisible }: { meId: string; today: string; householdLoading: boolean; isVisible: (k: HomeSectionKey) => boolean }) {
   const { prefs, setPrefs } = usePrefs()
   const txs = useTransactions(meId)
   const categories = useCategories()
@@ -173,7 +180,8 @@ function MediaCard({ meId, today, householdLoading }: { meId: string; today: str
     </div>
   )
 
-  const drivers = (title: string, list: Driver[], sign: '↑' | '↓') => list.length > 0 && (
+  const showMedia = isVisible('media')
+  const drivers = (title: string, list: Driver[], sign: '↑' | '↓') => showMedia && list.length > 0 && (
     <div>
       <h3 className="mb-1 text-sm font-medium">{title}</h3>
       <ul className="flex flex-col gap-1 text-sm">
@@ -192,6 +200,7 @@ function MediaCard({ meId, today, householdLoading }: { meId: string; today: str
     </div>
   )
 
+  if (!showMedia && !isVisible('custoMes') && !isVisible('categorias') && !isVisible('rosca')) return null
   return (
     <section aria-labelledby="media" className="flex flex-col gap-4 rounded-xl border-2 border-brand/30 bg-card p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -216,7 +225,7 @@ function MediaCard({ meId, today, householdLoading }: { meId: string; today: str
         </div>
       ) : (
         <>
-          <div>
+          {showMedia && <div>
             <p className="text-sm text-muted">
               {label} em {monthLabel(month)}{c.mode === 'partial' ? ` até o dia ${c.day}` : ''}
             </p>
@@ -245,16 +254,16 @@ function MediaCard({ meId, today, householdLoading }: { meId: string; today: str
             {c.projection !== null && (
               <p className="mt-1 text-sm"><strong>Estimativa</strong> de fechamento do mês: <Money cents={c.projection} /> <span className="text-muted">(o que já foi gasto + o que costuma vir depois deste dia, ou as parcelas já lançadas, o que for maior)</span></p>
             )}
-          </div>
-          <ColumnChart
+          </div>}
+          {isVisible('custoMes') && <ColumnChart
             caption={`${label} por mês, últimos meses e o mês atual até hoje`}
             columns={[
               ...series.history.map((h) => ({ key: h.month, label: shortMonth(h.month), cents: h.cents, highlight: h.month === month })),
               { key: monthOf(today), label: shortMonth(monthOf(today)), cents: series.vs.current, highlight: month === monthOf(today), note: 'até hoje' },
             ]}
             average={series.fullAverage !== null ? { cents: series.fullAverage, label: `Média de ${window} meses (mês inteiro)` } : null}
-          />
-          <CategoriasMes drivers={c.all} catName={catName} linkOf={listLink} month={month} partialDay={c.mode === 'partial' ? c.day : null} />
+          />}
+          {isVisible('categorias') && <CategoriasMes drivers={c.all} catName={catName} linkOf={listLink} month={month} partialDay={c.mode === 'partial' ? c.day : null} />}
           <div className="grid gap-4 md:grid-cols-2">
             {drivers('O que puxou para cima', c.up, '↑')}
             {drivers('O que puxou para baixo', c.down, '↓')}

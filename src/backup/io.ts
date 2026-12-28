@@ -86,6 +86,7 @@ export async function runRestore(client: Client, plan: RestorePlan, onProgress?:
 export async function deleteMyData(client: Client, me: string): Promise<void> {
   const steps: [string, () => PromiseLike<{ error: { message: string } | null }>][] = [
     ['decisões', () => client.from('suggestion_actions').delete().eq('owner_id', me)],
+    ['preferências do Início', () => client.from('user_preferences').delete().eq('owner_id', me)],
     ['metas', () => client.from('goals').delete().eq('scope', 'personal').eq('owner_id', me)],
     ['contas a pagar', () => client.from('bills').delete().eq('scope', 'personal').eq('owner_id', me)],
     ['orçamentos', () => client.from('budgets').delete().eq('scope', 'personal').eq('owner_id', me)],
