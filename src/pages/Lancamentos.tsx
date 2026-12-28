@@ -69,23 +69,40 @@ export function Lancamentos() {
   }
   const catName = (id: string | null) => labelOf(categories.data ?? [], id)
 
-  const filtered = useMemo(() => {
-    return (txs.data ?? []).filter((t) => {
+  /** Com busca: procurar em todos os meses (o botão "Buscar em todos os meses") */
+  const [allMonths, setAllMonths] = useState(false)
+  const searchAll = allMonths && query.trim() !== ''
+
+  const { filtered, otherMonths } = useMemo(() => {
+    const cats = categories.data ?? []
+    const passes = (t: TxRow, anyMonth: boolean) => {
       if (reviewOnly) {
         if (!t.needs_review) return false
       } else if (ranged) {
         if ((from && t.date < from) || (to && t.date > to)) return false
-      } else if (monthOf(t.date) !== month) return false
+      } else if (!anyMonth && monthOf(t.date) !== month) return false
       // Grupo no filtro = o grupo e as subcategorias dele
-      if (categoryFilter && !budgetKeys(categories.data ?? [], t.category_id).includes(categoryFilter)) return false
+      if (categoryFilter && !budgetKeys(cats, t.category_id).includes(categoryFilter)) return false
       if (scopeFilter !== 'all' && t.scope !== scopeFilter) return false
       if (kindFilter === 'spending' && t.kind !== 'expense' && t.kind !== 'refund') return false
       if (kindFilter === 'income' && t.kind !== 'income') return false
       if (kindFilter === 'other' && !['transfer', 'card_payment', 'settlement'].includes(t.kind)) return false
-      if (!matchesQuery({ description: t.description, amountCents: t.amount_cents }, query)) return false
-      return true
-    })
-  }, [txs.data, month, categoryFilter, scopeFilter, kindFilter, query, reviewOnly, categories.data, ranged, from, to])
+      const categorized = t.kind === 'expense' || t.kind === 'refund' || t.kind === 'income'
+      return matchesQuery({
+        description: t.description, amountCents: t.amount_cents,
+        categoryLabel: categorized ? labelOf(cats, t.category_id) : null,
+        uncategorized: categorized && t.category_id === null,
+        sourceName: sourceName(t), kindLabel: KIND_LABEL[t.kind], household: t.scope === 'household',
+      }, query)
+    }
+    const rows = txs.data ?? []
+    const list = rows.filter((t) => passes(t, searchAll))
+    // Busca no mês: quantos resultados há nos outros meses
+    const others = query.trim() !== '' && !searchAll && !ranged && !reviewOnly
+      ? rows.filter((t) => monthOf(t.date) !== month && passes(t, true)).length : 0
+    return { filtered: list, otherMonths: others }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [txs.data, month, categoryFilter, scopeFilter, kindFilter, query, reviewOnly, categories.data, ranged, from, to, searchAll, accounts.data, cards.data])
 
   const totals = useMemo(() => {
     let spending = 0
@@ -243,7 +260,8 @@ export function Lancamentos() {
         <div className="flex items-end gap-2">
           <label className="flex min-w-0 grow flex-col gap-1">
             <span className="text-sm font-medium">Buscar</span>
-            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Descrição ou valor (ex.: 150,90)"
+            <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim() === '') setAllMonths(false) }}
+              placeholder="Descrição, categoria, cartão ou valor"
               className="min-h-11 rounded-xl border border-line bg-card px-3 text-base" />
           </label>
           <button type="button" aria-expanded={filtersOpen} aria-controls="filtros-lanc" onClick={() => setFiltersOpen((v) => !v)}
@@ -283,6 +301,19 @@ export function Lancamentos() {
         </label>
         </div>}
       </div>}
+      {tab === 'transacoes' && otherMonths > 0 && (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          <button type="button" onClick={() => setAllMonths(true)} className="min-h-11 font-semibold text-brand underline-offset-2 hover:underline">
+            Buscar em todos os meses ({otherMonths} {otherMonths === 1 ? 'resultado' : 'resultados'} em outros meses)
+          </button>
+        </p>
+      )}
+      {tab === 'transacoes' && searchAll && !ranged && !reviewOnly && (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          Mostrando a busca em todos os meses.
+          <button type="button" onClick={() => setAllMonths(false)} className="min-h-11 font-semibold text-brand underline-offset-2 hover:underline">Só este mês</button>
+        </p>
+      )}
       {tab === 'transacoes' && ranged && !reviewOnly && (
         <p className="flex flex-wrap items-center gap-2 text-sm">
           Mostrando {from ? `de ${formatDateBR(from)}` : 'desde o início'} {to ? `até ${formatDateBR(to)}` : 'até hoje'}, em todos os meses.

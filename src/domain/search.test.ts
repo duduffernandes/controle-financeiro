@@ -26,3 +26,26 @@ describe('busca por valor', () => {
     expect(matchesQuery({ description: 'Padaria', amountCents: 100 }, '')).toBe(true)
   })
 })
+
+describe('busca por categoria, origem e tipo', () => {
+  const base = { description: 'Loja Exemplo', amountCents: 1000 }
+  it('acha pela categoria e pelo grupo, sem ligar para acento e maiúsculas', () => {
+    expect(matchesQuery({ ...base, categoryLabel: 'Transporte › Combustível' }, 'transporte')).toBe(true)
+    expect(matchesQuery({ ...base, categoryLabel: 'Transporte › Combustível' }, 'COMBUSTIVEL')).toBe(true)
+    expect(matchesQuery({ ...base, categoryLabel: 'Saúde' }, 'saude')).toBe(true)
+    expect(matchesQuery({ ...base, categoryLabel: 'Mercado' }, 'transporte')).toBe(false)
+  })
+  it('"sem categoria" acha só os que não têm categoria', () => {
+    expect(matchesQuery({ ...base, uncategorized: true, categoryLabel: 'Sem categoria' }, 'sem categoria')).toBe(true)
+    expect(matchesQuery({ ...base, uncategorized: false, categoryLabel: 'Mercado' }, 'sem categoria')).toBe(false)
+  })
+  it('acha pelo cartão ou conta, pelo tipo e por "casa"', () => {
+    expect(matchesQuery({ ...base, sourceName: 'Visa Exemplo' }, 'visa')).toBe(true)
+    expect(matchesQuery({ ...base, kindLabel: 'Transferência' }, 'transferencia')).toBe(true)
+    expect(matchesQuery({ ...base, household: true }, 'casa')).toBe(true)
+    expect(matchesQuery({ ...base, household: false }, 'casa')).toBe(false)
+  })
+  it('a descrição também ignora acento', () => {
+    expect(matchesQuery({ description: 'Padaria São João', amountCents: 1 }, 'sao joao')).toBe(true)
+  })
+})

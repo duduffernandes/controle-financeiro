@@ -14,14 +14,40 @@ export function parseAmountQuery(q: string): { cents: Cents; exact: boolean } | 
   return { cents: reais * 100 + Number(m[2].padEnd(2, '0')), exact: true }
 }
 
-/** A busca da lista de lançamentos: pelo nome e, se for um valor, também pelo valor. */
-export function matchesQuery(t: { description: string; amountCents: Cents }, q: string): boolean {
-  const query = q.trim()
+/** Minúsculas e sem acento, para comparar o que a pessoa digitou. */
+export function normalizeText(s: string): string {
+  return s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+}
+
+export interface Searchable {
+  description: string
+  amountCents: Cents
+  /** "Grupo › Subcategoria" (labelOf) */
+  categoryLabel?: string | null
+  /** Gasto, estorno ou receita sem categoria */
+  uncategorized?: boolean
+  /** Nome do cartão ou da conta */
+  sourceName?: string
+  /** "Gasto", "Transferência", "Pagamento de fatura"... */
+  kindLabel?: string
+  household?: boolean
+}
+
+/**
+ * A busca da lista de lançamentos: descrição, categoria (o grupo acha as subcategorias, pelo rótulo
+ * "Grupo › Sub"), "sem categoria", cartão ou conta, tipo, "casa" e, se for um valor, também o valor.
+ */
+export function matchesQuery(t: Searchable, q: string): boolean {
+  const query = normalizeText(q)
   if (!query) return true
+  if (query === 'sem categoria') return t.uncategorized === true
+  if (query === 'casa' && t.household) return true
   const key = merchantKey(query)
-  const byText = (key !== '' && merchantKey(t.description).includes(key)) || t.description.toLowerCase().includes(query.toLowerCase())
-  if (byText) return true
-  const amount = parseAmountQuery(query)
+  if (key !== '' && merchantKey(t.description).includes(key)) return true
+  for (const field of [t.description, t.categoryLabel, t.sourceName, t.kindLabel]) {
+    if (field && normalizeText(field).includes(query)) return true
+  }
+  const amount = parseAmountQuery(q)
   if (!amount) return false
   return amount.exact ? t.amountCents === amount.cents : t.amountCents >= amount.cents && t.amountCents < amount.cents + 100
 }
