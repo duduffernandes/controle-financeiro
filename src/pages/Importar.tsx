@@ -1,4 +1,4 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useMemo, useState, type ChangeEvent, type FormEvent } from 'react'
 import { CategoryOptions } from '../components/CategorySelect'
 import { Link } from 'react-router'
 import {
@@ -11,6 +11,13 @@ import { currentBalance } from '../domain/rules'
 import { merchantKey } from '../domain/suggest'
 import { decodeText } from '../import/decode'
 import { parseOfx } from '../import/ofx'
+import { isItauInvoice, parseItauPdf } from '../import/itauPdf'
+import { isItauStatement, parseItauStatement } from '../import/itauExtratoPdf'
+import { isItauXlsx, parseItauXlsx } from '../import/itauXlsx'
+import { pdfItems, PdfPasswordError, toLines } from '../import/pdfText'
+import { readXlsx } from '../import/xlsx'
+import { cardInvoices } from '../domain/planning'
+import { todayInSaoPaulo } from '../lib/dates'
 import { applyCsvTemplate, detectDelimiter, parseCsv, type CsvTemplate } from '../import/csv'
 import { classifyRows, fingerprints } from '../import/dedupe'
 import { detectInstallment } from '../import/installments'
@@ -60,6 +67,9 @@ export function Importar() {
   const [sourceValue, setSourceValue] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  /** PDF com senha: o arquivo fica só em memória até a pessoa digitar a senha (que também não é guardada) */
+  const [locked, setLocked] = useState<{ data: Uint8Array; fileName: string; wrong: boolean } | null>(null)
+  const [password, setPassword] = useState('')
 
   const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived)
   const activeCards = (cards.data ?? []).filter((c) => !c.archived)
@@ -78,13 +88,20 @@ export function Importar() {
     const batchSource = new Map((batches.data ?? []).map((b) => [b.id, b.account_id ? `account:${b.account_id}` : `card:${b.card_id ?? ''}`]))
     const fps = await fingerprints(parsed.rows, sourceKey(source))
     const statuses = classifyRows(parsed.rows, fps, existingForSource(stored, source, batchSource),
-      parsed.rows.map((r) => detectInstallment(r.description)))
+      parsed.rows.map((r) => r.installment ?? detectInstallment(r.description)))
+    const today = todayInSaoPaulo()
+    const paidFromSource = source.type === 'account' ? activeCards.filter((c) => c.payment_account_id === source.id) : []
+    const openInvoices = paidFromSource.flatMap((c) => cardInvoices(stored, { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }, today)
+      .filter((inv) => inv.state === 'open' || inv.state === 'closed').map((inv) => ({ cardId: c.id, amountCents: inv.total - inv.paid })))
+    const card = source.type === 'card' ? activeCards.find((c) => c.id === source.id) : undefined
     const rows = buildReviewRows({
       rows: parsed.rows, fingerprints: fps, statuses, source,
       rules: (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope })),
       history: stored,
       categories: categories.data ?? [],
-      cardsPaidFromSource: source.type === 'account' ? activeCards.filter((c) => c.payment_account_id === source.id).map((c) => c.id) : [],
+      cardsPaidFromSource: paidFromSource.map((c) => c.id),
+      openInvoices,
+      cardPaymentAccountId: card?.payment_account_id ?? null,
     })
     setStep({ kind: 'review', parsed, rows, fileName })
   }
@@ -96,26 +113,69 @@ export function Importar() {
     if (!file) return
     if (!source) return setError('Escolha primeiro a conta ou o cartão.')
     if (file.size > MAX_BYTES) return setError('Arquivo grande demais (máximo 5 MB).')
-    if (/\.pdf$/i.test(file.name)) {
-      return setError('PDF ainda não é aceito. Baixe o extrato em OFX (ou CSV) no app ou site do banco. A leitura de PDF vem depois, com uma amostra de cada banco.')
-    }
     setBusy(true)
     try {
       // Lido só aqui no aparelho. O arquivo não é enviado nem guardado.
-      const { text } = decodeText(new Uint8Array(await file.arrayBuffer()))
-      if (/<OFX>/i.test(text)) {
-        const parsed = parseOfx(text)
-        if (parsed.statementType === 'card' && source.type === 'account') {
-          setError('Este arquivo parece ser de cartão de crédito, mas você escolheu uma conta. Confira a origem.')
-        } else if (parsed.statementType === 'bank' && source.type === 'card') {
-          setError('Este arquivo parece ser de conta corrente, mas você escolheu um cartão. Confira a origem.')
-        }
-        await prepareReview(parsed, file.name)
+      const data = new Uint8Array(await file.arrayBuffer())
+      if (/\.pdf$/i.test(file.name)) await readPdf(data, file.name)
+      else if (/\.xlsx$/i.test(file.name)) {
+        const grid = readXlsx(data)
+        if (!isItauXlsx(grid)) setError('Ainda não sei ler esta planilha. Por enquanto: fatura aberta do Itaú. Use OFX ou CSV.')
+        else await checkAndReview(parseItauXlsx(grid), file.name)
       } else {
-        setStep({ kind: 'csv', text, fileName: file.name })
+        const { text } = decodeText(data)
+        if (/<OFX>/i.test(text)) await checkAndReview(parseOfx(text), file.name)
+        else setStep({ kind: 'csv', text, fileName: file.name })
       }
     } catch {
-      setError('Não consegui ler o arquivo. Confira se é OFX ou CSV.')
+      setError('Não consegui ler o arquivo. Confira se é OFX, CSV, PDF ou Excel do banco.')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  /** Confere se o arquivo é da origem escolhida (conta x cartão, final do cartão) antes da revisão. */
+  async function checkAndReview(parsed: ParseResult, fileName: string) {
+    if (!source) return
+    // Como antes: o aviso aparece, mas a revisão abre (a pessoa decide).
+    if (parsed.statementType === 'card' && source.type === 'account') {
+      setError('Este arquivo parece ser de cartão de crédito, mas você escolheu uma conta. Confira a origem.')
+    } else if (parsed.statementType === 'bank' && source.type === 'card') {
+      setError('Este arquivo parece ser de conta corrente, mas você escolheu um cartão. Confira a origem.')
+    }
+    const chosen = source.type === 'card' ? activeCards.find((c) => c.id === source.id) : undefined
+    const fileLast4 = parsed.card?.last4
+    if (chosen?.last4 && fileLast4 && chosen.last4 !== fileLast4) {
+      return setError(`Esta fatura é do cartão final ${fileLast4}, mas você escolheu o final ${chosen.last4}. Confira a origem.`)
+    }
+    await prepareReview(parsed, fileName)
+  }
+
+  async function readPdf(data: Uint8Array, fileName: string, pass?: string) {
+    try {
+      const pages = await pdfItems(data.slice(), pass)
+      setLocked(null)
+      setPassword('')
+      const single = toLines(pages, 1)
+      if (isItauStatement(single)) return await checkAndReview(parseItauStatement(single), fileName)
+      const two = toLines(pages, 2)
+      if (isItauInvoice(two)) return await checkAndReview(parseItauPdf(two), fileName)
+      setError('Ainda não sei ler este PDF. Por enquanto: fatura do cartão e extrato da conta do Itaú. Use OFX ou CSV, ou mande um modelo para ajustarmos.')
+    } catch (e) {
+      if (e instanceof PdfPasswordError) return setLocked({ data, fileName, wrong: e.wrongPassword })
+      throw e
+    }
+  }
+
+  async function onPassword(e: FormEvent) {
+    e.preventDefault()
+    if (!locked) return
+    setError(null)
+    setBusy(true)
+    try {
+      await readPdf(locked.data, locked.fileName, password)
+    } catch {
+      setError('Não consegui ler o PDF.')
     } finally {
       setBusy(false)
     }
@@ -168,11 +228,27 @@ export function Importar() {
                 </select>
               </label>
               <label className={`flex min-h-11 cursor-pointer items-center justify-center rounded-lg border border-dashed border-line bg-card px-4 py-6 text-center font-medium ${!source || busy ? 'pointer-events-none opacity-50' : ''}`}>
-                {busy ? 'Lendo…' : 'Escolher arquivo OFX ou CSV'}
-                <input type="file" accept=".ofx,.OFX,.csv,.CSV,.txt,.pdf" className="sr-only" disabled={!source || busy} onChange={onFile} aria-label="Escolher arquivo OFX ou CSV" />
+                {busy ? 'Lendo…' : 'Escolher arquivo (OFX, CSV, PDF ou Excel)'}
+                <input type="file" accept=".ofx,.OFX,.csv,.CSV,.txt,.pdf,.PDF,.xlsx,.XLSX" className="sr-only" disabled={!source || busy} onChange={onFile} aria-label="Escolher arquivo OFX, CSV, PDF ou Excel" />
               </label>
+              {locked && (
+                <form onSubmit={(e) => void onPassword(e)} className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]">
+                  <label className="flex flex-col gap-1">
+                    <span className="text-sm font-medium">{locked.wrong ? 'Senha incorreta. Tente de novo:' : 'Este PDF tem senha. Digite a senha do arquivo:'}</span>
+                    <input type="password" autoComplete="off" value={password} onChange={(e) => setPassword(e.target.value)}
+                      className="min-h-11 rounded-xl border border-line bg-card px-3 text-base" />
+                  </label>
+                  <p className="text-sm text-muted">A senha é usada só agora, neste aparelho, e não fica guardada.</p>
+                  <div className="flex gap-2">
+                    <Button type="submit" disabled={busy || !password}>Abrir PDF</Button>
+                    <Button type="button" variant="secondary" onClick={() => { setLocked(null); setPassword('') }}>Cancelar</Button>
+                  </div>
+                </form>
+              )}
               <p className="text-sm text-muted">
-                Prefira <strong>OFX</strong>: quase todos os bancos oferecem em “Extrato” → “Exportar”/“Salvar como”. Reimportar o mesmo arquivo ou um período repetido não duplica nada.
+                Prefira <strong>OFX</strong>: quase todos os bancos oferecem em “Extrato” → “Exportar”/“Salvar como”. Do Itaú, também
+                servem a fatura do cartão em PDF, a fatura aberta em Excel e o extrato da conta em PDF. Reimportar o mesmo arquivo, um
+                período repetido ou a mesma fatura em outro formato não duplica nada.
               </p>
             </>
           )}
@@ -361,7 +437,7 @@ function CsvMapper({ text, templates, invertDefault, onCancel, onDone }: {
 // Revisão: tudo que vai entrar, o que já existia e o que não foi lido
 // ----------------------------------------------------------------------------
 const ACCOUNT_KINDS: ImportKind[] = ['expense', 'income', 'refund', 'transfer', 'card_payment', 'settlement', 'ignore']
-const CARD_KINDS: ImportKind[] = ['expense', 'refund', 'ignore']
+const CARD_KINDS: ImportKind[] = ['expense', 'refund', 'card_payment', 'ignore']
 const kindLabel = (k: ImportKind) => (k === 'ignore' ? 'Ignorar' : KIND_LABEL[k])
 
 type Filter = 'all' | 'new' | 'duplicate' | 'nocat'
@@ -492,6 +568,13 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
         </p>
       </div>
 
+      {parsed.card && (
+        <Notice>
+          Fatura{parsed.card.last4 ? ` do cartão final ${parsed.card.last4}` : ''}, vence {formatDateBR(parsed.card.due)}.
+          {parsed.card.statedTotalCents !== null && <> Total da fatura: <Money cents={parsed.card.statedTotalCents} className="font-semibold" />.</>}
+          {' '}Parcelas de compras antigas aparecem na data em que são cobradas.
+        </Notice>
+      )}
       {parsed.warnings.map((w) => <Notice key={w} tone="warn">{w}</Notice>)}
 
       {parsed.unreadable.length > 0 && (
@@ -564,7 +647,7 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
                   <p className="text-sm text-muted">
                     {formatDateBR(r.row.date)}
                     {r.installment && <> · parcela {r.installment.number}/{r.installment.total}</>}
-                    {r.status.kind === 'duplicate' && <> · <span className="font-medium text-ink">já importado{r.status.reason === 'other_side' ? ' pela outra conta' : ''}</span></>}
+                    {r.status.kind === 'duplicate' && <> · <span className="font-medium text-ink">já importado{r.status.reason === 'other_side' ? ' pela outra conta' : r.status.reason === 'other_file' ? ' (outro arquivo)' : ''}</span></>}
                     {r.status.kind === 'match' && <> · <span className="font-medium text-ink">igual a “{r.status.description}” de {formatDateBR(r.status.date)}</span></>}
                   </p>
                 </div>
@@ -602,12 +685,17 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
                     {accounts.filter((a) => a.id !== source.id).map((a) => <option key={a.id} value={a.id}>{a.nickname}</option>)}
                   </select>
                 )}
-                {r.include && r.action === 'insert' && r.kind === 'card_payment' && (
+                {r.include && r.action === 'insert' && r.kind === 'card_payment' && (source.type === 'card' ? (
+                  <select className={selectClass} aria-label="Conta que pagou" value={r.counterpartId ?? ''} onChange={(e) => update(i, { counterpartId: e.target.value || null })}>
+                    <option value="">Qual conta pagou?</option>
+                    {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname}</option>)}
+                  </select>
+                ) : (
                   <select className={selectClass} aria-label="Cartão pago" value={r.counterpartId ?? ''} onChange={(e) => update(i, { counterpartId: e.target.value || null })}>
                     <option value="">Qual cartão?</option>
                     {cards.map((c) => <option key={c.id} value={c.id}>{c.nickname}</option>)}
                   </select>
-                )}
+                ))}
               </div>
 
               {r.include && r.action === 'insert' && canHousehold && (

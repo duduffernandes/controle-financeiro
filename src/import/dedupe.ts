@@ -46,7 +46,7 @@ export interface ExistingTx {
 
 export type RowStatus =
   | { kind: 'new' }
-  | { kind: 'duplicate'; reason: 'fitid' | 'fingerprint' | 'other_side' }
+  | { kind: 'duplicate'; reason: 'fitid' | 'fingerprint' | 'other_side' | 'other_file' }
   | { kind: 'match'; txId: string; description: string; date: string }
 
 function daysBetween(a: string, b: string): number {
@@ -66,6 +66,7 @@ export function classifyRows(
   const byFitid = new Set(existing.map((e) => e.externalId).filter((f): f is string => f !== null))
   const manual = existing.filter((e) => e.fingerprint === null && e.importBatchId === null && !e.otherSide)
   const otherSide = existing.filter((e) => e.otherSide === true)
+  const imported = existing.filter((e) => e.fingerprint !== null && !e.otherSide)
   const usedManual = new Set<string>()
   const fitidInFile = new Map<string, number>()
   return rows.map((r, i) => {
@@ -77,12 +78,21 @@ export function classifyRows(
       fitidInFile.set(r.externalId, n)
     }
     const key = merchantKey(r.description)
+    const inst = installments[i] ?? null
+    // Mesmo lançamento já trazido por OUTRO arquivo da mesma origem (Excel aberto → PDF fechado; PDF → OFX):
+    // mesma data, mesmo valor, mesma parcela e mesmo começo do nome.
+    const prefix = key.slice(0, 3)
+    const sibling = prefix.length === 3 ? imported.find((e) => !usedManual.has(e.id) && e.signedCents === r.signedCents && e.date === r.date &&
+      (e.installmentNumber ?? null) === (inst?.number ?? null) && merchantKey(e.description).slice(0, 3) === prefix) : undefined
+    if (sibling) {
+      usedManual.add(sibling.id)
+      return { kind: 'duplicate', reason: 'other_file' }
+    }
     const twin = otherSide.find((o) => !usedManual.has(o.id) && o.signedCents === r.signedCents && daysBetween(o.date, r.date) <= 3)
     if (twin) {
       usedManual.add(twin.id)
       return { kind: 'duplicate', reason: 'other_side' }
     }
-    const inst = installments[i] ?? null
     const candidates = manual
       .filter((m) => !usedManual.has(m.id) && m.signedCents === r.signedCents && (
         daysBetween(m.date, r.date) <= 3 ||

@@ -14,6 +14,7 @@ import { BalanceLine, ColumnChart, Delta, Sparkline, type Column } from '../char
 import { Money } from '../Money'
 import { Card, DetailsToggle, Notice } from '../ui'
 import { Icon } from '../icons'
+import { JaPaguei } from './JaPaguei'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 export const shortMonth = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${ym.slice(2, 4)}`
@@ -149,14 +150,17 @@ export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: 
 export function FaturasCartoes({ meId, today }: { meId: string; today: string }) {
   const { prefs } = usePrefs()
   const cards = useCards(meId)
+  const accounts = useAccounts(meId)
   const txs = useTransactions(meId)
   const window = prefs.averageWindow
   const list = useMemo(() => {
     const all = (txs.data ?? []).map(toTx)
     return (cards.data ?? []).filter((c) => !c.archived).map((c) => {
       const lite = { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }
-      const closed = cardInvoices(all, lite, today).filter((i) => i.state === 'closed')
-      return { card: c, s: cardSummary(all, lite, today, window), closed }
+      const invoices = cardInvoices(all, lite, today)
+      const closed = invoices.filter((i) => i.state === 'closed')
+      const open = invoices.find((i) => i.state === 'open') ?? null
+      return { card: c, s: cardSummary(all, lite, today, window), closed, open }
     })
   }, [cards.data, txs.data, today, window])
 
@@ -170,7 +174,7 @@ export function FaturasCartoes({ meId, today }: { meId: string; today: string })
         {list.length > 1 && <span className="text-sm text-muted">Total em aberto: <Money cents={totalOpen} className="font-medium text-ink" /></span>}
       </div>
       <ul className={`grid gap-3 ${list.length > 1 ? 'md:grid-cols-2' : ''}`}>
-        {list.map(({ card, s, closed }) => {
+        {list.map(({ card, s, closed, open }) => {
           const columns: Column[] = [
             ...s.history.map((h) => ({ key: h.month, label: shortMonth(h.month), cents: h.total })),
             { key: s.month, label: shortMonth(s.month), cents: s.total, highlight: true, note: 'aberta, até agora' },
@@ -195,10 +199,14 @@ export function FaturasCartoes({ meId, today }: { meId: string; today: string })
                   </p>
                 )}
               </div>
+              {open && <JaPaguei card={card} invoice={open} accounts={accounts.data ?? []} />}
               {closed.map((i) => (
-                <p key={i.month} className="flex items-center gap-2 rounded-2xl bg-warn-bg px-3 py-2 text-sm text-ink"><Icon name="risk" size={18} className="text-warn" />
-                  <strong>Fatura fechada a pagar:</strong> <Money cents={i.total - i.paid} /> · vence {formatDateBR(i.due)}
-                </p>
+                <div key={i.month} className="flex flex-col gap-2 rounded-2xl bg-warn-bg px-3 py-2 text-sm text-ink">
+                  <p className="flex items-center gap-2"><Icon name="risk" size={18} className="text-warn" />
+                    <span><strong>Fatura fechada a pagar:</strong> <Money cents={i.total - i.paid} /> · vence {formatDateBR(i.due)}</span>
+                  </p>
+                  <JaPaguei card={card} invoice={i} accounts={accounts.data ?? []} />
+                </div>
               ))}
               {columns.length > 1 && (
                 <ColumnChart columns={columns} caption={`Faturas do cartão ${card.nickname} por mês`}

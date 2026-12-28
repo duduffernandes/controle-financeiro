@@ -101,3 +101,53 @@ describe('categoria sugerida na revisão', () => {
     expect(buildReviewRows({ ...base, rules: [{ pattern: 'ifood', categoryId: 'minha', scope: null }], categories: cats })[0]?.categoryId).toBe('minha')
   })
 })
+
+describe('faturas e extrato do Itaú na revisão', () => {
+  const card: Source = { type: 'card', id: 'card-c' }
+  const row = (p: Partial<ParsedRow>): ParsedRow => ({ line: 1, date: '2026-12-07', signedCents: -100, description: 'X', externalId: null, original: '', ...p })
+
+  async function reviewCard(rows: ParsedRow[], existing: StoredTx[] = [], batches = new Map<string, string>(), payFrom: string | null = 'acc-a') {
+    const fps = await fingerprints(rows, sourceKey(card))
+    const statuses = classifyRows(rows, fps, existingForSource(existing, card, batches), rows.map((r) => r.installment ?? detectInstallment(r.description)))
+    return buildReviewRows({ rows, fingerprints: fps, statuses, source: card, rules: [], history: [], cardsPaidFromSource: [], cardPaymentAccountId: payFrom })
+  }
+
+  it('pagamento lido na fatura vira pagamento de fatura da conta que paga o cartão, com o vencimento', async () => {
+    const r = await reviewCard([row({ signedCents: 612345, description: 'Pagamento Debito Automatico', invoiceDue: '2026-12-07' })])
+    expect(r[0]).toMatchObject({ kind: 'card_payment', include: true, counterpartId: 'acc-a' })
+    expect(buildPlan(r, card).inserts[0]).toMatchObject({ kind: 'card_payment', account_id: 'acc-a', card_id: 'card-c', amount_cents: 612345, invoice_due: '2026-12-07' })
+  })
+  it('sem conta de pagamento no cartão, o pagamento fica de fora', async () => {
+    const r = await reviewCard([row({ signedCents: 612345, description: 'PAGAMENTO DEB AUTOMATIC' })], [], new Map(), null)
+    expect(r[0]).toMatchObject({ kind: 'ignore', include: false })
+  })
+  it('compra guarda o vencimento e a parcela informada pelo arquivo', async () => {
+    const r = await reviewCard([row({ signedCents: -8820, description: 'Loja Exemplo', installment: { number: 5, total: 12 }, invoiceDue: '2027-01-06' })])
+    expect(buildPlan(r, card).inserts[0]).toMatchObject({ kind: 'expense', installment_number: 5, installment_total: 12, invoice_due: '2027-01-06' })
+  })
+  it('Excel aberto e depois o PDF fechado do mesmo mês: nada duplica; duas compras iguais continuam duas', async () => {
+    const fromXlsx = [
+      stored({ id: 'x1', cardId: 'card-c', date: '2026-12-12', amountCents: 17345, description: 'Posto Exemplo Comercial Centrobra', fingerprint: 'a'.repeat(64), importBatchId: 'lx' }),
+      stored({ id: 'x2', cardId: 'card-c', date: '2026-12-15', amountCents: 1000, description: 'Uber Trip', fingerprint: 'b'.repeat(64), importBatchId: 'lx' }),
+    ]
+    const pdf = [
+      row({ date: '2026-12-12', signedCents: -17345, description: 'POSTO EXEMPLO COMERCIAL CE' }),
+      row({ date: '2026-12-15', signedCents: -1000, description: 'UBER UBER *TRIP HELP.US' }),
+      row({ date: '2026-12-15', signedCents: -1000, description: 'UBER UBER *TRIP HELP.US' }),
+    ]
+    const r = await reviewCard(pdf, fromXlsx, new Map([['lx', 'card:card-c']]))
+    expect(r.map((x) => x.status.kind === 'duplicate' ? x.status.reason : x.status.kind)).toEqual(['other_file', 'other_file', 'new'])
+  })
+  it('extrato da conta depois da fatura: o débito da fatura já veio pela fatura', async () => {
+    const paid = stored({ id: 'p1', kind: 'card_payment', accountId: 'acc-a', cardId: 'card-c', date: '2026-12-07', amountCents: 612345, description: 'Pagamento Debito Automatico', fingerprint: 'c'.repeat(64), importBatchId: 'lx' })
+    const r = await review([row({ signedCents: -612345, description: 'FATURA CARTAO MASTER' })], A, [paid], new Map([['lx', 'card:card-c']]))
+    expect(r[0]?.status).toEqual({ kind: 'duplicate', reason: 'other_side' })
+  })
+  it('conta que paga 2 cartões: escolhe o cartão pela fatura em aberto de mesmo valor', async () => {
+    const rows = [row({ signedCents: -398760, description: 'FATURA CARTAO VISA' })]
+    const fps = await fingerprints(rows, sourceKey(A))
+    const r = buildReviewRows({ rows, fingerprints: fps, statuses: classifyRows(rows, fps, []), source: A, rules: [], history: [],
+      cardsPaidFromSource: ['mc', 'visa'], openInvoices: [{ cardId: 'mc', amountCents: 612345 }, { cardId: 'visa', amountCents: 398760 }] })
+    expect(r[0]).toMatchObject({ kind: 'card_payment', counterpartId: 'visa' })
+  })
+})

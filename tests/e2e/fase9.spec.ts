@@ -1,0 +1,82 @@
+import { expect, test, type Page } from '@playwright/test'
+import { PASSWORD, USERS, resetFixtures, signIn } from '../db/helpers'
+import { todayInSaoPaulo } from '../../src/lib/dates'
+import { monthOf, shiftMonth } from '../../src/lib/months'
+import { fakeItauInvoicePdf } from './fakePdf'
+
+async function login(page: Page) {
+  await page.goto('./')
+  await page.getByLabel('E-mail').fill(USERS.eduardo)
+  await page.getByLabel('Senha').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+}
+
+async function newCard(page: Page, nickname: string, last4: string) {
+  await page.goto('./#/contas')
+  await page.getByRole('button', { name: '+ Novo cartão' }).click()
+  await page.getByLabel('Banco').fill('Itaú')
+  await page.getByLabel('Apelido').fill(nickname)
+  await page.getByLabel('4 últimos dígitos (opcional)').fill(last4)
+  await page.getByLabel('Dia de fechamento').fill('30')
+  await page.getByLabel('Dia de vencimento').fill('7')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText(nickname)).toBeVisible()
+}
+
+test.describe.configure({ mode: 'serial' })
+
+test('fatura do Itaú em PDF: total, parcela na data de cobrança e cartão errado avisado', async ({ page }, info) => {
+  const tag = info.project.name.includes('390') ? 'cel' : 'pc'
+  const last4 = tag === 'cel' ? '1201' : '1202'
+  await resetFixtures()
+  const edu = await signIn('eduardo')
+  const acc = await edu.from('accounts').insert({ institution: 'Itaú', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
+  await login(page)
+  await newCard(page, `Fatura PDF ${tag}`, last4)
+  await newCard(page, `Outro cartão ${tag}`, tag === 'cel' ? '3301' : '3302')
+
+  await page.goto('./#/importar')
+  await page.getByLabel('De onde é o arquivo?').selectOption({ label: `Outro cartão ${tag} (Itaú)` })
+  const file = { name: 'fatura-ficticia.pdf', mimeType: 'application/pdf', buffer: fakeItauInvoicePdf(last4) }
+  await page.getByLabel('Escolher arquivo OFX, CSV, PDF ou Excel').setInputFiles(file)
+  await expect(page.getByText(`Esta fatura é do cartão final ${last4}`)).toBeVisible()
+
+  await page.getByLabel('De onde é o arquivo?').selectOption({ label: `Fatura PDF ${tag} (Itaú)` })
+  await page.getByLabel('Escolher arquivo OFX, CSV, PDF ou Excel').setInputFiles(file)
+  await expect(page.getByText(`Fatura do cartão final ${last4}, vence 07/12/2026.`)).toBeVisible()
+  await expect(page.getByText('R$ 1.055,40').first()).toBeVisible()
+  const curso = page.getByRole('listitem').filter({ hasText: 'CURSO EXEMPLO' })
+  await expect(curso).toHaveCount(1)
+  await expect(curso).toContainText('08/11/2026')
+  await expect(curso).toContainText('parcela 11/12')
+  await expect(page.getByRole('listitem').filter({ hasText: 'PADARIA FICTICIA' })).toHaveCount(1)
+  // O cartão é pago pela conta corrente: o pagamento lido vira "pagamento de fatura" saindo dela
+  const pay = page.getByRole('listitem').filter({ hasText: 'PAGAMENTO DEB AUTOMATIC' })
+  await expect(pay.getByLabel('Tipo')).toHaveValue('card_payment')
+  await expect(pay.getByLabel('Conta que pagou')).toHaveValue(acc.data?.id ?? '')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+})
+
+test.describe('já paguei', () => {
+  test('registra o pagamento da fatura fechada e ela some dos avisos', async ({ page }) => {
+    await resetFixtures()
+    const edu = await signIn('eduardo')
+    const acc = await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 500000, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
+    const card = await edu.from('cards').insert({ institution: 'Banco', nickname: 'Cartão Teste', closing_day: 5, due_day: 15, payment_account_id: acc.data?.id }).select('id').single<{ id: string }>()
+    const today = todayInSaoPaulo()
+    const lastMonth = shiftMonth(monthOf(today), -1)
+    await edu.from('transactions').insert({ kind: 'expense', scope: 'personal', date: `${shiftMonth(lastMonth, -1)}-20`, amount_cents: 12345, card_id: card.data?.id, description: 'Compra fictícia' })
+    await login(page)
+    const faturas = page.getByRole('region', { name: 'Faturas dos cartões' })
+    await expect(faturas.getByText('Fatura fechada a pagar:')).toBeVisible()
+    await faturas.getByRole('button', { name: /^Já paguei a fatura de Cartão Teste/ }).click()
+    const dlg = page.getByRole('dialog', { name: 'Registrar pagamento da fatura' })
+    await expect(dlg).toContainText('R$ 123,45')
+    await expect(dlg.getByLabel('Paga com a conta')).toHaveValue(acc.data?.id ?? '')
+    await dlg.getByRole('button', { name: 'Confirmar pagamento' }).click()
+    await expect(faturas.getByText('Fatura fechada a pagar:')).toHaveCount(0)
+    await page.getByRole('button', { name: /^Avisos/ }).first().click()
+    await expect(page.getByRole('dialog', { name: 'Avisos' })).not.toContainText('Cartão Teste')
+  })
+})

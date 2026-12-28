@@ -39,7 +39,10 @@ export function existingForSource(txs: StoredTx[], source: Source, batchSource: 
   for (const t of txs) {
     const signed = source.type === 'account' ? accountEffect(t, source.id) : -cardEffect(t, source.id)
     if (signed === 0) continue
-    const fromOther = t.importBatchId !== null && batchSource.get(t.importBatchId) !== sourceKey(source) && isOtherSide(t, source)
+    // Veio de outra origem: de um lote de outra conta/cartão, ou um manual já conferido pelo outro lado.
+    const fromOther = isOtherSide(t, source) && (t.importBatchId !== null
+      ? batchSource.get(t.importBatchId) !== sourceKey(source)
+      : t.fingerprint !== null && t.kind === 'card_payment')
     out.push({
       id: t.id, date: t.date, amountCents: t.amountCents, signedCents: signed, description: t.description,
       fingerprint: t.fingerprint, externalId: t.externalId, importBatchId: t.importBatchId,
@@ -51,8 +54,9 @@ export function existingForSource(txs: StoredTx[], source: Source, batchSource: 
 }
 
 function isOtherSide(t: Tx, source: Source): boolean {
-  // Cartão: pagamento da fatura já trazido pelo extrato da conta. Conta: transferência trazida pela outra conta.
-  return source.type === 'card' ? t.kind === 'card_payment' : t.kind === 'transfer'
+  // Cartão: pagamento da fatura já trazido pelo extrato da conta. Conta: transferência trazida pela outra
+  // conta, ou pagamento de fatura já trazido pela fatura do cartão.
+  return source.type === 'card' ? t.kind === 'card_payment' : t.kind === 'transfer' || t.kind === 'card_payment'
 }
 
 export function buildReviewRows(input: {
@@ -66,11 +70,15 @@ export function buildReviewRows(input: {
   cardsPaidFromSource: string[]
   /** Categorias da casa, para a sugestão automática por palavras comuns */
   categories?: readonly CatLite[]
+  /** Origem cartão: conta que paga o cartão (o pagamento lido na fatura sai dela) */
+  cardPaymentAccountId?: string | null
+  /** Origem conta: valor em aberto de cada fatura, para saber qual cartão foi pago */
+  openInvoices?: readonly { cardId: string; amountCents: number }[]
 }): ReviewRow[] {
   const { rows, fingerprints, statuses, source, rules, history } = input
   return rows.map((row, i) => {
     const status = statuses[i] ?? { kind: 'new' }
-    const kind = guessKind(row, source.type)
+    const kind = guessKind(row, source.type, { cardPaysFrom: Boolean(input.cardPaymentAccountId) })
     const rule = applyRules(row.description, rules)
     const txKind = kind === 'ignore' ? 'expense' : kind
     const sug = suggestFromHistory(history, row.description, txKind)
@@ -88,10 +96,18 @@ export function buildReviewRows(input: {
       kind,
       categoryId,
       scope,
-      installment: detectInstallment(row.description),
-      counterpartId: kind === 'card_payment' && input.cardsPaidFromSource.length === 1 ? (input.cardsPaidFromSource[0] ?? null) : null,
+      installment: row.installment ?? detectInstallment(row.description),
+      counterpartId: kind === 'card_payment' ? paymentCounterpart(input, Math.abs(row.signedCents)) : null,
     }
   })
+}
+
+function paymentCounterpart(input: { source: Source; cardsPaidFromSource: string[]; cardPaymentAccountId?: string | null; openInvoices?: readonly { cardId: string; amountCents: number }[] }, amount: number): string | null {
+  if (input.source.type === 'card') return input.cardPaymentAccountId ?? null
+  if (input.cardsPaidFromSource.length === 1) return input.cardsPaidFromSource[0] ?? null
+  const pool = input.cardsPaidFromSource.length > 0 ? new Set(input.cardsPaidFromSource) : null
+  const same = [...new Set((input.openInvoices ?? []).filter((i) => i.amountCents === amount && (!pool || pool.has(i.cardId))).map((i) => i.cardId))]
+  return same.length === 1 ? (same[0] ?? null) : null
 }
 
 export interface PlannedInsert {
@@ -113,6 +129,8 @@ export interface PlannedInsert {
   fingerprint: string
   external_id: string | null
   needs_review: boolean
+  /** Vencimento da fatura (só lançamento de cartão) */
+  invoice_due: string | null
 }
 
 export interface BuiltPlan {
@@ -145,14 +163,21 @@ export function buildPlan(review: ReviewRow[], source: Source): BuiltPlan {
       installment_number: r.installment?.number ?? null, installment_total: r.installment?.total ?? null,
       outside_average: false, fingerprint: r.fingerprint, external_id: r.row.externalId,
       needs_review: false,
+      invoice_due: null as string | null,
     }
     base.needs_review = base.category_id === null && (r.kind === 'expense' || r.kind === 'income' || r.kind === 'refund')
     if (source.type === 'card') {
-      if (r.kind !== 'expense' && r.kind !== 'refund') {
-        errors.push({ line: r.row.line, message: 'Na fatura do cartão, use Gasto, Estorno ou Ignorar.' })
+      const invoice_due = r.row.invoiceDue ?? null
+      if (r.kind === 'card_payment') {
+        if (!r.counterpartId) errors.push({ line: r.row.line, message: 'Escolha a conta que pagou a fatura.' })
+        else inserts.push({ ...base, account_id: r.counterpartId, card_id: source.id, invoice_due })
         continue
       }
-      inserts.push({ ...base, card_id: source.id })
+      if (r.kind !== 'expense' && r.kind !== 'refund') {
+        errors.push({ line: r.row.line, message: 'Na fatura do cartão, use Gasto, Estorno, Pagamento da fatura ou Ignorar.' })
+        continue
+      }
+      inserts.push({ ...base, card_id: source.id, invoice_due })
       continue
     }
     switch (r.kind) {

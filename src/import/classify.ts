@@ -4,20 +4,22 @@ import type { ParsedRow } from './types'
 
 export type ImportKind = TxKind | 'ignore'
 
-const PAYMENT = /PAGAMENTO\s+(DE\s+)?FATURA|PAG(TO)?\.?\s+FATURA|PGTO\s+FATURA|PAGAMENTO\s+CART|FATURA\s+CART/i
-const PAYMENT_RECEIVED = /PAGAMENTO\s+RECEBIDO|PAGAMENTO\s+EFETUADO|PAGTO\s+RECEBIDO|CREDITO\s+DE\s+PAGAMENTO/i
+const PAYMENT = /PAGAMENTO\s+(DE\s+)?FATURA|PAG(TO)?\.?\s+FATURA|PGTO\s+FATURA|PAGAMENTO\s+CART|FATURA\s+CART|^FATURA\s/i
+const PAYMENT_RECEIVED = /PAGAMENTO\s+RECEBIDO|PAGAMENTO\s+EFETUADO|PAGTO\s+RECEBIDO|CREDITO\s+DE\s+PAGAMENTO|PAGAMENTO\s+DEB/i
 const TRANSFER = /APLICA[CÇ][AÃ]O|RESGATE|TRANSF(ERENCIA|\.)?\s+(ENTRE|P\/?\s*CONTA|MESMA\s+TITULARIDADE)|CDB|POUPAN[CÇ]A|RDB|INVEST/i
 const REFUND = /ESTORNO|DEVOLU[CÇ][AÃ]O|REEMBOLSO|CHARGEBACK|CANCELAMENTO/i
 
 /**
  * Sugere o tipo de cada linha. Na conta: negativo = gasto, positivo = receita.
- * No cartão: compra = gasto; "pagamento recebido" fica como "ignorar", porque o
- * pagamento já é registrado pelo lado da conta (evita contar duas vezes).
+ * No cartão: compra = gasto; o pagamento recebido vira "pagamento de fatura" quando o cartão tem
+ * conta de pagamento (`cardPaysFrom`); senão fica como "ignorar". A duplicidade com o extrato da
+ * conta é resolvida na revisão ("já importado pela outra conta").
  */
-export function guessKind(row: ParsedRow, source: 'account' | 'card'): ImportKind {
+export function guessKind(row: ParsedRow, source: 'account' | 'card', opts: { cardPaysFrom?: boolean } = {}): ImportKind {
   const d = row.description
   if (source === 'card') {
-    if (PAYMENT_RECEIVED.test(d) || (row.signedCents > 0 && PAYMENT.test(d))) return 'ignore'
+    if (row.signedCents > 0 && (PAYMENT_RECEIVED.test(d) || PAYMENT.test(d))) return opts.cardPaysFrom ? 'card_payment' : 'ignore'
+    if (PAYMENT_RECEIVED.test(d)) return 'ignore'
     if (row.signedCents > 0) return 'refund'
     return 'expense'
   }
