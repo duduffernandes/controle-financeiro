@@ -32,16 +32,19 @@ export function local(): LocalStatus {
   return json
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type TestClient = SupabaseClient<any, any, any>
+
 export const sql = () => postgres(local().DB_URL, { max: 1, onnotice: () => {} })
 
-export function anonClient(): SupabaseClient<any, any, any> {
+export function anonClient(): TestClient {
   return createClient(local().API_URL, local().PUBLISHABLE_KEY, {
     db: { schema: 'financas' },
     auth: { persistSession: false, autoRefreshToken: false },
   })
 }
 
-function adminClient(): SupabaseClient<any, any, any> {
+function adminClient(): TestClient {
   return createClient(local().API_URL, local().SECRET_KEY, {
     db: { schema: 'financas' },
     auth: { persistSession: false, autoRefreshToken: false },
