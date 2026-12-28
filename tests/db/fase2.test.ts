@@ -41,7 +41,7 @@ beforeAll(async () => {
   anon = anonClient()
   const cats = await one(camila.from('categories').select('id, name'))
   mercado = must(cats.find((c) => c.name === 'Mercado'), 'Mercado').id
-  lazer = must(cats.find((c) => c.name === 'Lazer'), 'Lazer').id
+  lazer = must(cats.find((c) => c.name === 'Lazer e viagens'), 'Lazer e viagens').id
   eduAccount = (await one(eduardo.from('accounts').insert({
     institution: 'Banco Fictício', nickname: 'Corrente Edu', type: 'checking',
     reference_balance_cents: 500000, reference_date: '2026-03-01',
@@ -60,8 +60,8 @@ describe('categorias padrão e compartilhadas', () => {
   it('a casa já vem com as categorias brasileiras', async () => {
     const names = (await one(eduardo.from('categories').select('name').eq('kind', 'expense'))).map((c) => c.name)
     expect(names).toEqual(expect.arrayContaining([
-      'Moradia', 'Mercado', 'Restaurantes e delivery', 'Transporte', 'Saúde', 'Educação', 'Lazer',
-      'Assinaturas', 'Pets', 'Impostos', 'Tarifas e juros', 'Outros',
+      'Moradia', 'Alimentação', 'Mercado', 'Restaurantes', 'Transporte', 'Saúde', 'Educação', 'Lazer e viagens',
+      'Assinaturas', 'Pets', 'Financeiro', 'Tarifas bancárias', 'Impostos', 'Doações', 'Outros',
     ]))
   })
   it('categoria criada por um aparece para o outro; intruso não vê nem cria', async () => {
