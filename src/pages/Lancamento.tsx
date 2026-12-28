@@ -252,7 +252,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
           <span id="valor-dica" className="text-sm text-muted">Use vírgula para os centavos: 25,90</span>
         </label>
 
-        <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Tipo">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo">
           {KINDS.map((k) => <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>{KIND_LABEL[k]}</Chip>)}
         </div>
 

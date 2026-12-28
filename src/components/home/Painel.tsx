@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { toTx, useAccounts, useCards, useHouseholdExpenses, useTransactions } from '../../data/finance'
+import { toTx, useAccounts, useCards, useHouseholdExpenses, useTransactions, type AccountRow, type CardRow } from '../../data/finance'
 import { costOf, cutoffDate, type Entry } from '../../domain/average'
 import { balanceVsAverage, cardSummary, dailyBalances, monthSeries } from '../../domain/dashboard'
-import { cardInvoices } from '../../domain/planning'
+import { cardInvoices, type Invoice } from '../../domain/planning'
 import { spendingEffect } from '../../domain/rules'
 import type { Account } from '../../domain/types'
 import { formatDateBR } from '../../lib/dates'
@@ -14,7 +14,7 @@ import { BalanceLine, ColumnChart, Delta, Sparkline, type Column } from '../char
 import { Money } from '../Money'
 import { Card, DetailsToggle, Notice } from '../ui'
 import { Icon } from '../icons'
-import { JaPaguei } from './JaPaguei'
+import { JaPaguei, PagarTodas } from './JaPaguei'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 export const shortMonth = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${ym.slice(2, 4)}`
@@ -200,14 +200,7 @@ export function FaturasCartoes({ meId, today }: { meId: string; today: string })
                 )}
               </div>
               {open && <JaPaguei card={card} invoice={open} accounts={accounts.data ?? []} />}
-              {closed.map((i) => (
-                <div key={i.month} className="flex flex-col gap-2 rounded-2xl bg-warn-bg px-3 py-2 text-sm text-ink">
-                  <p className="flex items-center gap-2"><Icon name="risk" size={18} className="text-warn" />
-                    <span><strong>Fatura fechada a pagar:</strong> <Money cents={i.total - i.paid} /> · vence {formatDateBR(i.due)}</span>
-                  </p>
-                  <JaPaguei card={card} invoice={i} accounts={accounts.data ?? []} />
-                </div>
-              ))}
+              {closed.length > 0 && <FaturasFechadas card={card} closed={closed} accounts={accounts.data ?? []} />}
               {columns.length > 1 && (
                 <ColumnChart columns={columns} caption={`Faturas do cartão ${card.nickname} por mês`}
                   average={s.fullAverage !== null ? { cents: s.fullAverage, label: `Média das ${s.vs.periods || 3} faturas anteriores` } : null} height={130} />
@@ -217,6 +210,46 @@ export function FaturasCartoes({ meId, today }: { meId: string; today: string })
         })}
       </ul>
     </section>
+  )
+}
+
+/** Faturas fechadas sem pagamento: uma caixa só, com a lista escondida até a pessoa abrir. */
+function FaturasFechadas({ card, closed, accounts }: { card: CardRow; closed: Invoice[]; accounts: AccountRow[] }) {
+  const [open, setOpen] = useState(false)
+  const id = `fechadas-${card.id}`
+  const total = closed.reduce((s, i) => s + i.total - i.paid, 0)
+  const only = closed.length === 1 ? closed[0] : undefined
+  return (
+    <div className="flex flex-col gap-2 rounded-2xl bg-warn-bg px-3 py-2 text-sm text-ink">
+      <p className="flex items-center gap-2"><Icon name="risk" size={18} className="text-warn" />
+        {only ? (
+          <span><strong>Fatura fechada a pagar:</strong> <Money cents={total} /> · vence {formatDateBR(only.due)}</span>
+        ) : (
+          <span><strong>{closed.length} faturas fechadas a pagar:</strong> <Money cents={total} /> · a mais antiga venceu {formatDateBR(closed[0]?.due ?? '')}</span>
+        )}
+      </p>
+      {only ? <JaPaguei card={card} invoice={only} accounts={accounts} /> : (
+        <>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen((v) => !v)}
+              className="inline-flex min-h-11 items-center rounded-full bg-card px-4 text-sm font-semibold">
+              {open ? 'Esconder as faturas' : 'Ver as faturas'}
+            </button>
+            <PagarTodas card={card} invoices={closed} accounts={accounts} />
+          </div>
+          {open && (
+            <ul id={id} className="flex flex-col divide-y divide-line">
+              {closed.map((i) => (
+                <li key={i.month} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                  <span>Vence {formatDateBR(i.due)}: <Money cents={i.total - i.paid} className="font-semibold" /></span>
+                  <JaPaguei card={card} invoice={i} accounts={accounts} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </div>
   )
 }
 

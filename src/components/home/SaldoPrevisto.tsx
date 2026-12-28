@@ -17,10 +17,8 @@ export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projec
   return (
     <Card aria-labelledby="saldo-previsto" className="rise flex flex-col gap-2">
       <h2 id="saldo-previsto" className="text-sm font-semibold text-muted">Saldo previsto para o fim do mês</h2>
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className={projected < 0 ? 'text-bad' : ''}><Money cents={projected} size="lg" /></p>
-        <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo previsto" controls="saldo-previsto-detalhes" />
-      </div>
+      <p className={projected < 0 ? 'text-bad' : ''}><Money cents={projected} size="lg" /></p>
+      <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo previsto" controls="saldo-previsto-detalhes" />
       {open && <div id="saldo-previsto-detalhes" className="flex flex-col gap-2">
       <p className="text-xs text-muted">Estimativa para o fim de {monthName.toLowerCase()}, com base na sua média de receitas.</p>
       <ul className="divide-y divide-line text-sm">

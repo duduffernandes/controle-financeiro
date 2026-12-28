@@ -54,6 +54,8 @@ export function Lancamentos() {
   const ranged = from !== '' || to !== ''
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all')
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const activeFilters = [from !== '' || to !== '', kindFilter !== 'all', scopeFilter !== 'all'].filter(Boolean).length
 
   const txs = useTransactions(ownerId)
   const accounts = useAccounts(ownerId)
@@ -237,12 +239,19 @@ export function Lancamentos() {
         </div>
       )}
 
-      {tab === 'transacoes' && <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
-        <label className="flex grow flex-col gap-1">
-          <span className="text-sm font-medium">Buscar</span>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Descrição ou valor (ex.: 150,90)"
-            className="min-h-11 rounded-xl border border-line bg-card px-3 text-base" />
-        </label>
+      {tab === 'transacoes' && <div className="flex flex-col gap-3">
+        <div className="flex items-end gap-2">
+          <label className="flex min-w-0 grow flex-col gap-1">
+            <span className="text-sm font-medium">Buscar</span>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Descrição ou valor (ex.: 150,90)"
+              className="min-h-11 rounded-xl border border-line bg-card px-3 text-base" />
+          </label>
+          <button type="button" aria-expanded={filtersOpen} aria-controls="filtros-lanc" onClick={() => setFiltersOpen((v) => !v)}
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-sm font-semibold">
+            <Icon name="sliders" size={18} /> Filtros{activeFilters > 0 && <span className="num rounded-full bg-brand px-1.5 text-xs text-brand-ink">{activeFilters}<span className="sr-only"> ativos</span></span>}
+          </button>
+        </div>
+        {filtersOpen && <div id="filtros-lanc" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <div className="flex gap-3">
           <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-sm font-medium">De</span>
@@ -272,6 +281,7 @@ export function Lancamentos() {
             <option value="household">Casa</option>
           </select>
         </label>
+        </div>}
       </div>}
       {tab === 'transacoes' && ranged && !reviewOnly && (
         <p className="flex flex-wrap items-center gap-2 text-sm">
