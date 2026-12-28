@@ -90,3 +90,21 @@ export const ITAU_FATURA_LINHAS = [
   '08/12 CURSO EXEMPLO 12/12 100,00',
   'Próxima fatura 100,00',
 ]
+
+/** Extrato de conta corrente Itaú FICTÍCIO, em linhas como sai de `toLines(…, 1)` (mais novo primeiro). */
+export const ITAU_EXTRATO_LINHAS = [
+  'FULANO DE TAL agência: 0000 conta: 00000-0',
+  'extrato conta corrente',
+  'lançamentos',
+  'data lançamentos valor (R$) saldo (R$)',
+  '28/12/2026 PIX TRANSF FULANA 27/12 100,00',
+  '23/12/2026 SALDO TOTAL DISPONÃVEL DIA 1.290,00',
+  '23/12/2026 PIX QRS PADARIA X23/12 -10,00',
+  '23/12/2026 REND PAGO APLIC AUT MAIS 0,05',
+  '07/12/2026 SALDO TOTAL DISPONÃVEL DIA 1.299,95',
+  '07/12/2026 FATURA CARTAO MASTER -700,05',
+  '07/12/2026 REMUNERACAO/SALARIO 1.000,00',
+  '31/10/2026 SALDO ANTERIOR 1.000,00',
+  'posição consolidada',
+  '(=) saldo total disponível 1.390,00',
+]
