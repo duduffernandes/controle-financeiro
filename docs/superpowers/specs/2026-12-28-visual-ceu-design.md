@@ -54,6 +54,12 @@ Repositório público; RLS em tudo; só chave publishable; CSP `'self'` (fontes 
 app); dinheiro em centavos; planos gratuitos; testes só com dados fictícios; WCAG AA; toque ≥ 44 px;
 Supabase local para testes; migração nova (nunca editar uma aplicada); produção pelo conector.
 
+**Banco mudou de lugar (commits 0c5276f e 5f2f423):** a produção agora é o projeto Supabase "Pessoal",
+compartilhado com outras coisas, e as tabelas do app ficam nos schemas `financas` (exposto pela API) e
+`financas_private` (funções auxiliares). Neste plano, onde se lê `public.` e `private.`, entenda
+`financas.` e `financas_private.`. A migração nova mexe **só** nesses dois schemas, nunca em `public`
+nem em outras tabelas do projeto. O CLAUDE.md ainda descreve `public`/`private` e deve ser atualizado.
+
 ## 6. Caminhos considerados
 
 - **A) Trocar a paleta central e reformar as peças comuns (escolhido).** O app já tem todas as cores
