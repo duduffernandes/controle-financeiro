@@ -35,3 +35,23 @@ describe('quem recebe qual lembrete', () => {
     expect(planPushes({ ...base, today: '2026-01-15', bills: [], cards: [], txs: [], subscriptions: [{ id: 's1', ownerId: 'edu' }] })).toEqual([])
   })
 })
+
+describe('lembretes novos no celular', () => {
+  it('saldo que não cobre (com entradas previstas) e fatura que fechou ontem, só para o dono', () => {
+    const r = planPushes({
+      ...base, today: '2026-12-31',
+      bills: [{ id: 'b1', householdId: H, scope: 'personal', ownerId: 'edu', description: 'Aluguel', firstDue: '2027-01-02', recurrence: 'monthly', endDate: null, amountCents: 50000, onCard: false, archived: false }],
+      cards: [{ id: 'c1', ownerId: 'edu', nickname: 'Cartão Azul', closingDay: 30, dueDay: 6, archived: false }],
+      txs: [tx({ accountId: 'a1', cardId: null, kind: 'expense', date: '2026-12-20', amountCents: 5000 })],
+      accounts: [{ id: 'a1', ownerId: 'edu', type: 'checking', archived: false, referenceBalanceCents: 15000, referenceDate: '2026-12-01' }],
+      incomePlans: [{ id: 'p1', ownerId: 'edu', description: 'Salário', amountCents: 100000, varies: false, day: 20, archived: false }],
+      batches: [{ ownerId: 'edu', cardId: 'c1', accountId: null, createdAt: '2026-12-02T10:00:00Z', periodEnd: null }],
+      subscriptions: [{ id: 's1', ownerId: 'edu' }, { id: 's2', ownerId: 'cami' }],
+    })
+    expect(r).toHaveLength(1)
+    expect(r[0]?.subscriptionId).toBe('s1')
+    expect(r[0]?.message.body).toContain('O saldo pode não cobrir Aluguel em 02/01')
+    expect(r[0]?.message.body).toContain('A fatura do cartão Cartão Azul fechou: hora de importar')
+    expect(JSON.stringify(r)).not.toMatch(/R\$|\d+,\d\d/)
+  })
+})

@@ -22,3 +22,20 @@ describe('lembretes do dia', () => {
     expect(JSON.stringify(reminderMessage(r))).not.toMatch(/R\$|\d+,\d\d/)
   })
 })
+
+describe('lembretes novos: saldo que não cobre e fatura que fechou', () => {
+  it('saldo que não cobre em até 3 dias vem primeiro, sem valor', () => {
+    const r = remindersFor({ bills: [], paidKeys: new Set(), invoices: [], today: '2026-12-28', shortfall: { date: '2026-12-30', title: 'Fatura Visa' } })
+    expect(r).toEqual([{ text: 'O saldo pode não cobrir Fatura Visa em 30/12', due: '2026-12-28', other: true }])
+    expect(remindersFor({ bills: [], paidKeys: new Set(), invoices: [], today: '2026-12-28', shortfall: { date: '2027-01-02', title: 'X' } })).toEqual([])
+  })
+  it('cartão que fechou ontem lembra de importar', () => {
+    const r = remindersFor({ bills: [], paidKeys: new Set(), invoices: [], today: '2026-12-31', closedYesterday: ['Visa'] })
+    expect(r).toEqual([{ text: 'A fatura do cartão Visa fechou: hora de importar', due: '2026-12-31', other: true }])
+    expect(JSON.stringify(reminderMessage(r))).not.toMatch(/R\$|\d+,\d\d/)
+  })
+  it('título com vários avisos fala de avisos, não só de contas', () => {
+    const r = remindersFor({ bills: [], paidKeys: new Set(), invoices: [{ cardName: 'Azul', due: '2026-12-29', remaining: 1 }], today: '2026-12-28', closedYesterday: ['Visa'] })
+    expect(reminderMessage(r)?.title).toBe('2 avisos do Controle Financeiro')
+  })
+})

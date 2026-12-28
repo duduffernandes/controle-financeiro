@@ -52,3 +52,16 @@ describe('aviso de saldo que não cobre', () => {
     expect(n[0]).toEqual({ key: 'shortfall', tone: 'danger', title: 'O saldo pode não cobrir: Fatura Visa em 06/01', href: '/planejar?aba=entradas' })
   })
 })
+
+describe('lembrete para importar no sino', () => {
+  it('fatura fechada e extrato parado viram aviso de risco com link para Importar', () => {
+    const n = buildNotices({ upcoming: [], budgets: [], toReview: 0, closedInvoices: [], imports: [
+      { key: 'import:card:v|2026-12-30', kind: 'card', name: 'Visa', since: '2026-12-30' },
+      { key: 'import:account:cc', kind: 'account', name: 'Corrente', since: '2026-12-20' },
+    ] })
+    expect(n).toEqual([
+      { key: 'import:card:v|2026-12-30', tone: 'risk', title: 'A fatura do cartão Visa fechou: hora de importar', href: '/importar' },
+      { key: 'import:account:cc', tone: 'risk', title: 'Hora de importar o extrato: Corrente (o último foi em 20/12)', href: '/importar' },
+    ])
+  })
+})

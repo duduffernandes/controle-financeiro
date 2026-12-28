@@ -1,7 +1,8 @@
 import { useMemo, useRef } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
-import { useCategories, useTransactions } from '../data/finance'
+import { useAccounts, useCards, useCategories, useImportBatches, useTransactions } from '../data/finance'
+import { importReminders } from '../domain/importReminders'
 import { useBudgetAlerts, useHomeMoney } from '../data/homeMoney'
 import { labelOf } from '../domain/categoryTree'
 import { buildNotices } from '../domain/notices'
@@ -17,6 +18,9 @@ export function AvisosButton() {
   const budgets = useBudgetAlerts(today)
   const txs = useTransactions(meId)
   const categories = useCategories()
+  const accounts = useAccounts(meId)
+  const cards = useCards(meId)
+  const batches = useImportBatches(meId)
   const dialog = useRef<HTMLDialogElement>(null)
 
   const notices = useMemo(() => buildNotices({
@@ -28,7 +32,13 @@ export function AvisosButton() {
     toReview: (txs.data ?? []).filter((t) => t.needs_review).length,
     closedInvoices: [],
     shortfall: money.shortfall,
-  }), [money.upcoming, budgets, txs.data, categories.data, money.shortfall])
+    imports: importReminders({
+      cards: (cards.data ?? []).map((c) => ({ id: c.id, nickname: c.nickname, closingDay: c.closing_day, archived: c.archived })),
+      accounts: accounts.data ?? [],
+      batches: (batches.data ?? []).map((b) => ({ cardId: b.card_id, accountId: b.account_id, createdAt: b.created_at, periodEnd: b.period_end })),
+      today,
+    }),
+  }), [money.upcoming, budgets, txs.data, categories.data, money.shortfall, cards.data, accounts.data, batches.data, today])
 
   const n = loading ? 0 : notices.length
   const danger = notices.some((x) => x.tone === 'danger')

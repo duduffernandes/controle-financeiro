@@ -1,5 +1,6 @@
 /** Central de avisos (sino): calculada no aparelho com os dados que a pessoa já vê. Pura. */
 import type { Shortfall } from './cashflow'
+import type { ImportReminder } from './importReminders'
 import type { Upcoming } from './dashboard'
 import type { IsoDate } from '../lib/dates'
 import type { Cents } from '../lib/money'
@@ -13,6 +14,8 @@ export function buildNotices(p: {
   closedInvoices: { cardName: string; due: IsoDate; amount: Cents }[]
   /** O saldo da conta não cobre algo nos próximos dias (cashflow) */
   shortfall?: Shortfall | null
+  /** Fatura que fechou sem importar; extrato parado há mais de 7 dias */
+  imports?: ImportReminder[]
 }): Notice[] {
   const danger: Notice[] = []
   if (p.shortfall) {
@@ -39,6 +42,11 @@ export function buildNotices(p: {
   for (const b of p.budgets) if (b.level === 'over') danger.push({ key: `budget:${b.id}`, tone: 'danger', title: `Orçamento estourado: ${b.name}`, href: '/planejar' })
   for (const i of p.closedInvoices) risk.push({ key: `closed:${i.cardName}|${i.due}`, tone: 'risk', title: `Fatura fechada para pagar: ${i.cardName}`, href: '/contas' })
   for (const b of p.budgets) if (b.level === 'warn') risk.push({ key: `budget:${b.id}`, tone: 'risk', title: `Orçamento em ${Math.round(b.pct)}%: ${b.name}`, href: '/planejar' })
+  for (const i of p.imports ?? []) {
+    const [, m, d] = i.since.split('-')
+    risk.push({ key: i.key, tone: 'risk', href: '/importar',
+      title: i.kind === 'card' ? `A fatura do cartão ${i.name} fechou: hora de importar` : `Hora de importar o extrato: ${i.name} (o último foi em ${d}/${m})` })
+  }
   if (p.toReview > 0) risk.push({ key: 'review', tone: 'risk', title: `${p.toReview} ${p.toReview === 1 ? 'lançamento' : 'lançamentos'} a revisar`, href: '/lancamentos?revisar=1' })
   return [...danger, ...risk]
 }
