@@ -83,3 +83,21 @@ describe('plano de importação', () => {
     expect(existingForSource([cardBuy], C, new Map())[0]?.signedCents).toBe(-500)
   })
 })
+
+describe('categoria sugerida na revisão', () => {
+  const cats = [
+    { id: 'ali', name: 'Alimentação', kind: 'expense' as const, parent_id: null, icon: 'utensils', color: 'orange', archived: false, sort_order: 20 },
+    { id: 'deliv', name: 'Delivery', kind: 'expense' as const, parent_id: 'ali', icon: 'utensils', color: 'orange', archived: false, sort_order: 100 },
+    { id: 'minha', name: 'Pedidos', kind: 'expense' as const, parent_id: 'ali', icon: 'utensils', color: 'orange', archived: false, sort_order: 100 },
+  ]
+  const base = {
+    fingerprints: ['f1'], statuses: [{ kind: 'new' as const }], source: { type: 'card' as const, id: 'c1' }, history: [], cardsPaidFromSource: [],
+    rows: [{ line: 1, date: '2026-12-01', signedCents: -4590, description: 'IFOOD *PIZZA', externalId: null, original: 'IFOOD *PIZZA' } as ParsedRow],
+  }
+  it('palavra comum sugere a subcategoria', () => {
+    expect(buildReviewRows({ ...base, rules: [], categories: cats })[0]?.categoryId).toBe('deliv')
+  })
+  it('regra da pessoa vence a sugestão automática', () => {
+    expect(buildReviewRows({ ...base, rules: [{ pattern: 'ifood', categoryId: 'minha', scope: null }], categories: cats })[0]?.categoryId).toBe('minha')
+  })
+})

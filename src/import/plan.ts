@@ -1,4 +1,6 @@
 import { accountEffect, cardEffect } from '../domain/rules'
+import { autoCategory } from './autoCategory'
+import type { CatLite } from '../domain/categoryTree'
 import { suggestFromHistory } from '../domain/suggest'
 import type { Scope, Tx } from '../domain/types'
 import { applyRules, guessKind, type CategoryRule, type ImportKind } from './classify'
@@ -62,6 +64,8 @@ export function buildReviewRows(input: {
   history: Tx[]
   /** Cartões cuja conta de pagamento é a origem (para sugerir no pagamento de fatura) */
   cardsPaidFromSource: string[]
+  /** Categorias da casa, para a sugestão automática por palavras comuns */
+  categories?: readonly CatLite[]
 }): ReviewRow[] {
   const { rows, fingerprints, statuses, source, rules, history } = input
   return rows.map((row, i) => {
@@ -71,7 +75,9 @@ export function buildReviewRows(input: {
     const txKind = kind === 'ignore' ? 'expense' : kind
     const sug = suggestFromHistory(history, row.description, txKind)
     const canHousehold = kind === 'expense' || kind === 'refund'
-    const categoryId = kind === 'expense' || kind === 'income' || kind === 'refund' ? (rule?.categoryId ?? sug.categoryId) : null
+    // Ordem: regra "fazer sempre assim" > o que a pessoa já escolheu antes > palavra comum > nada
+    const auto = kind === 'expense' || kind === 'refund' ? autoCategory(row.description, input.categories ?? []) : null
+    const categoryId = kind === 'expense' || kind === 'income' || kind === 'refund' ? (rule?.categoryId ?? sug.categoryId ?? auto) : null
     const scope: Scope = canHousehold ? (rule?.scope ?? sug.scope ?? 'personal') : 'personal'
     return {
       row,

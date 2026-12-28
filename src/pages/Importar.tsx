@@ -83,6 +83,7 @@ export function Importar() {
       rows: parsed.rows, fingerprints: fps, statuses, source,
       rules: (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope })),
       history: stored,
+      categories: categories.data ?? [],
       cardsPaidFromSource: source.type === 'account' ? activeCards.filter((c) => c.payment_account_id === source.id).map((c) => c.id) : [],
     })
     setStep({ kind: 'review', parsed, rows, fileName })
