@@ -110,7 +110,7 @@ export function SeusDados({ meId }: { meId: string }) {
             <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void onFile(e)} disabled={busy !== null} />
           </label>
           {restore && (
-            <div className="flex flex-col gap-2 rounded-xl border border-line p-4" role="region" aria-label="Prévia da restauração">
+            <div className="flex flex-col gap-2 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4" role="region" aria-label="Prévia da restauração">
               <p className="text-sm">Cópia de {new Date(restore.backup.exportedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.</p>
               {toInsert.length === 0 && restore.plan.newCategories.length === 0 ? (
                 <Notice tone="ok">Já está tudo aqui. Nada a restaurar.</Notice>

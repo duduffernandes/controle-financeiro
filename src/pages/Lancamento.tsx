@@ -33,7 +33,7 @@ function Select({ label, value, onChange, children }: {
     <label className="flex flex-col gap-1">
       <span className="text-sm font-medium">{label}</span>
       <select value={value} onChange={(e) => onChange(e.target.value)}
-        className="min-h-11 rounded-lg border border-line bg-card px-3 text-base text-ink">
+        className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-ink">
         {children}
       </select>
     </label>
@@ -204,7 +204,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
 
   return (
     <form onSubmit={onSubmit} className="flex min-w-0 flex-col gap-5" noValidate>
-      <h1 className="text-2xl font-semibold">{editing ? 'Editar lançamento' : 'Novo lançamento'}</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">{editing ? 'Editar lançamento' : 'Novo lançamento'}</h1>
       {readOnly && <Notice tone="info">Você pode ver este lançamento, mas não editar.</Notice>}
 
       <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-5">
@@ -225,7 +225,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
         </div>
 
         {canBeHousehold && (
-          <div role="radiogroup" aria-label="Pessoal ou Casa" className="grid grid-cols-2 rounded-xl border border-line bg-card p-1">
+          <div role="radiogroup" aria-label="Pessoal ou Casa" className="grid grid-cols-2 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-1">
             {(['personal', 'household'] as const).map((s) => (
               <button key={s} type="button" role="radio" aria-checked={scope === s}
                 onClick={() => setScope(s)}

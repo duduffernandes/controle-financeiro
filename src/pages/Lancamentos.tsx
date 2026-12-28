@@ -168,7 +168,7 @@ export function Lancamentos() {
 
       <div className="flex flex-wrap gap-2">
         {!viewingOther && (
-          <Link to="/importar" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 font-medium hover:bg-paper">
+          <Link to="/importar" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-5 font-semibold shadow-sm hover:bg-card2">
             Importar extrato
           </Link>
         )}
@@ -187,7 +187,7 @@ export function Lancamentos() {
       {reviewOnly && <Notice tone="info">Lançamentos importados sem categoria. Escolha a categoria (um a um ou selecionando vários) e eles saem desta lista.</Notice>}
 
       {readable.length > 0 && meId && (
-        <div role="radiogroup" aria-label="De quem" className="inline-flex w-fit rounded-xl border border-line bg-card p-1">
+        <div role="radiogroup" aria-label="De quem" className="inline-flex w-fit rounded-3xl bg-card shadow-[var(--shadow-soft)] p-1">
           {[{ id: meId, name: 'Meus' }, ...readable.map((p) => ({ id: p.id, name: p.name }))].map((p) => (
             <button key={p.id} type="button" role="radio" aria-checked={ownerId === p.id}
               onClick={() => setOwner(p.id === meId ? null : p.id)}
@@ -232,12 +232,12 @@ export function Lancamentos() {
         <label className="flex grow flex-col gap-1">
           <span className="text-sm font-medium">Buscar</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Descrição"
-            className="min-h-11 rounded-lg border border-line bg-card px-3 text-base" />
+            className="min-h-11 rounded-xl border border-line bg-card px-3 text-base" />
         </label>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Tipo</span>
           <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value as KindFilter)}
-            className="min-h-11 rounded-lg border border-line bg-card px-3">
+            className="min-h-11 rounded-xl border border-line bg-card px-3">
             <option value="all">Todos</option>
             <option value="spending">Gastos e estornos</option>
             <option value="income">Receitas</option>
@@ -247,7 +247,7 @@ export function Lancamentos() {
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Pessoal ou Casa</span>
           <select value={scopeFilter} onChange={(e) => setScopeFilter(e.target.value as ScopeFilter)}
-            className="min-h-11 rounded-lg border border-line bg-card px-3">
+            className="min-h-11 rounded-xl border border-line bg-card px-3">
             <option value="all">Todos</option>
             <option value="personal">Pessoal</option>
             <option value="household">Casa</option>
@@ -320,9 +320,9 @@ export function Lancamentos() {
         </ol>
       )}
       {selecting && selected.size > 0 && (
-        <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-paper p-2 text-sm shadow md:bottom-2">
+        <div className="sticky bottom-20 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card p-2 text-sm shadow md:bottom-2">
           <span className="font-medium">{selected.size} selecionado(s):</span>
-          <select className="min-h-11 rounded-lg border border-line bg-card px-3" aria-label="Mudar categoria dos selecionados" defaultValue=""
+          <select className="min-h-11 rounded-xl border border-line bg-card px-3" aria-label="Mudar categoria dos selecionados" defaultValue=""
             onChange={(e) => {
               const id = e.target.value
               e.target.value = ''

@@ -137,7 +137,7 @@ export function Importar() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Importar extrato ou fatura</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Importar extrato ou fatura</h1>
         <p className="text-sm text-muted">
           O arquivo é lido só neste aparelho. Ele não é enviado nem guardado: ficam apenas os lançamentos que você confirmar.
         </p>
@@ -335,7 +335,7 @@ function CsvMapper({ text, templates, invertDefault, onCancel, onDone }: {
         </label>
       </div>
 
-      <div className="rounded-lg border border-line bg-card p-3">
+      <div className="rounded-3xl bg-card shadow-[var(--shadow-soft)] p-3">
         <p className="mb-2 text-sm font-medium">Prévia: {preview.rows.length} linha(s) lida(s){preview.unreadable.length > 0 && `, ${preview.unreadable.length} não lida(s)`}</p>
         <ul className="flex flex-col gap-1 text-sm">
           {preview.rows.slice(0, 5).map((r) => (
@@ -481,7 +481,7 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="rounded-lg border border-line bg-card p-3 text-sm">
+      <div className="rounded-3xl bg-card shadow-[var(--shadow-soft)] p-3 text-sm">
         <p className="font-medium">{sourceLabel}{parsed.bank ? ` · arquivo do ${parsed.bank}` : ''}</p>
         <p>
           {counts.total} linha(s) lida(s): <strong>{plan.inserts.length} nova(s)</strong>
@@ -526,7 +526,7 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
       </div>
 
       {selecting && selected.size > 0 && (
-        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-paper p-2 text-sm shadow">
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-card p-2 text-sm shadow">
           <span className="font-medium">{selected.size} selecionada(s):</span>
           <select className={`${selectClass} w-auto`} aria-label="Categoria para as selecionadas" defaultValue="" onChange={(e) => {
             if (e.target.value) bulk({ categoryId: e.target.value })
@@ -612,7 +612,7 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
 
               {r.include && r.action === 'insert' && canHousehold && (
                 <div className="flex flex-wrap items-center gap-3 text-sm">
-                  <div role="radiogroup" aria-label="Pessoal ou Casa" className="inline-flex rounded-lg border border-line">
+                  <div role="radiogroup" aria-label="Pessoal ou Casa" className="inline-flex rounded-3xl bg-card shadow-[var(--shadow-soft)]">
                     {(['personal', 'household'] as const).map((s) => (
                       <button key={s} type="button" role="radio" aria-checked={r.scope === s} onClick={() => update(i, { scope: s })}
                         className={`min-h-11 px-4 first:rounded-l-lg last:rounded-r-lg ${r.scope === s ? 'bg-brand text-brand-ink' : ''}`}>
@@ -641,7 +641,7 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
 
       {error && <Notice tone="bad">{error}</Notice>}
       {plan.errors.length > 0 && <Notice tone="bad">Ajuste a(s) {plan.errors.length} linha(s) em vermelho, ou desmarque “Importar” nela(s), para poder confirmar.</Notice>}
-      <div className="sticky bottom-20 z-10 flex flex-wrap gap-2 rounded-lg border border-line bg-paper p-2 md:bottom-2">
+      <div className="sticky bottom-20 z-10 flex flex-wrap gap-2 rounded-2xl border border-line bg-card p-2 md:bottom-2">
         <Button onClick={() => void confirm()} disabled={run.isPending || plan.errors.length > 0}>
           {run.isPending ? 'Salvando…' : `Confirmar ${plan.inserts.length} novo(s)${plan.links.length ? ` e conferir ${plan.links.length}` : ''}`}
         </Button>

@@ -39,7 +39,7 @@ export function Economizar() {
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <h1 className="text-2xl font-semibold">Economizar</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Economizar</h1>
       <ScopeSwitch value={view} onChange={(v) => setParams(v === 'household' ? { de: 'casa' } : {}, { replace: true })} otherName={otherName} />
       <p className="text-sm text-muted">
         {view === 'personal'
@@ -63,7 +63,7 @@ export function Economizar() {
           {s.doing.length > 0 && (
             <section aria-labelledby="em-andamento" className="flex flex-col gap-2">
               <h2 id="em-andamento" className="text-lg font-semibold">Vou fazer: acompanhamento</h2>
-              <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-card">
+              <ul className="flex flex-col divide-y divide-line rounded-3xl bg-card shadow-[var(--shadow-soft)]">
                 {s.doing.map(({ action, result }) => (
                   <li key={action.id} className="flex flex-col gap-1 px-4 py-3">
                     <span className="font-medium">{action.title}</span>
@@ -113,7 +113,7 @@ export function SavingCard({ sug, view, itemsById, onAct, busy, compact = false 
   const linkOf = (i: SpendItem) => (view === 'personal' ? `/lancamentos/${i.id}` : `/casa?mes=${monthOf(i.date)}#lista-casa`)
   const Tag = compact ? 'div' : 'li'
   return (
-    <Tag className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-4">
+    <Tag className="flex min-w-0 flex-col gap-2 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="min-w-0 font-semibold">{sug.title}</h3>
         {sug.monthly !== null && sug.yearly !== null && (
@@ -135,7 +135,7 @@ export function SavingCard({ sug, view, itemsById, onAct, busy, compact = false 
             <ul className="mt-1 flex flex-col divide-y divide-line text-sm">
               {evidence.map((i) => (
                 <li key={i.id}>
-                  <Link to={linkOf(i)} className="flex min-h-11 items-center justify-between gap-2 hover:bg-paper">
+                  <Link to={linkOf(i)} className="flex min-h-11 items-center justify-between gap-2 hover:bg-card2">
                     <span className="min-w-0 truncate">{formatDateBR(i.date)} · {i.description}</span>
                     <Money cents={i.cents} className="shrink-0" />
                   </Link>

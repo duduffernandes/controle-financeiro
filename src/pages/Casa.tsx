@@ -85,7 +85,7 @@ export function Casa() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Casa</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Casa</h1>
         <MonthPicker value={month} onChange={setMonth} />
       </div>
       <p className="text-sm text-muted">
@@ -98,12 +98,12 @@ export function Casa() {
         <>
           <section aria-labelledby="resumo-casa" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <h2 id="resumo-casa" className="sr-only">Resumo do mês</h2>
-            <div className="col-span-2 rounded-xl border border-line bg-card p-4 sm:col-span-1">
+            <div className="col-span-2 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4 sm:col-span-1">
               <p className="text-sm text-muted">Total da casa no mês</p>
               <p className="text-2xl font-semibold"><Money cents={total} /></p>
             </div>
             {byPayer.map(({ person, cents }) => (
-              <div key={person.id} className="rounded-xl border border-line bg-card p-4">
+              <div key={person.id} className="rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4">
                 <p className="text-sm text-muted">Pago por {person.id === meId ? 'você' : person.name}</p>
                 <p className="text-xl font-semibold sm:text-2xl"><Money cents={cents} /></p>
               </div>
@@ -149,7 +149,7 @@ export function Casa() {
                   const c = counts.data?.get(e.transaction_id)
                   const mine = e.paid_by === meId
                   return (
-                    <li key={e.transaction_id} className="rounded-xl border border-line bg-card">
+                    <li key={e.transaction_id} className="rounded-3xl bg-card shadow-[var(--shadow-soft)]">
                       <div className="flex items-center justify-between gap-3 px-4 py-3">
                         <div className="min-w-0">
                           <p className="truncate font-medium">{e.description}</p>
@@ -169,7 +169,7 @@ export function Casa() {
                           onClick={() => setOpen(open === e.transaction_id ? null : e.transaction_id)}>
                           Comentários{c?.total ? ` (${c.total})` : ''}
                         </Button>
-                        {mine && <Link to={`/lancamentos/${e.transaction_id}`} className="inline-flex min-h-11 items-center rounded-lg px-4 text-sm hover:bg-paper">Editar</Link>}
+                        {mine && <Link to={`/lancamentos/${e.transaction_id}`} className="inline-flex min-h-11 items-center rounded-lg px-4 text-sm hover:bg-card2">Editar</Link>}
                       </div>
                       {open === e.transaction_id && <Comments expense={e} />}
                     </li>

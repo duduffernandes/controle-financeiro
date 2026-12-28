@@ -7,7 +7,7 @@ export const selectClass = 'min-h-11 w-full rounded-lg border border-line bg-car
 export function ScopeSwitch({ value, onChange, otherName }: { value: PlanScope; onChange: (v: PlanScope) => void; otherName: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <div role="radiogroup" aria-label="Meu ou Casa" className="inline-flex w-fit rounded-lg border border-line">
+      <div role="radiogroup" aria-label="Meu ou Casa" className="inline-flex w-fit rounded-3xl bg-card shadow-[var(--shadow-soft)]">
         {([['personal', 'Meu'], ['household', 'Casa']] as const).map(([v, label]) => (
           <button key={v} type="button" role="radio" aria-checked={value === v} onClick={() => onChange(v)}
             className={`min-h-11 px-4 first:rounded-l-lg last:rounded-r-lg ${value === v ? 'bg-brand text-brand-ink' : ''}`}>{label}</button>
@@ -32,5 +32,5 @@ export function Progress({ pct, tone = 'brand', label }: { pct: number; tone?: '
 }
 
 export function Card({ children }: { children: ReactNode }) {
-  return <li className="flex min-w-0 flex-col gap-2 rounded-xl border border-line bg-card p-4">{children}</li>
+  return <li className="flex min-w-0 flex-col gap-2 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4">{children}</li>
 }

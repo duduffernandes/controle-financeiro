@@ -106,7 +106,7 @@ function GroupRow({ group, householdId, allowSubs, source }: {
   }
 
   return (
-    <li className="rounded-2xl border border-line p-3">
+    <li className="rounded-3xl bg-card shadow-[var(--shadow-soft)] p-3">
       <div className="flex items-center gap-3">
         <CategoryDot icon={group.icon} color={group.color} size={40} />
         <h3 className="grow font-bold">{group.name}</h3>

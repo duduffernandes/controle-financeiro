@@ -126,7 +126,7 @@ function GoalForm({ scope, onDone }: { scope: PlanScope; onDone: () => void }) {
     }
   }
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3 rounded-xl border border-line p-4">
+    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-3 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4">
       <Field label="Nome da meta" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} placeholder="Ex.: Reserva de emergência" />
       <Field label="Quanto quer juntar" inputMode="decimal" value={target} onChange={(e) => setTarget(e.target.value)} placeholder="0,00"
         hint={target && parseBRLToCents(target) ? `= ${formatCents(parseBRLToCents(target) ?? 0)}` : 'Ex.: 10.000,00'} />

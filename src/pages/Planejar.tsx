@@ -28,7 +28,7 @@ export function Planejar() {
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <h1 className="text-2xl font-semibold">Planejar</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Planejar</h1>
       <nav aria-label="Seções do planejamento" className="flex flex-wrap gap-2">
         {TABS.map(([t, label]) => (
           <button key={t} type="button" aria-current={tab === t ? 'page' : undefined} onClick={() => set('aba', t)}

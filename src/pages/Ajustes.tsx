@@ -20,14 +20,14 @@ export function Ajustes() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Ajustes</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Ajustes</h1>
       {me && <Perfil me={me} />}
       <Section title="Regras de importação" id="regras">
         <RegrasCategoria />
       </Section>
 
       <Section title="Contas e cartões" id="contas-link">
-        <Link to="/contas" className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 font-medium">
+        <Link to="/contas" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-5 font-semibold shadow-sm">
           Gerenciar contas e cartões
         </Link>
       </Section>
@@ -39,7 +39,7 @@ export function Ajustes() {
       <Instalar />
       <Section title="Ajuda" id="ajuda">
         <a href="https://github.com/duduffernandes/controle-financeiro/blob/main/docs/GUIA.md" target="_blank" rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center rounded-lg border border-line bg-card px-4 font-medium">
+          className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-5 font-semibold shadow-sm">
           Abrir o guia de uso<span className="sr-only"> (abre em nova aba)</span>
         </a>
       </Section>
@@ -169,7 +169,7 @@ function Permissoes({ people, grants, aal2 }: { people: Person[]; grants: Grant[
       {!aal2 && (
         <div className="mb-3"><Notice tone="warn">Ative a verificação em duas etapas para mudar permissões.</Notice></div>
       )}
-      <div className="divide-y divide-line rounded-xl border border-line bg-card px-4">
+      <div className="divide-y divide-line rounded-3xl bg-card shadow-[var(--shadow-soft)] px-4">
         <Toggle label={`Eu vejo os dados pessoais de ${member.name}`} checked={adminOnMember.can_read} disabled={disabled}
           onChange={(v) => setGrant.mutate({ ...adminOnMember, can_read: v, can_edit: v && adminOnMember.can_edit })} />
         <Toggle label={`Eu edito os dados pessoais de ${member.name}`} checked={adminOnMember.can_edit} disabled={disabled}

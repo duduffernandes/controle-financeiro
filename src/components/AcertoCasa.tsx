@@ -69,7 +69,7 @@ export function AcertoCasa({ month }: { month: YearMonth }) {
   }
 
   return (
-    <section aria-labelledby="acerto" className="flex flex-col gap-3 rounded-xl border border-line bg-card p-4">
+    <section aria-labelledby="acerto" className="flex flex-col gap-3 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4">
       <h2 id="acerto" className="text-lg font-semibold">Acerto 50/50</h2>
 
       <div>
@@ -175,10 +175,10 @@ function PixForm({ a, b, suggested, onDone }: { a: string; b: string; suggested:
   }
 
   return (
-    <form onSubmit={(e) => void onSubmit(e)} className="mt-2 flex flex-col gap-3 rounded-lg border border-line p-3">
+    <form onSubmit={(e) => void onSubmit(e)} className="mt-2 flex flex-col gap-3 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-3">
       <fieldset className="flex min-w-0 flex-col gap-1">
         <legend className="mb-1 text-sm font-medium">Quem pagou</legend>
-        <div role="radiogroup" aria-label="Quem pagou" className="inline-flex w-fit rounded-lg border border-line">
+        <div role="radiogroup" aria-label="Quem pagou" className="inline-flex w-fit rounded-3xl bg-card shadow-[var(--shadow-soft)]">
           {[meId ?? '', other].map((id) => (
             <button key={id} type="button" role="radio" aria-checked={from === id} onClick={() => setFrom(id)}
               className={`min-h-11 px-4 first:rounded-l-lg last:rounded-r-lg ${from === id ? 'bg-brand text-brand-ink' : ''}`}>
@@ -193,7 +193,7 @@ function PixForm({ a, b, suggested, onDone }: { a: string; b: string; suggested:
       <Field label="Observação (opcional)" value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} />
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Registrar também na minha conta (opcional)</span>
-        <select className="min-h-11 rounded-lg border border-line bg-card px-3" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
+        <select className="min-h-11 rounded-xl border border-line bg-card px-3" value={accountId} onChange={(e) => setAccountId(e.target.value)}>
           <option value="">Não, só o acerto</option>
           {(accounts.data ?? []).filter((x) => !x.archived).map((x) => <option key={x.id} value={x.id}>{x.nickname}</option>)}
         </select>

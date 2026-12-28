@@ -32,7 +32,7 @@ export function Parcelas() {
           const relevant = [...inv.filter((i) => i.state === 'closed' || i.state === 'open'), ...inv.filter((i) => i.state === 'future').slice(0, 3)]
           const lastPaid = inv.filter((i) => i.state === 'paid').slice(-1)
           return (
-            <div key={c.id} className="rounded-xl border border-line bg-card p-4">
+            <div key={c.id} className="rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4">
               <p className="font-medium">{c.nickname} <span className="text-sm text-muted">· fecha dia {c.closing_day}, vence dia {c.due_day}</span></p>
               {relevant.length + lastPaid.length === 0 ? <p className="text-sm text-muted">Sem lançamentos neste cartão.</p> : (
                 <table className="mt-2 w-full text-sm">
@@ -73,7 +73,7 @@ export function Parcelas() {
               })}
             </ul>
             <h4 className="mt-2 text-sm font-medium">Quando cada parcelamento termina</h4>
-            <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-card text-sm">
+            <ul className="flex flex-col divide-y divide-line rounded-3xl bg-card shadow-[var(--shadow-soft)] text-sm">
               {timeline.plans.map((p) => (
                 <li key={p.key} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
                   <span className="min-w-0">

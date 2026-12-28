@@ -173,7 +173,7 @@ function NewBudget({ scope, used, categories, suggestionOf, onDone }: {
   const [cat, setCat] = useState(free[0]?.id ?? '')
   if (free.length === 0) return <Notice>Todas as categorias já têm limite.</Notice>
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-line p-4">
+    <div className="flex flex-col gap-2 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4">
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Categoria</span>
         <select className={selectClass} value={cat} onChange={(e) => setCat(e.target.value)}>

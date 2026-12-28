@@ -25,7 +25,9 @@ estático: tudo abaixo parte do princípio de que qualquer pessoa lê o código 
 | Cópia dos dados (JSON/CSV) | código + teste | ✅ gerada no aparelho e baixada direto; nunca enviada nem guardada no servidor ou no GitHub |
 | CSV aberto no Excel | teste automático | ✅ células que começam com `=`, `+`, `-`, `@` são protegidas (sem fórmulas maliciosas) |
 | Restaurar cópia de outra pessoa | teste automático | ✅ recusado; restauração nunca sobrescreve nem apaga |
-| Acessibilidade (WCAG 2.1 AA) | axe em 12 telas, tema claro e escuro, celular e computador | ✅ sem problemas encontrados |
+| Preferências do Início (`user_preferences`) | RLS só para a própria pessoa (+ duas etapas se ativada); dono forçado por trigger; exige ser da casa; testes automáticos | ✅ guarda só nomes de seções escondidas, nenhum dado financeiro |
+| Categorias com grupo (`parent_id`) | trigger confere mesma casa, mesmo tipo, um nível só | ✅ |
+| Acessibilidade (WCAG 2.1 AA) | axe em 13 telas, tema claro e escuro, celular e computador | ✅ sem problemas encontrados |
 
 ## Avisos que continuam (e por quê)
 

@@ -13,7 +13,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   (sem editar). Isso é uma linha em `access_grants`, não regra fixa no código. O administrador pode
   ligar, em Ajustes: editar os dados dela; ela ver os dele; ela editar os dele.
   - Acesso a dados de OUTRA pessoa exige sempre sessão **aal2** (TOTP) e permissão em `access_grants`.
-  - Só o administrador com aal2 altera permissões (`public.set_access_grant`).
+  - Só o administrador com aal2 altera permissões (`financas.set_access_grant`).
   - O app da Camila sempre mostra o que está liberado ("Quem vê o quê"). Nunca esconda isso.
 - Tudo marcado como **Casa** é visível para os dois. O outro vê só: data, descrição, valor,
   categoria, parcela e quem pagou. Nunca banco, cartão, saldo ou descrição original do extrato.
@@ -26,14 +26,14 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 
 - Repositório **público** e site estático: assuma que todos leem o código e conhecem a URL do Supabase.
 - RLS em **todas** as tabelas, negando por padrão. Toda tabela nova: `enable row level security`,
-  `revoke all ... from anon, authenticated` e conceda só o necessário. Sem views no esquema `public`.
-- Funções auxiliares ficam no esquema `private` (não exposto pela API), `security definer`,
+  `revoke all ... from anon, authenticated` e conceda só o necessário. Sem views no esquema `financas`.
+- Tabelas ficam no esquema `financas`; funções auxiliares no `financas_private` (não exposto pela API), `security definer`,
   `set search_path = ''`. As permissões padrão de funções foram revogadas: conceda `execute`
-  explicitamente. O único `security definer` em `public` é `set_access_grant`; adicionar outro
+  explicitamente. O único `security definer` em `financas` é `set_access_grant`; adicionar outro
   exige atualizar o teste de estrutura.
-- Políticas usam `private.is_member_of(household_id)`, `private.can_read_user_data(owner)` e
-  `private.can_edit_user_data(owner)`. Se a pessoa ativou TOTP, `private.mfa_ok()` exige aal2.
-- Ninguém entra na casa pelo cliente: só `private.bootstrap_household(...)` no SQL Editor.
+- Políticas usam `financas_private.is_member_of(household_id)`, `financas_private.can_read_user_data(owner)` e
+  `financas_private.can_edit_user_data(owner)`. Se a pessoa ativou TOTP, `financas_private.mfa_ok()` exige aal2.
+- Ninguém entra na casa pelo cliente: só `financas_private.bootstrap_household(...)` no SQL Editor.
 - No navegador só a chave **publishable**. Chave secreta/`service_role` nunca no código, build ou Git.
   (As chaves do Supabase **local** no CI são públicas e padrão; não são do projeto real.)
 - Cadastro público desativado. Senha mínima de 12 com maiúsculas, minúsculas e números.
@@ -67,10 +67,12 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - `transactions.amount_cents` é sempre **positivo**; o `kind` define o sentido:
   `expense`, `income`, `refund`, `transfer`, `card_payment`, `settlement` (com `direction`).
   Só `expense`/`refund` podem ser `scope = 'household'`.
-- `household_expenses`: cópia mínima mantida por `private.sync_household_expense()`. Estorno entra
+- `household_expenses`: cópia mínima mantida por `financas_private.sync_household_expense()`. Estorno entra
   negativo. Cliente só lê. `expense_comments`: comentário/contestação (`author_id` forçado por trigger).
 - Regras de cálculo em `src/domain/rules.ts` (gasto, saldo bancário, saldo atual, parcelas).
 - Produção recebe migrações pelo conector do Supabase (o CLI não alcança o projeto deste ambiente).
+- **Produção = projeto "Pessoal" (`kdszlvnhpiwwztmgraoc`), compartilhado com outras coisas.** Migração nova
+  toca SÓ os schemas `financas` e `financas_private`. O cliente usa `db: { schema: 'financas' }`.
 
 ## Importação (Fase 3)
 
@@ -104,7 +106,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 
 - Tabelas `budgets`, `bills`, `bill_payments`, `goals`, `goal_contributions`: cada linha tem
   `scope` (`personal` com `owner_id`, ou `household` com `owner_id` nulo). Políticas usam
-  `private.can_read_scoped` / `private.can_edit_scoped`. Escopo e dono não mudam depois de criados.
+  `financas_private.can_read_scoped` / `financas_private.can_edit_scoped`. Escopo e dono não mudam depois de criados.
 - Gatilhos rodam em ordem alfabética: `a_*_scoped` (preenche casa/dono) antes de `b_*_refs` (valida
   categoria da casa, cartão do dono — só em conta pessoal — e pagador membro). Filhas
   (`bill_payments`, `goal_contributions`) copiam escopo/dono do pai por trigger.
@@ -143,18 +145,33 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   claro e escuro. Tela nova entra na lista `PAGES`.
 - Revisão de segurança em `docs/SEGURANCA.md`; guia para o casal em `docs/GUIA.md` (link em Ajustes).
 
-## Painel do Início
+## Visual Céu e Início personalizável
 
-- Ordem: saldo em conta corrente (destaque, linha de 90 dias) → faturas de cada cartão → alertas →
-  resumo do mês → "Mês contra a média" (colunas e categorias) → contas dos próximos 7 dias → sugestão.
-- Cálculos em `src/domain/dashboard.ts` (puros, testados). Toda seta ↑/↓ compara com a média dos
-  meses anteriores COM DADOS, até o mesmo ponto: saldo de hoje × saldo no mesmo dia (dia 31 vira o
-  último dia); fatura aberta × faturas anteriores no mesmo dia do ciclo; mês × meses até o mesmo dia.
-  ±5% = "dentro da média". Verde/vermelho segue o que é bom (saldo subir é bom; fatura subir é ruim),
-  sempre com seta e texto. A janela (3/6/12) é a mesma preferência do "Mês contra a média".
-- Gráficos em `src/components/charts.tsx`: SVG próprio, sem biblioteca. Destaque em `brand`, contexto
-  em `--color-chart` (3:1 sobre o cartão). Média tracejada com legenda abaixo, dica por toque/mouse/
-  teclado e "Ver em tabela". Respeitam "ocultar valores".
+- Paleta "Céu" (claro) e "Céu à noite" (escuro, `.dark`) em `src/index.css`: tokens `paper`, `card`, `card2`,
+  `ink`, `muted`, `line`, `brand`, `ok`/`warn`/`bad` (+ `*-bg` dos selos), `chart`. Cores das categorias por
+  `data-color="<chave>"` (`--dot-fg`/`--dot-bg`, 12 chaves). Fonte Plus Jakarta Sans empacotada (CSP `'self'`).
+- Animações `.rise`, `.grow`, `.pop`, desligadas por `prefers-reduced-motion`. **Não ponha `rise` nem
+  `transition` de cor em algo que aparece na abertura de uma tela ou troca de estado por URL**: o axe lê
+  a tela no meio da animação e acusa contraste.
+- Ícones próprios em `src/components/icons.tsx` (`Icon`, `IconName`). O leão (`Lion.tsx`) é só o logo.
+  Eventos usam ícones padrão: alta, baixa, igual, risco, perigo. `Pill` + `indicatorFor` (`src/domain/indicators.ts`).
+  `Money size="hero|lg|md"`; `Card`, `Button` (pílula; sem `type` padrão: use `type="button"` em formulários).
+- Categorias em dois níveis: `categories.parent_id` (grupo › subcategoria, só um nível, mesmo tipo), `icon`,
+  `color`. Regras em `src/domain/categoryTree.ts` (`buildTree`, `labelOf` "Grupo › Sub", `budgetKeys`: gasto da
+  sub soma no grupo, `rollupDrivers`). Lançamento no próprio grupo aparece como "<Grupo> (geral)".
+  `src/import/autoCategory.ts` sugere categoria pela descrição (regra > histórico > palavra-chave).
+- Início: seções em `src/domain/homeSections.ts` (`HOME_SECTIONS`); a escolha fica em
+  `financas.user_preferences.home_hidden` (por login, só a própria pessoa). "Quem vê o quê", aviso de 2FA e
+  alertas não podem ser escondidos. Números do Início e do sino em `src/data/homeMoney.ts`.
+- Ordem: alertas → saldo em conta corrente → saldo previsto → faturas → resumo → "Análise do mês"
+  (Meu/Casa, 3/6/12: Mês contra a média, Meu custo por mês, Pra onde foi o dinheiro, Categorias contra a
+  média; os dois últimos abrem o grupo e voltam com "Todos os grupos") → próximos 30 dias → sugestão.
+- Toda seta ↑/↓ compara com a média dos meses anteriores COM DADOS, até o mesmo ponto; ±5% = "dentro da
+  média". Cálculos em `src/domain/dashboard.ts` (`projectedBalance`, `next30Days`). Gráficos SVG próprios
+  (`charts.tsx`, `home/Rosca.tsx`, `home/CategoriasDrill.tsx`), com "Ver em tabela" ou legenda em texto.
+- Sino (`Avisos.tsx`): `src/domain/notices.ts`, calculado no aparelho, sem tabela.
+- Lançamentos: resumo Entradas/Saídas/Resultado, abas `?aba=categorias` (grupos com orçamento) e
+  Transações por dia ("HOJE, 22 DEZ"). `?categoria=<grupo>` inclui as subcategorias.
 
 ## Comandos
 

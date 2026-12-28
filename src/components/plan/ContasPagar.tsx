@@ -70,7 +70,7 @@ export function ContasPagar({ scope }: { scope: PlanScope }) {
       <section aria-labelledby="em-aberto">
         <h3 id="em-aberto" className="mb-2 font-semibold">Em aberto</h3>
         {open.length === 0 ? <Notice tone="ok">Nada a pagar até o fim do mês que vem.</Notice> : (
-          <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-card">
+          <ul className="flex flex-col divide-y divide-line rounded-3xl bg-card shadow-[var(--shadow-soft)]">
             {open.map((o) => {
               const b = byId.get(o.billId)
               if (!b) return null
@@ -103,7 +103,7 @@ export function ContasPagar({ scope }: { scope: PlanScope }) {
       {paidThisMonth.length > 0 && (
         <section aria-labelledby="pagas">
           <h3 id="pagas" className="mb-2 font-semibold">Pagas neste mês</h3>
-          <ul className="flex flex-col divide-y divide-line rounded-xl border border-line bg-card">
+          <ul className="flex flex-col divide-y divide-line rounded-3xl bg-card shadow-[var(--shadow-soft)]">
             {paidThisMonth.map((p) => (
               <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
                 <span><StateBadge state="paid" /> {byId.get(p.bill_id)?.description} · venc. {formatDateBR(p.due_date)} · paga em {formatDateBR(p.paid_on)}</span>
@@ -231,7 +231,7 @@ function BillForm({ scope, initial, onDone }: { scope: PlanScope; initial: BillR
   const next = occurrences({ id: 'x', firstDue, recurrence, endDate: endDate || null, amountCents: 0, onCard: false, archived: false }, todayInSaoPaulo(), '2100-01-01')[0]
 
   return (
-    <form onSubmit={(e) => void submit(e)} className="flex min-w-0 flex-col gap-3 rounded-xl border border-line p-4">
+    <form onSubmit={(e) => void submit(e)} className="flex min-w-0 flex-col gap-3 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4">
       <Field label="Nome" value={description} maxLength={80} onChange={(e) => setDescription(e.target.value)} placeholder="Ex.: Aluguel" />
       <Field label="Valor" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0,00" />
       <label className="flex min-h-11 items-center gap-2">

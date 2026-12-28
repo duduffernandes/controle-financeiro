@@ -41,13 +41,13 @@ function AccountForm({ initial, onDone }: { initial?: AccountRow; onDone: () => 
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-xl border border-line bg-card p-4" noValidate>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Banco" value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="Ex.: Itaú" maxLength={40} />
         <Field label="Apelido" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Ex.: Conta salário" maxLength={40} />
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Tipo</span>
-          <select value={type} onChange={(e) => setType(e.target.value as AccountType)} className="min-h-11 rounded-lg border border-line bg-card px-3">
+          <select value={type} onChange={(e) => setType(e.target.value as AccountType)} className="min-h-11 rounded-xl border border-line bg-card px-3">
             {(Object.keys(ACCOUNT_TYPE_LABEL) as AccountType[]).map((t) => <option key={t} value={t}>{ACCOUNT_TYPE_LABEL[t]}</option>)}
           </select>
         </label>
@@ -97,7 +97,7 @@ function CardForm({ initial, accounts, onDone }: { initial?: CardRow; accounts: 
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-xl border border-line bg-card p-4" noValidate>
+    <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4" noValidate>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Banco" value={institution} onChange={(e) => setInstitution(e.target.value)} placeholder="Ex.: Nubank" maxLength={40} />
         <Field label="Apelido" value={nickname} onChange={(e) => setNickname(e.target.value)} placeholder="Ex.: Cartão principal" maxLength={40} />
@@ -105,7 +105,7 @@ function CardForm({ initial, accounts, onDone }: { initial?: CardRow; accounts: 
           onChange={(e) => setLast4(e.target.value.replace(/\D/g, ''))} hint="Nunca o número completo nem o CVV" />
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Fatura paga com</span>
-          <select value={payAccount} onChange={(e) => setPayAccount(e.target.value)} className="min-h-11 rounded-lg border border-line bg-card px-3">
+          <select value={payAccount} onChange={(e) => setPayAccount(e.target.value)} className="min-h-11 rounded-xl border border-line bg-card px-3">
             <option value="">Não informar</option>
             {accounts.map((a) => <option key={a.id} value={a.id}>{a.nickname}</option>)}
           </select>
@@ -146,10 +146,10 @@ export function Contas() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Contas e cartões</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Contas e cartões</h1>
 
       {readable.length > 0 && meId && (
-        <div role="radiogroup" aria-label="De quem" className="inline-flex w-fit rounded-xl border border-line bg-card p-1">
+        <div role="radiogroup" aria-label="De quem" className="inline-flex w-fit rounded-3xl bg-card shadow-[var(--shadow-soft)] p-1">
           {[{ id: meId, name: 'Minhas' }, ...readable.map((p) => ({ id: p.id, name: p.name }))].map((p) => (
             <button key={p.id} type="button" role="radio" aria-checked={ownerId === p.id}
               onClick={() => { setOwner(p.id === meId ? null : p.id); setEditing(null) }}
@@ -173,7 +173,7 @@ export function Contas() {
             {balances.length === 0 && editing !== 'new-account' && (
               <Notice tone="info">Nenhuma conta cadastrada. Comece pela conta que você mais usa.</Notice>
             )}
-            <ul className="divide-y divide-line rounded-xl border border-line bg-card empty:hidden">
+            <ul className="divide-y divide-line rounded-3xl bg-card shadow-[var(--shadow-soft)] empty:hidden">
               {balances.map(({ account: a, balance }) => (
                 <li key={a.id} className="px-4 py-3">
                   {editing === a.id ? (
@@ -222,7 +222,7 @@ export function Contas() {
           {(cards.data ?? []).filter((c) => !c.archived).length === 0 && editing !== 'new-card' && (
             <Notice tone="info">Nenhum cartão cadastrado.</Notice>
           )}
-          <ul className="divide-y divide-line rounded-xl border border-line bg-card empty:hidden">
+          <ul className="divide-y divide-line rounded-3xl bg-card shadow-[var(--shadow-soft)] empty:hidden">
             {(cards.data ?? []).filter((c) => !c.archived).map((c) => {
               const monthSpend = all.filter((t) => t.date.startsWith(month)).reduce((s, t) => s + cardEffect(t, c.id), 0)
               return (

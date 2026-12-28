@@ -26,7 +26,11 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 
 - **Botão +:** lançamento rápido (valor, descrição, conta/cartão, Pessoal/Casa). O app sugere a
   categoria pelo histórico.
-- **Lançamentos:** busca e filtros; "Selecionar vários" para mudar categoria ou Pessoal/Casa de uma vez.
+- **Categorias em grupos:** cada grupo (Alimentação, Transporte…) tem subcategorias (Mercado,
+  Restaurantes…). Escolha só o grupo se não quiser detalhar. Em Ajustes dá para criar, renomear e trocar
+  ícone e cor.
+- **Lançamentos:** resumo do mês (entradas, saídas, resultado), aba **Categorias** (quanto foi em cada
+  grupo, com o orçamento) e aba **Transações** (dia a dia); busca e filtros; "Selecionar vários" para mudar categoria ou Pessoal/Casa de uma vez.
   "A revisar" mostra o que veio da importação sem categoria.
 - **Importar extrato:** o arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum. Reimportar o
   mesmo arquivo não duplica nada. Na revisão, marque "Fazer sempre assim" para o app aprender.
@@ -38,6 +42,15 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Mês contra a média:** compara com a média de 3, 6 ou 12 meses, sempre até o mesmo dia do mês.
   Gastos raros (viagem, IPVA) podem ser marcados como **fora da média** no lançamento.
 - Avisos de contas atrasadas, orçamento estourando e a principal sugestão de economia.
+- **Personalizar:** o botão no topo do Início liga e desliga cada parte (saldo previsto, gráficos,
+  próximos 30 dias…). A escolha vale para o seu login, em qualquer aparelho. "Quem vê o quê", o aviso
+  de duas etapas e os alertas sempre aparecem.
+- **Pra onde foi o dinheiro** e **Categorias contra a média:** toque num grupo (ex.: Alimentação) para ver
+  as subcategorias e as médias delas. Para voltar, toque em **← Todos os grupos**.
+- **Saldo previsto:** estimativa para o fim do mês = saldo hoje + receita que ainda costuma entrar −
+  contas e faturas que vencem no mês.
+- **Sino (no topo):** junta contas atrasadas, o que vence hoje, orçamentos em 85% ou estourados e
+  lançamentos a revisar. Tocar num aviso leva direto à tela certa.
 
 ## 5. Casa e acerto 50/50
 
