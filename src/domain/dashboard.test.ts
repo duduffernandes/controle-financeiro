@@ -64,6 +64,22 @@ describe('faturas', () => {
     expect(s.history).toEqual([{ month: '2026-03', total: 60000 }, { month: '2026-04', total: 65000 }])
     expect(s.fullAverage).toBe(62500)
   })
+  it('usa o vencimento informado pelo banco: compra antiga ou depois do fechamento entra na fatura certa', () => {
+    const itau = { id: 'm', closingDay: 30, dueDay: 6 }
+    const txs = [
+      // fatura que vence 06/12 (ciclo de novembro)
+      tx({ cardId: 'm', date: '2026-11-10', amountCents: 20000, invoiceDue: '2026-12-06' }),
+      // fatura aberta, que vence 06/01: compra de 27/11 e parcela datada depois do fechamento (31/12)
+      tx({ cardId: 'm', date: '2026-11-27', amountCents: 8000, invoiceDue: '2027-01-06' }),
+      tx({ cardId: 'm', date: '2026-12-10', amountCents: 30000, invoiceDue: '2027-01-06' }),
+      tx({ cardId: 'm', date: '2026-12-31', amountCents: 5000, invoiceDue: '2027-01-06', installmentNumber: 2, installmentTotal: 4 }),
+      // pagamento de uma fatura não importada (vence 06/11): não cria mês no histórico
+      tx({ cardId: 'm', accountId: 'a', kind: 'card_payment', date: '2026-11-06', amountCents: 99000, invoiceDue: '2026-11-06' }),
+    ]
+    const s = cardSummary(txs, itau, '2026-12-28')
+    expect(s).toMatchObject({ month: '2026-12', due: '2027-01-06', total: 43000 })
+    expect(s.history).toEqual([{ month: '2026-11', total: 20000 }])
+  })
   it('cartão novo, sem faturas anteriores: sem comparação', () => {
     const s = cardSummary([tx({ cardId: 'c', date: '2026-04-05' })], card, '2026-04-08')
     expect(s.vs.verdict).toBeNull()

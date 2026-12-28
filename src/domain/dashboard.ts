@@ -6,7 +6,7 @@ import type { IsoDate } from '../lib/dates'
 import type { Cents } from '../lib/money'
 import { monthOf, shiftMonth, type YearMonth } from '../lib/months'
 import { cutoffDate } from './average'
-import { invoiceDue, invoiceMonthOf } from './planning'
+import { invoiceDue, invoiceMonthOf, invoiceMonthOfTx } from './planning'
 import { accountEffect, cardEffect } from './rules'
 import type { Account, Tx } from './types'
 
@@ -102,15 +102,17 @@ export function cycleStart(m: YearMonth, closingDay: number): IsoDate {
   return addDays(cutoffDate(shiftMonth(m, -1), closingDay), 1)
 }
 
-/** Compras − estornos de um ciclo, opcionalmente só até `upToDay` dias depois do início. */
+/**
+ * Compras − estornos da fatura que fecha no mês `m` (pelo vencimento informado pelo banco, quando houver),
+ * opcionalmente só as datadas até `upToDays` dias depois do início do ciclo.
+ */
 function cycleTotal(txs: Tx[], card: CardLite, m: YearMonth, upToDays?: number): Cents {
-  const start = cycleStart(m, card.closingDay)
-  const end = cutoffDate(m, card.closingDay)
-  const limit = upToDays === undefined ? end : addDays(start, upToDays)
+  const limit = upToDays === undefined ? null : addDays(cycleStart(m, card.closingDay), upToDays)
   let s = 0
   for (const t of txs) {
     if (t.cardId !== card.id || t.kind === 'card_payment') continue
-    if (t.date < start || t.date > end || t.date > limit) continue
+    if (invoiceMonthOfTx(t, card) !== m) continue
+    if (limit && t.date > limit) continue
     s += cardEffect(t, card.id)
   }
   return s
@@ -138,7 +140,8 @@ export function cardSummary(txs: Tx[], card: CardLite, today: IsoDate, window = 
   const start = cycleStart(month, card.closingDay)
   const elapsedDays = daysBetween(start, today)
   const withData = new Set<YearMonth>()
-  for (const t of txs) if (t.cardId === card.id) withData.add(invoiceMonthOf(t.date, card.closingDay))
+  // Pagamento não é fatura: pagar uma fatura não importada não cria um mês com dados
+  for (const t of txs) if (t.cardId === card.id && t.kind !== 'card_payment') withData.add(invoiceMonthOfTx(t, card))
 
   const previous: YearMonth[] = []
   for (let k = 1; k <= window; k++) {

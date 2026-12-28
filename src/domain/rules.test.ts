@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  accountEffect, addMonths, availableNow, buildInstallments, nextDueDate, openCardDebt, cardEffect, currentBalance, incomeEffect,
+  accountEffect, addMonths, availableNow, buildInstallments, nextDueDate, cardEffect, currentBalance, incomeEffect,
   spendingByCategory, spendingEffect, splitInstallments,
 } from './rules'
 import type { Tx } from './types'
@@ -114,17 +114,6 @@ describe('Início: disponível e vencimentos', () => {
   it('disponível de verdade desconta faturas em aberto, sem somar cartão com crédito', () => {
     expect(availableNow(500000, [123456, -2000])).toBe(376544)
     expect(availableNow(500000, [100000], 30000)).toBe(370000)
-  })
-  it('dívida do cartão até hoje, sem parcelas futuras e sem contar o pagamento duas vezes', () => {
-    const base = { ownerId: 'u', scope: 'personal' as const, accountId: null, transferAccountId: null, direction: null, categoryId: null,
-      description: 'x', installmentNumber: null, installmentTotal: null, outsideAverage: false }
-    const txs = [
-      { ...base, id: '1', kind: 'expense' as const, date: '2026-03-01', amountCents: 30000, cardId: 'c' },
-      { ...base, id: '2', kind: 'expense' as const, date: '2026-04-01', amountCents: 30000, cardId: 'c' }, // parcela futura
-      { ...base, id: '3', kind: 'card_payment' as const, date: '2026-03-10', amountCents: 10000, cardId: 'c', accountId: 'a' },
-      { ...base, id: '4', kind: 'refund' as const, date: '2026-03-11', amountCents: 5000, cardId: 'c' },
-    ]
-    expect(openCardDebt(txs, 'c', '2026-03-15')).toBe(15000)
   })
   it('próximo vencimento: hoje conta, dia 31 em fevereiro, virada de ano', () => {
     expect(nextDueDate('2026-03-10', 10)).toBe('2026-03-10')

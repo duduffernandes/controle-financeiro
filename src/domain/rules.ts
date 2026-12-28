@@ -111,13 +111,6 @@ export function buildInstallments(totalCents: Cents, n: number, firstDate: IsoDa
   }))
 }
 
-/** Dívida em aberto do cartão até hoje (compras − estornos − pagamentos). Parcelas futuras não entram. */
-export function openCardDebt(txs: Tx[], cardId: string, today: IsoDate): Cents {
-  let total = 0
-  for (const t of txs) if (t.date <= today) total += cardEffect(t, cardId)
-  return total
-}
-
 /**
  * Regra 9: disponível de verdade = saldo − faturas em aberto − contas a pagar até o fim do mês.
  * Cartão com saldo a favor (negativo) não aumenta o disponível. Conta a pagar no cartão já está na fatura:

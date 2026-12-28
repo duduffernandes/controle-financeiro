@@ -4,8 +4,8 @@ import { toBill, useMyBills } from '../components/plan/ContasPagar'
 import { useMonthlyByCategory } from '../components/plan/Orcamento'
 import { cutoffDate } from '../domain/average'
 import { next30Days, projectedBalance } from '../domain/dashboard'
-import { billsDueThisMonth, budgetStatus, cardInvoices, openOccurrences } from '../domain/planning'
-import { availableNow, currentBalance, nextDueDate, openCardDebt } from '../domain/rules'
+import { billsDueThisMonth, budgetStatus, cardInvoices, invoiceDebt, openOccurrences } from '../domain/planning'
+import { availableNow, currentBalance, nextDueDate } from '../domain/rules'
 import { todayInSaoPaulo } from '../lib/dates'
 import { monthOf, shiftMonth } from '../lib/months'
 import { usePrefs } from '../lib/PrefsContext'
@@ -30,7 +30,7 @@ export function useHomeMoney() {
       { id: a.id, ownerId: a.owner_id, referenceBalanceCents: a.reference_balance_cents, referenceDate: a.reference_date }, all, today), 0)
     const bank = bal(['checking', 'cash'])
     const saved = bal(['savings', 'investment'])
-    const debts = (cards.data ?? []).filter((c) => !c.archived).map((c) => ({ card: c, debt: openCardDebt(all, c.id, today), due: nextDueDate(today, c.due_day) }))
+    const debts = (cards.data ?? []).filter((c) => !c.archived).map((c) => ({ card: c, debt: invoiceDebt(all, { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }, today), due: nextDueDate(today, c.due_day) }))
     // Contas que saem do MEU bolso: minhas pessoais e as da Casa que eu costumo pagar
     const mineToPay = bills.rows.filter((b) => b.scope === 'personal' || b.payer_id === meId).map(toBill)
     const billsDue = billsDueThisMonth(mineToPay, bills.paidKeys, today)

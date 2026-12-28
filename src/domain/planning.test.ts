@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  invoiceDebt,
   billState, billsDueThisMonth, nearestGoal, budgetStatus, buildIcs, cardInvoices, invoiceMonthFromDue, futureInstallments, goalProgress,
   invoiceDue, invoiceMonthOf, occurrences, openOccurrences, suggestLimit, type Bill,
 } from './planning'
@@ -55,6 +56,21 @@ describe('contas a pagar', () => {
 })
 
 describe('faturas', () => {
+  it('dívida do cartão = o que falta pagar das faturas fechadas e da aberta (não as futuras)', () => {
+    const itau = { id: 'm', closingDay: 31, dueDay: 7 }
+    const txs = [
+      tx({ cardId: 'm', date: '2026-11-10', amountCents: 20000, invoiceDue: '2026-12-07' }),
+      tx({ cardId: 'm', accountId: 'a', kind: 'card_payment', date: '2026-12-07', amountCents: 20000, invoiceDue: '2026-12-07' }),
+      // pagamento de fatura não importada: não abate nada
+      tx({ cardId: 'm', accountId: 'a', kind: 'card_payment', date: '2026-11-09', amountCents: 90000, invoiceDue: '2026-11-07' }),
+      // fatura aberta (vence 07/01), com uma compra datada em novembro
+      tx({ cardId: 'm', date: '2026-11-29', amountCents: 3000, invoiceDue: '2027-01-07' }),
+      tx({ cardId: 'm', date: '2026-12-20', amountCents: 7000, invoiceDue: '2027-01-07' }),
+      // parcela da fatura de fevereiro: futura
+      tx({ cardId: 'm', date: '2027-01-20', amountCents: 4000, invoiceDue: '2027-02-07' }),
+    ]
+    expect(invoiceDebt(txs, itau, '2026-12-28')).toBe(10000)
+  })
   const card = { id: 'c', closingDay: 3, dueDay: 10 }
   it('compra no dia do fechamento entra na fatura que fecha; depois vai para a próxima', () => {
     expect(invoiceMonthOf('2026-03-03', 3)).toBe('2026-03')

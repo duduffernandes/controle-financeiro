@@ -177,7 +177,9 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 
 ## Uso diário (Fase 9)
 
-- Fatura pelo **vencimento**: `transactions.invoice_due` (só com cartão). `cardInvoices` usa `invoiceDue` quando houver;
+- Fatura pelo **vencimento**: `transactions.invoice_due` (só com cartão). Toda conta de fatura usa `invoiceMonthOfTx`
+  (vencimento quando houver, senão data da compra): `cardInvoices`, `cardSummary` (Início) e `invoiceDebt` (dívida do
+  cartão no disponível = o que falta das faturas fechadas e da aberta). Nunca some fatura pela data da compra;
   pagamento com `invoice_due` paga só aquela fatura; sem ele, abate as mais antigas. "Já paguei" (`home/JaPaguei.tsx`)
   cria um `card_payment` de hoje com `invoice_due` da fatura (não cria gasto).
 - Leitores do Itaú no navegador (`src/import/`): `pdfText` (pdf.js, senha só em memória, duas colunas cortadas no

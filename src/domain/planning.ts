@@ -170,7 +170,7 @@ export function cardInvoices(txs: Tx[], card: { id: string; closingDay: number; 
     }
     const v = cardEffect(t, card.id)
     if (v === 0) continue
-    const m = due ? invoiceMonthFromDue(due, card.closingDay, card.dueDay) : invoiceMonthOf(t.date, card.closingDay)
+    const m = invoiceMonthOfTx(t, card)
     totals.set(m, (totals.get(m) ?? 0) + v)
   }
   const current = invoiceMonthOf(today, card.closingDay)
@@ -190,6 +190,18 @@ export function cardInvoices(txs: Tx[], card: { id: string; closingDay: number; 
     const state: Invoice['state'] = m > current ? 'future' : paid >= total ? 'paid' : m === current ? 'open' : 'closed'
     return { month: m, closing, due: invoiceDue(m, card.closingDay, card.dueDay), total, paid, state }
   })
+}
+
+/** Mês da fatura de um lançamento do cartão: pelo vencimento informado pelo banco, ou pela data da compra. */
+export function invoiceMonthOfTx(t: Pick<Tx, 'date' | 'invoiceDue'>, card: { closingDay: number; dueDay: number }): YearMonth {
+  return t.invoiceDue ? invoiceMonthFromDue(t.invoiceDue, card.closingDay, card.dueDay) : invoiceMonthOf(t.date, card.closingDay)
+}
+
+/** Dívida do cartão hoje: o que falta pagar das faturas fechadas e da aberta (as futuras não entram). */
+export function invoiceDebt(txs: Tx[], card: { id: string; closingDay: number; dueDay: number }, today: IsoDate): Cents {
+  return cardInvoices(txs, card, today)
+    .filter((i) => i.state === 'open' || i.state === 'closed')
+    .reduce((s, i) => s + Math.max(0, i.total - i.paid), 0)
 }
 
 // ----------------------------------------------------------------------------
