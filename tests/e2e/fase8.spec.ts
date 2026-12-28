@@ -1,0 +1,41 @@
+import { expect, test, type Page } from '@playwright/test'
+import { PASSWORD, USERS, resetFixtures, signIn } from '../db/helpers'
+
+async function login(page: Page, who: 'eduardo' | 'camila' = 'eduardo') {
+  await page.goto('./')
+  await page.getByLabel('E-mail').fill(USERS[who])
+  await page.getByLabel('Senha').fill(PASSWORD)
+  await page.getByRole('button', { name: 'Entrar' }).click()
+  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+}
+
+test.describe.configure({ mode: 'serial' })
+
+test('categorias em grupos', async ({ page }) => {
+  await resetFixtures()
+  const edu = await signIn('eduardo')
+  await edu.from('accounts').insert({ institution: 'Banco Fictício', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' })
+  await login(page)
+  await page.goto('./#/ajustes')
+  const sec = page.getByRole('region', { name: 'Categorias' })
+  const alim = sec.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Alimentação' }) })
+  await alim.getByRole('button', { name: 'Adicionar subcategoria em Alimentação' }).click()
+  await alim.getByLabel('Nome da subcategoria').fill('Feira')
+  await alim.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  await expect(alim.getByRole('textbox', { name: 'Nome de Feira' })).toBeVisible()
+
+  // Cor do grupo Outros
+  const outros = sec.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Outros' }) })
+  await outros.getByRole('button', { name: 'Editar grupo Outros' }).click()
+  await outros.getByRole('radio', { name: 'Cor: verde-água' }).check()
+  await outros.getByRole('button', { name: 'Salvar' }).click()
+  await expect(outros.locator('[data-color="teal"]').first()).toBeVisible()
+
+  // Arquivar a Feira: some da escolha no lançamento
+  await alim.getByRole('button', { name: 'Arquivar Feira' }).click()
+  await expect(alim.getByRole('textbox', { name: 'Nome de Feira' })).toHaveCount(0)
+  await page.goto('./#/novo')
+  await page.getByRole('button', { name: 'Alimentação', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Mercado', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Feira', exact: true })).toHaveCount(0)
+})
