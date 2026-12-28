@@ -84,7 +84,8 @@ export function buildReviewRows(input: {
     const sug = suggestFromHistory(history, row.description, txKind)
     const canHousehold = kind === 'expense' || kind === 'refund'
     // Ordem: regra "fazer sempre assim" > o que a pessoa já escolheu antes > palavra comum > nada
-    const auto = kind === 'expense' || kind === 'refund' ? autoCategory(row.description, input.categories ?? []) : null
+    const auto = kind === 'expense' || kind === 'refund' ? autoCategory(row.description, input.categories ?? [])
+      : kind === 'income' ? autoCategory(row.description, input.categories ?? [], 'income') : null
     const categoryId = kind === 'expense' || kind === 'income' || kind === 'refund' ? (rule?.categoryId ?? sug.categoryId ?? auto) : null
     const scope: Scope = canHousehold ? (rule?.scope ?? sug.scope ?? 'personal') : 'personal'
     return {

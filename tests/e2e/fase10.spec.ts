@@ -65,3 +65,26 @@ test('Lançamentos por origem: conta corrente sem compras do cartão; cartões p
   await expect(page.getByText('Pix Padaria')).toBeVisible()
   await expect(page.getByText('Compra no Cartão')).toBeVisible()
 })
+
+test('A revisar em lote: um toque categoriza o grupo e cria a regra', async ({ page }) => {
+  await resetFixtures()
+  const edu = await signIn('eduardo')
+  const acc = await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
+  const today = todayInSaoPaulo()
+  await edu.from('transactions').insert([
+    { kind: 'expense', scope: 'personal', date: today, amount_cents: 4500, account_id: acc.data?.id, description: 'AMAZON BR *A', needs_review: true },
+    { kind: 'expense', scope: 'personal', date: today, amount_cents: 5500, account_id: acc.data?.id, description: 'AMAZON BR *B', needs_review: true },
+    { kind: 'expense', scope: 'personal', date: today, amount_cents: 1000, account_id: acc.data?.id, description: 'Loja Desconhecida', needs_review: true },
+  ])
+  await login(page)
+  await page.goto('./#/lancamentos?revisar=1')
+  const grupo = page.getByRole('listitem').filter({ hasText: 'AMAZON BR *A' })
+  await expect(grupo).toContainText('2 lançamentos')
+  await expect(grupo.getByLabel(/Categoria/)).toHaveValue(/.+/) // sugestão: Compras online
+  await grupo.getByRole('button', { name: 'Aplicar a 2' }).click()
+  await expect(page.getByText('Categoria aplicada a 2 lançamentos.')).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'AMAZON BR' })).toHaveCount(0)
+  await expect(page.getByRole('listitem').filter({ hasText: 'Loja Desconhecida' })).toBeVisible()
+  const rules = await edu.from('category_rules').select('pattern')
+  expect(rules.data?.map((r) => r.pattern)).toContain('amazon br')
+})

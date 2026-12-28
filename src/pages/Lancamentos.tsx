@@ -11,6 +11,7 @@ import { formatDateBR, todayInSaoPaulo } from '../lib/dates'
 import { KIND_LABEL } from '../lib/labels'
 import { monthOf, type YearMonth } from '../lib/months'
 import { matchesQuery } from '../domain/search'
+import { RevisarLote } from '../components/lanc/RevisarLote'
 import { defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView, type Origin } from '../domain/ledgerView'
 import { Money } from '../components/Money'
 import { MonthPicker } from '../components/MonthPicker'
@@ -85,6 +86,8 @@ export function Lancamentos() {
 
   /** Com busca: procurar em todos os meses (o botão "Buscar em todos os meses") */
   const [allMonths, setAllMonths] = useState(false)
+  /** "A revisar": agrupado por estabelecimento (padrão) ou um a um */
+  const [oneByOne, setOneByOne] = useState(false)
   const searchAll = allMonths && query.trim() !== ''
 
   const { filtered, otherMonths } = useMemo(() => {
@@ -236,13 +239,21 @@ export function Lancamentos() {
             {reviewOnly ? 'Voltar ao mês' : `A revisar (${toReview})`}
           </button>
         )}
-        {editable && (
+        {editable && !(reviewOnly && !oneByOne) && (
           <Button variant="secondary" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setSelected(new Set()) }}>
             {selecting ? 'Terminar seleção' : 'Selecionar vários'}
           </Button>
         )}
       </div>
-      {reviewOnly && <Notice tone="info">Lançamentos importados sem categoria. Escolha a categoria (um a um ou selecionando vários) e eles saem desta lista.</Notice>}
+      {reviewOnly && <Notice tone="info">Lançamentos importados sem categoria. Escolha a categoria (por grupo, um a um ou selecionando vários) e eles saem desta lista.</Notice>}
+      {reviewOnly && editable && filtered.length > 0 && (
+        <div role="radiogroup" aria-label="Como revisar" className="inline-flex w-fit rounded-3xl bg-card p-1 shadow-[var(--shadow-soft)]">
+          {([[false, 'Agrupados'], [true, 'Ver um a um']] as const).map(([v, label]) => (
+            <button key={label} type="button" role="radio" aria-checked={oneByOne === v} onClick={() => { setOneByOne(v); setSelecting(false); setSelected(new Set()) }}
+              className={`min-h-11 rounded-full px-4 text-sm font-semibold ${oneByOne === v ? 'bg-brand text-brand-ink' : ''}`}>{label}</button>
+          ))}
+        </div>
+      )}
 
       {readable.length > 0 && meId && (
         <div role="radiogroup" aria-label="De quem" className="inline-flex w-fit rounded-3xl bg-card shadow-[var(--shadow-soft)] p-1">
@@ -402,7 +413,9 @@ export function Lancamentos() {
         </p>
       )}
 
-      {tab === 'categorias' ? (
+      {reviewOnly && editable && !oneByOne && filtered.length > 0 && ownerId ? (
+        <RevisarLote rows={filtered} history={txs.data ?? []} categories={categories.data ?? []} ownerId={ownerId} own={!viewingOther} />
+      ) : tab === 'categorias' ? (
         txs.isPending ? <p aria-live="polite">Carregando…</p>
           : <CategoriasDoMes spentByCat={spentByCat} personalByCat={personalByCat} categories={categories.data ?? []} budgets={myBudgets} linkOf={groupLink} />
       ) : txs.isPending ? (
