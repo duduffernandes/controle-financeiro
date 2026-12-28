@@ -1,4 +1,5 @@
 /** Extratos 100% FICTÍCIOS para testes. Nenhum dado real. */
+import { zipSync } from 'fflate'
 
 export const OFX_SGML_BANK = `OFXHEADER:100
 DATA:OFXSGML
@@ -107,4 +108,45 @@ export const ITAU_EXTRATO_LINHAS = [
   '31/10/2026 SALDO ANTERIOR 1.000,00',
   'posição consolidada',
   '(=) saldo total disponível 1.390,00',
+]
+
+/**
+ * Monta um .xlsx FICTÍCIO (só a primeira planilha, com strings compartilhadas) para os testes do Excel.
+ * Cada célula: string, número (datas como número serial do Excel) ou null.
+ */
+export function fakeXlsx(rows: (string | number | null)[][]): Uint8Array {
+  const strings: string[] = []
+  const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const col = (i: number) => String.fromCharCode(65 + i)
+  const body = rows.map((r, ri) => `<row r="${String(ri + 1)}">${r.map((v, ci) => {
+    const ref = `${col(ci)}${String(ri + 1)}`
+    if (v === null) return `<c r="${ref}"/>`
+    if (typeof v === 'number') return `<c r="${ref}"><v>${String(v)}</v></c>`
+    strings.push(v)
+    return `<c r="${ref}" t="s"><v>${String(strings.length - 1)}</v></c>`
+  }).join('')}</row>`).join('')
+  const enc = new TextEncoder()
+  return zipSync({
+    'xl/workbook.xml': enc.encode('<workbook/>'),
+    'xl/sharedStrings.xml': enc.encode(`<sst>${strings.map((s) => `<si><t xml:space="preserve">${esc(s)}</t></si>`).join('')}</sst>`),
+    'xl/worksheets/sheet1.xml': enc.encode(`<worksheet><sheetData>${body}</sheetData></worksheet>`),
+  })
+}
+
+/** Fatura aberta do Itaú FICTÍCIA no mesmo desenho do Excel do banco. */
+export const ITAU_XLSX_ROWS: (string | number | null)[][] = [
+  [' '],
+  [null, 'Nome', 'Fulano de Tal'],
+  [null, 'Fatura Aberta - Janeiro/2027'],
+  [null, 'Cartão', null, null, null, null, 'Valor (parcial)', null, 'Vencimento'],
+  [null, 'Cartão Exemplo Visa - final 1234', null, null, null, null, 409.6, null, 46393],
+  [null, 'Lançamentos'],
+  [null, 'Data', 'Lançamento', 'Parcelamento', 'Valor', null, 'Titularidade', 'Nome', 'Tipo do cartão', 'Número do cartão'],
+  [null, 46363, 'Pagamento Debito Automatico', null, -1000, null, 'Titular', 'Fulano', 'Físico', '****1234'],
+  [null, 46379, 'Mercado Ficticiocidadebr', null, 300.25, null, 'Titular', 'Fulano', 'Físico', '****1234'],
+  [null, 46245, 'Loja & Cia Exemplo', 'Parcela 5 de 12', 88.2, null, 'Titular', 'Fulano', 'Virtual', '****9999'],
+  [null, 46380, 'Estorno Exemplo', null, -10, null, 'Titular', 'Fulano', 'Físico', '****1234'],
+  [null, 46381, 'Padaria Exemplo', null, 31.15, null, 'Titular', 'Fulano', 'Físico', '****1234'],
+  [null, null, null, 'Subtotal  '],
+  [null, 'Importante saber'],
 ]
