@@ -118,7 +118,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   (RRULE + alerta na véspera às 9h; dias 29–31 com `BYSETPOS=-1`).
 - Contas pagas no cartão não descontam do disponível (já estão na fatura). Contas da Casa descontam
   só de quem "costuma pagar". "Marcar como paga" não cria lançamento: o gasto vem do extrato.
-- Aporte em meta não é gasto. Lembretes por push ficam para depois (só aviso no app e `.ics`).
+- Aporte em meta não é gasto. Lembretes por push: veja "Lembretes no celular" abaixo.
 
 ## Sugestões de economia (Fase 6)
 
@@ -191,6 +191,19 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Início: ordem dos blocos em `user_preferences.home_order` (`HOME_BLOCKS`, `orderedBlocks`, `moveBlock`; setas em
   Personalizar). Alertas ficam sempre no topo. "Meta mais próxima" (`nearestGoal`; só minhas e da Casa).
 - "Categorias contra a média": abrir um grupo mostra os 12 meses (`categoryMonths`) com média dos meses inteiros com dados.
+
+## Lembretes no celular (Web Push)
+
+- `financas.push_subscriptions`: um aparelho por linha, só da própria pessoa (`owner_id` por trigger, `mfa_ok`).
+  Sair do app cancela a inscrição do aparelho (`disablePush()` em `signOut`).
+- `financas_private.push_config` (sem políticas, ninguém lê pela API): chaves VAPID e `cron_secret`, criadas no servidor.
+- Edge Function `supabase/functions/financas-lembretes` (Deno; empacotada com `npm run build:lembretes` em `dist/`, ignorado
+  pelo Git; publicada pelo conector com `verify_jwt=false`). Ações: `public-key`, `test` (usuário pelo token), `send`
+  (só com `x-cron-secret`). CORS só `https://duduffernandes.github.io`. Remove inscrições que respondem 404/410.
+- Regras puras: `src/domain/reminders.ts` (vence hoje ou amanhã, não paga, **sem valores** na notificação) e
+  `src/push/reminderJob.ts` (conta pessoal → dono; da Casa → os dois; fatura → dono do cartão).
+- Agendamento: `pg_cron` + `pg_net` (exceção aprovada no projeto "Pessoal"), job `financas-lembretes` às 11h UTC (8h de
+  Brasília), criado por `financas_private.schedule_reminders(url)`. `public/push-sw.js` entra no SW por `importScripts`.
 
 ## Comandos
 
