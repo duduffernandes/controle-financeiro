@@ -1,6 +1,8 @@
-import type { supabase } from '../lib/supabase'
+import type { SupabaseClient } from '@supabase/supabase-js'
 
-type Client = typeof supabase
+// Aceita o cliente de qualquer schema.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Client = SupabaseClient<any, any, any>
 import { buildBackup, TABLE_ORDER, TABLES, planRestore, type Backup, type BackupData, type RestorePlan, type TableName } from './format'
 
 type Row = Record<string, unknown>
