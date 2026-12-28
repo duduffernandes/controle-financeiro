@@ -60,3 +60,33 @@ export const CSV_SPLIT = `Data,Histórico,Débito,Crédito
 2026-03-01,Conta de luz,"150,20",
 2026-03-02,Reembolso,,"40,00"
 `
+
+/** Fatura de cartão Itaú FICTÍCIA, já em linhas como sai de `toLines(…, 2)`. */
+export const ITAU_FATURA_LINHAS = [
+  'Titular FULANO DE TAL',
+  'Postagem: 30/11/2026',
+  'Vencimento: 07/12/2026',
+  'Cartão 5555.XXXX.XXXX.1234',
+  'L Lançamentos atuais 1.055,40',
+  'Pagamentos efetuados',
+  'DATA VALOR EM R$',
+  '09/11 PAGAMENTO DEB AUTOMATIC -2.000,00',
+  'P Total dos pagamentos -2.000,00',
+  'Lançamentos: compras e saques',
+  'FULANO DE TAL',
+  'DATA ESTABELECIMENTO VALOR EM R$',
+  '08/12 CURSO EXEMPLO 11/12 100,00',
+  'educacao CIDADE',
+  '31/10 LOJA EXEMPLO 01/04 200,40',
+  'outros CIDADE',
+  '20/11 MERCADO FICTICIO 800,00',
+  'supermercado CIDADE',
+  '21/11 ESTORNO LOJA -45,00',
+  '22/11 PADARIA SEM VALOR',
+  'Lançamentos no cartão 1.055,40',
+  'L Total dos lançamentos atuais 1.055,40',
+  'Compras parceladas - próximas faturas',
+  'DATA ESTABELECIMENTO VALOR EM R$',
+  '08/12 CURSO EXEMPLO 12/12 100,00',
+  'Próxima fatura 100,00',
+]

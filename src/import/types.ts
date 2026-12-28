@@ -12,6 +12,10 @@ export interface ParsedRow {
   externalId: string | null
   /** Texto original do extrato, guardado só para o dono */
   original: string
+  /** Parcela informada pelo arquivo (Excel do Itaú: coluna "Parcelamento") */
+  installment?: { number: number; total: number }
+  /** Vencimento da fatura a que a linha pertence (faturas de cartão) */
+  invoiceDue?: IsoDate
 }
 
 export interface UnreadableRow {
@@ -21,7 +25,7 @@ export interface UnreadableRow {
 }
 
 export interface ParseResult {
-  format: 'ofx' | 'csv'
+  format: 'ofx' | 'csv' | 'pdf' | 'xlsx'
   /** Conta corrente ou cartão, quando o arquivo diz */
   statementType: 'bank' | 'card' | 'unknown'
   bank: string | null
@@ -29,4 +33,6 @@ export interface ParseResult {
   unreadable: UnreadableRow[]
   ledgerBalance: { cents: Cents; date: IsoDate } | null
   warnings: string[]
+  /** Fatura de cartão: final do cartão, vencimento, total informado e soma das compras lidas */
+  card?: { last4: string | null; due: IsoDate; statedTotalCents: Cents | null; sumCents: Cents }
 }

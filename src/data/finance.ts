@@ -457,7 +457,7 @@ export function useDeleteRule() {
 }
 
 export interface ImportPlan {
-  batch: { account_id: string | null; card_id: string | null; format: 'ofx' | 'csv'; bank: string | null; period_start: string | null; period_end: string | null }
+  batch: { account_id: string | null; card_id: string | null; format: 'ofx' | 'csv' | 'pdf' | 'xlsx'; bank: string | null; period_start: string | null; period_end: string | null }
   inserts: TxInsert[]
   /** Lançamentos manuais confirmados como o mesmo do extrato */
   links: { id: string; fingerprint: string; external_id: string | null; original_description: string }[]
