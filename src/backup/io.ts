@@ -1,10 +1,12 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
+import type { supabase } from '../lib/supabase'
+
+type Client = typeof supabase
 import { buildBackup, TABLE_ORDER, TABLES, planRestore, type Backup, type BackupData, type RestorePlan, type TableName } from './format'
 
 type Row = Record<string, unknown>
 
 /** Filtro de "o que é meu" por tabela (o banco já limita pelo RLS; aqui tiramos o que é de outra pessoa). */
-function scoped(client: SupabaseClient, t: TableName, me: string) {
+function scoped(client: Client, t: TableName, me: string) {
   const q = client.from(t).select(TABLES[t].join(', '))
   switch (t) {
     case 'categories': case 'household_settlements': return q
@@ -16,7 +18,7 @@ function scoped(client: SupabaseClient, t: TableName, me: string) {
   }
 }
 
-async function fetchAll(client: SupabaseClient, t: TableName, me: string): Promise<Row[]> {
+async function fetchAll(client: Client, t: TableName, me: string): Promise<Row[]> {
   const out: Row[] = []
   const page = 1000
   for (let from = 0; ; from += page) {
@@ -29,12 +31,12 @@ async function fetchAll(client: SupabaseClient, t: TableName, me: string): Promi
   return out
 }
 
-export async function fetchMyData(client: SupabaseClient, me: string): Promise<BackupData> {
+export async function fetchMyData(client: Client, me: string): Promise<BackupData> {
   const entries = await Promise.all(TABLE_ORDER.map(async (t) => [t, await fetchAll(client, t, me)] as const))
   return Object.fromEntries(entries) as BackupData
 }
 
-export async function exportBackup(client: SupabaseClient, me: string): Promise<Backup> {
+export async function exportBackup(client: Client, me: string): Promise<Backup> {
   return buildBackup(me, await fetchMyData(client, me), new Date())
 }
 
@@ -46,12 +48,12 @@ const SERVER_FILLED: Partial<Record<TableName, string[]>> = {
   goal_contributions: ['created_by'],
 }
 
-export async function previewRestore(client: SupabaseClient, me: string, backup: Backup): Promise<RestorePlan> {
+export async function previewRestore(client: Client, me: string, backup: Backup): Promise<RestorePlan> {
   return planRestore(backup, await fetchMyData(client, me), me)
 }
 
 /** Grava o plano, tabela por tabela, em lotes. Para no primeiro erro e diz onde parou. */
-export async function runRestore(client: SupabaseClient, plan: RestorePlan, onProgress?: (msg: string) => void): Promise<number> {
+export async function runRestore(client: Client, plan: RestorePlan, onProgress?: (msg: string) => void): Promise<number> {
   let total = 0
   const write = async (t: TableName, rows: Row[]) => {
     const skip = SERVER_FILLED[t] ?? []
@@ -74,7 +76,7 @@ export async function runRestore(client: SupabaseClient, plan: RestorePlan, onPr
  * contas, cartões, importações, regras, modelos, itens pessoais de planejamento e decisões.
  * Itens da Casa criados no Planejar e os Pix de acerto ficam (são da casa).
  */
-export async function deleteMyData(client: SupabaseClient, me: string): Promise<void> {
+export async function deleteMyData(client: Client, me: string): Promise<void> {
   const steps: [string, () => PromiseLike<{ error: { message: string } | null }>][] = [
     ['decisões', () => client.from('suggestion_actions').delete().eq('owner_id', me)],
     ['metas', () => client.from('goals').delete().eq('scope', 'personal').eq('owner_id', me)],
