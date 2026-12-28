@@ -14,9 +14,19 @@ export function buildNotices(p: {
   const danger: Notice[] = []
   const risk: Notice[] = []
   const linkOf = (u: Upcoming) => (u.kind === 'bill' ? '/planejar?aba=contas' : '/contas')
+  // Faturas atrasadas do mesmo cartão viram um aviso só (com a quantidade)
+  const lateInvoices = new Map<string, Upcoming[]>()
   for (const u of p.upcoming) {
-    if (u.state === 'overdue') danger.push({ key: u.key, tone: 'danger', title: `${u.kind === 'bill' ? 'Conta atrasada' : 'Fatura atrasada'}: ${u.title.replace(/^Fatura /, '')}`, href: linkOf(u) })
+    if (u.state === 'overdue' && u.kind !== 'bill') {
+      const card = u.title.replace(/^Fatura /, '')
+      lateInvoices.set(card, [...(lateInvoices.get(card) ?? []), u])
+    } else if (u.state === 'overdue') danger.push({ key: u.key, tone: 'danger', title: `Conta atrasada: ${u.title}`, href: linkOf(u) })
     else if (u.state === 'today') risk.push({ key: u.key, tone: 'risk', title: `Vence hoje: ${u.title}`, href: linkOf(u) })
+  }
+  for (const [card, list] of lateInvoices) {
+    const first = list[0]
+    if (!first) continue
+    danger.push({ key: first.key, tone: 'danger', title: list.length === 1 ? `Fatura atrasada: ${card}` : `${list.length} faturas atrasadas: ${card}`, href: '/contas' })
   }
   for (const b of p.budgets) if (b.level === 'over') danger.push({ key: `budget:${b.id}`, tone: 'danger', title: `Orçamento estourado: ${b.name}`, href: '/planejar' })
   for (const i of p.closedInvoices) risk.push({ key: `closed:${i.cardName}|${i.due}`, tone: 'risk', title: `Fatura fechada para pagar: ${i.cardName}`, href: '/contas' })

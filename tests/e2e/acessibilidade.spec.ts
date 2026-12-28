@@ -8,6 +8,8 @@ const PAGES = ['', 'lancamentos', 'lancamentos?aba=categorias', 'novo', 'casa', 
   'economizar', 'contas', 'importar', 'ajustes']
 
 async function audit(page: Page, label: string) {
+  // Espera as animações de entrada (rise/grow/pop) terminarem: no meio delas as cores ainda estão apagadas
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity))
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   const problems = r.violations.map((v) => `${label}: ${v.id} (${v.impact}) — ${v.nodes.slice(0, 3).map((n) => `${n.target.join(' ')} ${n.html.slice(0, 120)} ${n.failureSummary ?? ''}`).join(' | ')}`)
   expect(problems).toEqual([])

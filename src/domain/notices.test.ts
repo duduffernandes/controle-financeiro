@@ -26,4 +26,16 @@ describe('central de avisos', () => {
     expect(buildNotices({ upcoming: [], budgets: [], toReview: 1, closedInvoices: [] })[0]?.title).toBe('1 lançamento a revisar')
     expect(buildNotices({ upcoming: [], budgets: [], toReview: 0, closedInvoices: [] })).toEqual([])
   })
+
+  it('várias faturas atrasadas do mesmo cartão viram um aviso só, com a quantidade', () => {
+    const n = buildNotices({
+      upcoming: [
+        up({ key: 'a', kind: 'invoice', title: 'Fatura Cartão Azul', state: 'overdue', date: '2026-10-10' }),
+        up({ key: 'b', kind: 'invoice', title: 'Fatura Cartão Azul', state: 'overdue', date: '2026-11-10' }),
+        up({ key: 'c', kind: 'invoice', title: 'Fatura Cartão Verde', state: 'overdue', date: '2026-11-10' }),
+      ],
+      budgets: [], toReview: 0, closedInvoices: [],
+    })
+    expect(n.map((x) => x.title)).toEqual(['2 faturas atrasadas: Cartão Azul', 'Fatura atrasada: Cartão Verde'])
+  })
 })
