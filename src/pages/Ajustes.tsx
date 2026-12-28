@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { RegrasCategoria } from '../components/RegrasCategoria'
 import { SeusDados } from '../components/SeusDados'
+import { LembretesAparelho } from '../components/LembretesAparelho'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { grantFor, useHousehold, useSetGrant, useUpdateMyName, type Grant, type Person } from '../data/household'
@@ -37,6 +38,7 @@ export function Ajustes() {
       <Aparencia />
       {meId && <SeusDados meId={meId} />}
       <Instalar />
+      <LembretesAparelho />
       <Section title="Ajuda" id="ajuda">
         <a href="https://github.com/duduffernandes/controle-financeiro/blob/main/docs/GUIA.md" target="_blank" rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-5 font-semibold shadow-sm">

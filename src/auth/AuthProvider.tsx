@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { clearLocalData } from '../lib/clearLocalData'
+import { disablePush } from '../data/push'
 
 export type AuthStatus =
   | { kind: 'loading' }
@@ -64,6 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [queryClient])
 
   const signOut = useCallback(async () => {
+    // Quem sair não continua recebendo lembretes neste aparelho
+    await disablePush().catch(() => undefined)
     await supabase.auth.signOut({ scope: 'local' })
     queryClient.clear()
     await clearLocalData()

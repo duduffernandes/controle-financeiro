@@ -74,6 +74,8 @@ export default defineConfig(({ mode, command }) => {
           navigateFallback: `${BASE}index.html`,
           runtimeCaching: [],
           cleanupOutdatedCaches: true,
+          // Lembretes: mostra a notificação recebida e abre o app ao tocar (public/push-sw.js)
+          importScripts: ['push-sw.js'],
         },
       }),
     ],
