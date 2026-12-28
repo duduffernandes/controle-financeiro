@@ -10,6 +10,8 @@ import { todayInSaoPaulo } from '../lib/dates'
 import { monthOf, shiftMonth } from '../lib/months'
 import { usePrefs } from '../lib/PrefsContext'
 import { toTx, useAccounts, useBudgets, useCards, useTransactions } from './finance'
+import { toIncomePlan, useIncomePlans } from './incomePlans'
+import { expectedIncomeEvents } from '../domain/incomePlans'
 
 /** Saldo, disponível, saldo previsto e próximos 30 dias: os números do Início (e do sino). */
 export function useHomeMoney() {
@@ -19,6 +21,7 @@ export function useHomeMoney() {
   const cards = useCards(meId || null)
   const txs = useTransactions(meId || null)
   const bills = useMyBills()
+  const incomePlans = useIncomePlans(meId || null)
   const today = todayInSaoPaulo()
   const { prefs } = usePrefs()
   const window = prefs.averageWindow
@@ -46,7 +49,12 @@ export function useHomeMoney() {
         .filter((i) => i.state === 'open' || i.state === 'closed')
         .map((i) => ({ cardId: c.id, cardName: c.nickname, due: i.due, amount: i.total - i.paid, state: i.state })))
     const invoicesDue = invoices.filter((i) => i.due <= cutoffDate(month, 31) && i.amount > 0).reduce((s, i) => s + i.amount, 0)
-    const projection = projectedBalance({ balance: bank, incomeThisMonth: income.get(month) ?? 0, incomeAverageFullMonth: incomeAverage, billsDueRest: billsDue, invoicesDueRest: invoicesDue })
+    // Com entradas previstas cadastradas, o que falta entrar delas substitui a média
+    const plans = (incomePlans.data ?? []).map(toIncomePlan).filter((p) => !p.archived)
+    const incomeRows = all.filter((t) => t.kind === 'income').map((t) => ({ date: t.date, amountCents: t.amountCents, description: t.description }))
+    const plannedIncomeRest = plans.length > 0
+      ? expectedIncomeEvents(plans, incomeRows, today, cutoffDate(month, 31)).reduce((s, e) => s + e.amountCents, 0) : null
+    const projection = projectedBalance({ balance: bank, incomeThisMonth: income.get(month) ?? 0, incomeAverageFullMonth: incomeAverage, billsDueRest: billsDue, invoicesDueRest: invoicesDue, plannedIncomeRest })
     const in30 = new Date(Date.parse(`${today}T12:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10)
     const byId = new Map(bills.rows.map((b) => [b.id, b]))
     const upcoming = next30Days({
@@ -57,8 +65,8 @@ export function useHomeMoney() {
       }),
       invoices,
     })
-    return { bank, saved, debts, billsDue, invoicesDue, projection, upcoming, available: availableNow(bank, debts.map((d) => d.debt), billsDue), hasAccounts: active.length > 0 }
-  }, [accounts.data, cards.data, txs.data, today, bills.rows, bills.paidKeys, meId, window])
+    return { bank, saved, debts, billsDue, invoicesDue, projection, upcoming, available: availableNow(bank, debts.map((d) => d.debt), billsDue), hasAccounts: active.length > 0, usesPlans: plannedIncomeRest !== null }
+  }, [accounts.data, cards.data, txs.data, today, bills.rows, bills.paidKeys, meId, window, incomePlans.data])
 
   return { money, loading: accounts.isPending || txs.isPending || cards.isPending || bills.loading }
 }

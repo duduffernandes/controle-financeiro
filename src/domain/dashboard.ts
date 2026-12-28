@@ -199,12 +199,14 @@ export function monthSeries(valueUpTo: (m: YearMonth, day: number) => Cents, tod
 /**
  * Saldo previsto = saldo de hoje (corrente + dinheiro) + receita que ainda costuma entrar
  * − contas até o fim do mês − faturas que vencem até o fim do mês (não pagas).
- * Receita esperada = max(0, média de receita dos meses completos com dados − o que já entrou neste mês).
+ * Receita esperada = o que falta entrar das entradas previstas (`plannedIncomeRest`, quando a pessoa cadastrou alguma)
+ * ou, sem elas, max(0, média de receita dos meses completos com dados − o que já entrou neste mês).
  */
 export function projectedBalance(p: {
   balance: Cents; incomeThisMonth: Cents; incomeAverageFullMonth: Cents | null; billsDueRest: Cents; invoicesDueRest: Cents
+  plannedIncomeRest?: Cents | null
 }): { projected: Cents; expectedIncome: Cents } {
-  const expectedIncome = Math.max(0, (p.incomeAverageFullMonth ?? 0) - p.incomeThisMonth)
+  const expectedIncome = p.plannedIncomeRest ?? Math.max(0, (p.incomeAverageFullMonth ?? 0) - p.incomeThisMonth)
   return { projected: p.balance + expectedIncome - p.billsDueRest - p.invoicesDueRest, expectedIncome }
 }
 

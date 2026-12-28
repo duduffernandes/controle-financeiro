@@ -88,3 +88,25 @@ test('A revisar em lote: um toque categoriza o grupo e cria a regra', async ({ p
   const rules = await edu.from('category_rules').select('pattern')
   expect(rules.data?.map((r) => r.pattern)).toContain('amazon br')
 })
+
+test('Entradas previstas: sugestão a partir das receitas, criar e ela vira entrada cadastrada', async ({ page }) => {
+  await resetFixtures()
+  const edu = await signIn('eduardo')
+  const acc = await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
+  const m = monthOf(todayInSaoPaulo())
+  await edu.from('transactions').insert([
+    { kind: 'income', scope: 'personal', date: `${shiftMonth(m, -2)}-05`, amount_cents: 400000, account_id: acc.data?.id, description: 'EMPRESA EXEMPLO SALARIO' },
+    { kind: 'income', scope: 'personal', date: `${shiftMonth(m, -1)}-05`, amount_cents: 400000, account_id: acc.data?.id, description: 'EMPRESA EXEMPLO SALARIO' },
+  ])
+  await login(page)
+  await page.goto('./#/planejar?aba=entradas')
+  await expect(page.getByRole('heading', { name: 'Encontramos entradas que se repetem' })).toBeVisible()
+  await page.getByRole('button', { name: 'Criar entrada EMPRESA EXEMPLO SALARIO' }).click()
+  await page.getByLabel('Nome').fill('Salário')
+  await page.getByRole('button', { name: 'Salvar' }).click()
+  await expect(page.getByText('Entrada cadastrada.')).toBeVisible()
+  const lista = page.getByRole('list', { name: 'Entradas previstas' })
+  await expect(lista).toContainText('Salário')
+  await expect(lista).toContainText('Todo dia 5')
+  await expect(page.getByRole('heading', { name: 'Encontramos entradas que se repetem' })).toHaveCount(0)
+})

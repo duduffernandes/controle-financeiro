@@ -90,6 +90,7 @@ export async function deleteMyData(client: Client, me: string): Promise<void> {
     ['metas', () => client.from('goals').delete().eq('scope', 'personal').eq('owner_id', me)],
     ['contas a pagar', () => client.from('bills').delete().eq('scope', 'personal').eq('owner_id', me)],
     ['orçamentos', () => client.from('budgets').delete().eq('scope', 'personal').eq('owner_id', me)],
+    ['entradas previstas', () => client.from('income_plans').delete().eq('owner_id', me)],
     ['regras', () => client.from('category_rules').delete().eq('owner_id', me)],
     ['modelos', () => client.from('import_templates').delete().eq('owner_id', me)],
     ['comentários', () => client.from('expense_comments').delete().eq('author_id', me)],

@@ -120,3 +120,11 @@ describe('restauração de categorias em grupos', () => {
     expect(b.data.categories[0]).toEqual({ id: 'x', name: 'A', kind: 'expense', parent_id: null, icon: 'house', color: 'blue' })
   })
 })
+
+describe('entradas previstas na cópia', () => {
+  it('vão na cópia e voltam; conta que não existe mais perde o vínculo', () => {
+    const b = buildBackup(ME, { income_plans: [{ id: 'i1', owner_id: ME, description: 'Salário', amount_cents: 100, varies: false, day: 5, account_id: 'sumiu', archived: false }] }, new Date(0))
+    const plan = planRestore(b, empty(), ME)
+    expect(plan.insert.income_plans).toEqual([{ id: 'i1', owner_id: ME, description: 'Salário', amount_cents: 100, varies: false, day: 5, account_id: null, archived: false }])
+  })
+})

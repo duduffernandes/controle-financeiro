@@ -5,11 +5,13 @@ import { useViewer } from './viewer'
 import { orderedBlocks, visibleSections, type HomeBlockKey, type HomeSectionKey } from '../domain/homeSections'
 import { useToast } from '../components/Toast'
 
-const prefsSchema = z.object({ home_hidden: z.array(z.string()), home_order: z.array(z.string()) })
-type Prefs = { hidden: string[]; order: string[] }
-const EMPTY: Prefs = { hidden: [], order: [] }
+const prefsSchema = z.object({ home_hidden: z.array(z.string()), home_order: z.array(z.string()), dismissed: z.array(z.string()) })
+type Prefs = { hidden: string[]; order: string[]; dismissed: string[] }
+const EMPTY: Prefs = { hidden: [], order: [], dismissed: [] }
+/** O banco guarda até 200 sugestões dispensadas: as mais antigas saem primeiro. */
+const MAX_DISMISSED = 200
 
-/** O que escondi e a ordem do Início. Segue o login (fica no banco); sem linha = padrão. */
+/** O que escondi e a ordem do Início; sugestões que dispensei ("Agora não"). Segue o login (fica no banco); sem linha = padrão. */
 export function useHomePrefs() {
   const { meId } = useViewer()
   const qc = useQueryClient()
@@ -19,17 +21,17 @@ export function useHomePrefs() {
     queryKey: key,
     enabled: meId !== null,
     queryFn: async (): Promise<Prefs> => {
-      const { data, error } = await supabase.from('user_preferences').select('home_hidden, home_order').maybeSingle()
+      const { data, error } = await supabase.from('user_preferences').select('home_hidden, home_order, dismissed').maybeSingle()
       if (error) throw new Error(error.message)
       if (!data) return EMPTY
       const p = prefsSchema.parse(data)
-      return { hidden: p.home_hidden, order: p.home_order }
+      return { hidden: p.home_hidden, order: p.home_order, dismissed: p.dismissed }
     },
   })
   const save = useMutation({
     mutationFn: async (next: Prefs) => {
       const { error } = await supabase.from('user_preferences')
-        .upsert({ home_hidden: next.hidden, home_order: next.order }, { onConflict: 'owner_id' })
+        .upsert({ home_hidden: next.hidden, home_order: next.order, dismissed: next.dismissed }, { onConflict: 'owner_id' })
       if (error) throw new Error(error.message)
     },
     onMutate: async (next) => {
@@ -52,7 +54,9 @@ export function useHomePrefs() {
     isVisible: (k: HomeSectionKey) => visible.has(k),
     setHidden: (hidden: string[]) => save.mutate({ ...prefs, hidden }),
     setOrder: (order: string[]) => save.mutate({ ...prefs, order }),
-    reset: () => save.mutate(EMPTY),
+    reset: () => save.mutate({ ...EMPTY, dismissed: prefs.dismissed }),
+    dismissed: new Set(prefs.dismissed),
+    dismiss: (key: string) => save.mutate({ ...prefs, dismissed: [...prefs.dismissed.filter((k) => k !== key), key].slice(-MAX_DISMISSED) }),
     loading: q.isPending && meId !== null,
   }
 }

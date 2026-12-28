@@ -15,6 +15,7 @@ export const TABLES = {
   categories: ['id', 'name', 'kind', 'sort_order', 'archived', 'parent_id', 'icon', 'color'],
   accounts: ['id', 'owner_id', 'institution', 'nickname', 'type', 'reference_balance_cents', 'reference_date', 'archived'],
   cards: ['id', 'owner_id', 'institution', 'nickname', 'last4', 'closing_day', 'due_day', 'payment_account_id', 'archived'],
+  income_plans: ['id', 'owner_id', 'description', 'amount_cents', 'varies', 'day', 'account_id', 'archived'],
   import_batches: ['id', 'owner_id', 'account_id', 'card_id', 'format', 'bank', 'period_start', 'period_end', 'row_count'],
   transactions: ['id', 'owner_id', 'kind', 'scope', 'date', 'amount_cents', 'account_id', 'card_id', 'transfer_account_id', 'direction',
     'category_id', 'description', 'original_description', 'notes', 'installment_group_id', 'installment_number', 'installment_total',
@@ -36,7 +37,7 @@ export const TABLE_ORDER = Object.keys(TABLES) as TableName[]
 export type BackupData = Record<TableName, Row[]>
 
 export const TABLE_LABEL: Record<TableName, string> = {
-  categories: 'categorias', accounts: 'contas', cards: 'cartões', import_batches: 'importações', transactions: 'lançamentos',
+  categories: 'categorias', accounts: 'contas', cards: 'cartões', income_plans: 'entradas previstas', import_batches: 'importações', transactions: 'lançamentos',
   expense_comments: 'comentários', category_rules: 'regras de categoria', import_templates: 'modelos de CSV',
   household_settlements: 'Pix de acerto', budgets: 'orçamentos', bills: 'contas a pagar', bill_payments: 'pagamentos de contas',
   goals: 'metas', goal_contributions: 'aportes', suggestion_actions: 'decisões sobre sugestões',
@@ -181,6 +182,7 @@ export function planRestore(backup: Backup, current: BackupData, me: string): Re
   }
   // Ordem dentro de cartões/contas: cartão cujo débito automático aponta para conta inexistente perde o vínculo
   insert.cards = insert.cards.map((c) => (c.payment_account_id && !has('accounts', c.payment_account_id) ? { ...c, payment_account_id: null } : c))
+  insert.income_plans = insert.income_plans.map((p) => (p.account_id && !has('accounts', p.account_id) ? { ...p, account_id: null } : p))
   return { newCategories, insert, skipped, notYours }
 }
 

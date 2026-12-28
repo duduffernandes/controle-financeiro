@@ -69,7 +69,7 @@ export function Inicio() {
       ))
       case 'previsto': return isVisible('previsto') && !loadingMoney && money.hasAccounts && (
         <SaldoPrevisto balance={money.bank} expectedIncome={money.projection.expectedIncome} bills={money.billsDue}
-          invoices={money.invoicesDue} projected={money.projection.projected} monthName={monthLabel(monthOf(today))} />
+          invoices={money.invoicesDue} projected={money.projection.projected} monthName={monthLabel(monthOf(today))} usesPlans={money.usesPlans} />
       )
       case 'faturas': return isVisible('faturas') && <FaturasCartoes meId={id} today={today} />
       case 'resumo': return isVisible('resumo') && <ResumoMes meId={id} today={today} />

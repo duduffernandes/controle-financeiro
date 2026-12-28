@@ -167,3 +167,11 @@ describe('12 meses por categoria', () => {
     expect(categoryMonths(rows, new Set(['alim', 'mercado']), '2026-12', 12)).toHaveLength(12)
   })
 })
+
+describe('saldo previsto com entradas cadastradas', () => {
+  it('usa o que falta entrar das entradas previstas no lugar da média', () => {
+    expect(projectedBalance({ balance: 10000, incomeThisMonth: 0, incomeAverageFullMonth: 500000, billsDueRest: 2000, invoicesDueRest: 3000, plannedIncomeRest: 40000 }))
+      .toEqual({ projected: 45000, expectedIncome: 40000 })
+    expect(projectedBalance({ balance: 10000, incomeThisMonth: 0, incomeAverageFullMonth: 500000, billsDueRest: 0, invoicesDueRest: 0, plannedIncomeRest: 0 }).expectedIncome).toBe(0)
+  })
+})

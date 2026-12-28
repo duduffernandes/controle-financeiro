@@ -5,9 +5,11 @@ import { Orcamento } from '../components/plan/Orcamento'
 import { ContasPagar } from '../components/plan/ContasPagar'
 import { Parcelas } from '../components/plan/Parcelas'
 import { Metas } from '../components/plan/Metas'
+import { Entradas } from '../components/plan/Entradas'
 
 const TABS = [
   ['orcamento', 'Orçamento'],
+  ['entradas', 'Entradas'],
   ['contas', 'Contas a pagar'],
   ['parcelas', 'Parcelas e faturas'],
   ['metas', 'Metas'],
@@ -37,8 +39,9 @@ export function Planejar() {
           </button>
         ))}
       </nav>
-      {tab !== 'parcelas' && <ScopeSwitch value={scope} onChange={(v) => set('de', v === 'household' ? 'casa' : 'meu')} otherName={otherName} />}
+      {tab !== 'parcelas' && tab !== 'entradas' && <ScopeSwitch value={scope} onChange={(v) => set('de', v === 'household' ? 'casa' : 'meu')} otherName={otherName} />}
       {tab === 'orcamento' && <Orcamento key={scope} scope={scope} />}
+      {tab === 'entradas' && <Entradas />}
       {tab === 'contas' && <ContasPagar key={scope} scope={scope} />}
       {tab === 'parcelas' && <Parcelas />}
       {tab === 'metas' && <Metas key={scope} scope={scope} />}
