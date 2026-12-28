@@ -175,6 +175,23 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Lançamentos: resumo Entradas/Saídas/Resultado, abas `?aba=categorias` (grupos com total do mês; a barra do orçamento conta só os gastos PESSOAIS) e
   Transações por dia ("HOJE, 22 DEZ"). `?categoria=<grupo>` inclui as subcategorias.
 
+## Uso diário (Fase 9)
+
+- Fatura pelo **vencimento**: `transactions.invoice_due` (só com cartão). `cardInvoices` usa `invoiceDue` quando houver;
+  pagamento com `invoice_due` paga só aquela fatura; sem ele, abate as mais antigas. "Já paguei" (`home/JaPaguei.tsx`)
+  cria um `card_payment` de hoje com `invoice_due` da fatura (não cria gasto).
+- Leitores do Itaú no navegador (`src/import/`): `pdfText` (pdf.js, senha só em memória, duas colunas cortadas no
+  cabeçalho "DATA" da direita), `itauPdf` (fatura; confere o total e os 4 últimos dígitos: cartão errado bloqueia),
+  `itauExtratoPdf` (extrato; confere o saldo de cada dia), `xlsx` + `itauXlsx` (fatura aberta em Excel, com fflate).
+  Parcela 2+ é datada no mês anterior ao vencimento (`billing.ts`). Pagamento da fatura no extrato e na fatura vira
+  `card_payment` (o outro lado é marcado); duplicata entre arquivos diferentes = `other_file`.
+  Nubank (Camila): ainda sem modelo; aguardando amostra em `amostras-privadas/`.
+- Busca dos Lançamentos: texto ou valor ("150,90" exato; "150" acha 150,00–150,99) e período De/Até (todos os meses);
+  regras em `src/domain/search.ts`. Atalhos do Novo lançamento: `src/domain/shortcuts.ts` (5 mais repetidos em 120 dias).
+- Início: ordem dos blocos em `user_preferences.home_order` (`HOME_BLOCKS`, `orderedBlocks`, `moveBlock`; setas em
+  Personalizar). Alertas ficam sempre no topo. "Meta mais próxima" (`nearestGoal`; só minhas e da Casa).
+- "Categorias contra a média": abrir um grupo mostra os 12 meses (`categoryMonths`) com média dos meses inteiros com dados.
+
 ## Comandos
 
 ```bash
