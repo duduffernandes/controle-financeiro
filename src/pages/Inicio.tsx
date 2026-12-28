@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { useBudgetAlerts, useHomeMoney } from '../data/homeMoney'
 import { labelOf } from '../domain/categoryTree'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
@@ -6,21 +7,14 @@ import { useHousehold } from '../data/household'
 import { whoSeesMyData } from '../lib/accessSummary'
 import { Notice } from '../components/ui'
 import { Money } from '../components/Money'
-import { toTx, useAccounts, useCards, useCategories, useHouseholdExpenses, useTransactions } from '../data/finance'
-import { availableNow, currentBalance, nextDueDate, openCardDebt } from '../domain/rules'
+import { useCategories, useHouseholdExpenses } from '../data/finance'
 import { greetingInSaoPaulo, todayInSaoPaulo } from '../lib/dates'
-import { monthLabel, monthOf, shiftMonth } from '../lib/months'
-import { cutoffDate } from '../domain/average'
-import { usePrefs } from '../lib/PrefsContext'
+import { monthLabel, monthOf } from '../lib/months'
 import { toBill, useMyBills } from '../components/plan/ContasPagar'
-import { useMonthlyByCategory } from '../components/plan/Orcamento'
-import { billsDueThisMonth, budgetStatus, openOccurrences } from '../domain/planning'
-import { useBudgets } from '../data/finance'
+import { openOccurrences } from '../domain/planning'
 import { useSavings } from '../components/save/useSavings'
 import { SavingCard } from './Economizar'
 import { FaturasCartoes, ResumoMes, SaldoContaCorrente } from '../components/home/Painel'
-import { next30Days, projectedBalance } from '../domain/dashboard'
-import { cardInvoices } from '../domain/planning'
 import { Analise } from '../components/home/Analise'
 import { Proximos30 } from '../components/home/Proximos30'
 import { SaldoPrevisto } from '../components/home/SaldoPrevisto'
@@ -34,52 +28,12 @@ export function Inicio() {
   const meId = status.kind === 'ready' ? status.session.user.id : ''
   const hasMfa = status.kind === 'ready' && status.hasMfa
   const { data, isPending, isError, refetch } = useHousehold()
-  const accounts = useAccounts(meId || null)
-  const cards = useCards(meId || null)
-  const txs = useTransactions(meId || null)
   const household = useHouseholdExpenses()
   const bills = useMyBills()
   const today = todayInSaoPaulo()
   const { isVisible } = useHomePrefs()
-  const { prefs } = usePrefs()
-  const window = prefs.averageWindow
 
-  const money = useMemo(() => {
-    const all = (txs.data ?? []).map(toTx)
-    const active = (accounts.data ?? []).filter((a) => !a.archived)
-    const bal = (types: string[]) => active.filter((a) => types.includes(a.type)).reduce((s, a) => s + currentBalance(
-      { id: a.id, ownerId: a.owner_id, referenceBalanceCents: a.reference_balance_cents, referenceDate: a.reference_date }, all, today), 0)
-    const bank = bal(['checking', 'cash'])
-    const saved = bal(['savings', 'investment'])
-    const debts = (cards.data ?? []).filter((c) => !c.archived).map((c) => ({ card: c, debt: openCardDebt(all, c.id, today), due: nextDueDate(today, c.due_day) }))
-    // Contas que saem do MEU bolso: minhas pessoais e as da Casa que eu costumo pagar
-    const mineToPay = bills.rows.filter((b) => b.scope === 'personal' || b.payer_id === meId).map(toBill)
-    const billsDue = billsDueThisMonth(mineToPay, bills.paidKeys, today)
-    // Saldo previsto: receita média dos meses completos com dados (janela escolhida) e faturas que vencem no mês
-    const month = monthOf(today)
-    const income = new Map<string, number>()
-    for (const t of all) if (t.kind === 'income') income.set(monthOf(t.date), (income.get(monthOf(t.date)) ?? 0) + t.amountCents)
-    const dataMonths = new Set(all.map((t) => monthOf(t.date)))
-    const prev = Array.from({ length: window }, (_, i) => shiftMonth(month, -(i + 1))).filter((m) => dataMonths.has(m))
-    const incomeAverage = prev.length ? Math.round(prev.reduce((s, m) => s + (income.get(m) ?? 0), 0) / prev.length) : null
-    const invoices = (cards.data ?? []).filter((c) => !c.archived).flatMap((c) =>
-      cardInvoices(all, { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }, today)
-        .filter((i) => i.state === 'open' || i.state === 'closed')
-        .map((i) => ({ cardId: c.id, cardName: c.nickname, due: i.due, amount: i.total - i.paid, state: i.state })))
-    const invoicesDue = invoices.filter((i) => i.due <= cutoffDate(month, 31) && i.amount > 0).reduce((s, i) => s + i.amount, 0)
-    const projection = projectedBalance({ balance: bank, incomeThisMonth: income.get(month) ?? 0, incomeAverageFullMonth: incomeAverage, billsDueRest: billsDue, invoicesDueRest: invoicesDue })
-    const in30 = new Date(Date.parse(`${today}T12:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10)
-    const byId = new Map(bills.rows.map((b) => [b.id, b]))
-    const upcoming = next30Days({
-      today,
-      bills: openOccurrences(mineToPay, bills.paidKeys, today, in30).map((o) => {
-        const b = byId.get(o.billId)
-        return { ...o, title: `${b?.description ?? 'Conta'}${b?.scope === 'household' ? ' (Casa)' : ''}`, subtitle: b?.card_id ? 'No cartão' : b?.scope === 'household' ? 'Casa' : 'Pessoal' }
-      }),
-      invoices,
-    })
-    return { bank, saved, debts, billsDue, invoicesDue, projection, upcoming, available: availableNow(bank, debts.map((d) => d.debt), billsDue), hasAccounts: active.length > 0 }
-  }, [accounts.data, cards.data, txs.data, today, bills.rows, bills.paidKeys, meId, window])
+  const { money, loading: loadingMoney } = useHomeMoney()
 
   const upcomingBills = useMemo(() => {
     const in7 = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10)
@@ -107,7 +61,6 @@ export function Inicio() {
 
   const me = data.people.find((p) => p.id === meId)
   const visibility = whoSeesMyData(meId, data.people, data.grants)
-  const loadingMoney = accounts.isPending || txs.isPending || cards.isPending
 
   return (
     <div className="flex flex-col gap-6">
@@ -170,19 +123,8 @@ export function Inicio() {
 
 /** Orçamentos do mês em 80% ou mais (meus e da Casa). */
 function BudgetAlerts({ today }: { today: string }) {
-  const { meId } = useAuthIds()
-  const budgets = useBudgets()
-  const personal = useMonthlyByCategory('personal')
-  const house = useMonthlyByCategory('household')
   const categories = useCategories()
-  const month = monthOf(today)
-  const alerts = (budgets.data ?? [])
-    .filter((b) => b.scope === 'household' || b.owner_id === meId)
-    .map((b) => {
-      const src = b.scope === 'household' ? house : personal
-      return { b, st: budgetStatus(src.byCategory.get(b.category_id)?.get(month) ?? 0, b.limit_cents, month, today) }
-    })
-    .filter((a) => a.st.level !== 'ok')
+  const alerts = useBudgetAlerts(today)
   if (alerts.length === 0) return null
   const name = (id: string) => labelOf(categories.data ?? [], id)
   return (
@@ -201,10 +143,6 @@ function BudgetAlerts({ today }: { today: string }) {
   )
 }
 
-function useAuthIds() {
-  const { status } = useAuth()
-  return { meId: status.kind === 'ready' ? status.session.user.id : null }
-}
 
 /** A principal sugestão de economia (visão "Meu"). */
 function TopSaving() {

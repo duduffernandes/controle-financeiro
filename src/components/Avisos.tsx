@@ -1,0 +1,72 @@
+import { useMemo, useRef } from 'react'
+import { Link } from 'react-router'
+import { useAuth } from '../auth/AuthProvider'
+import { useCategories, useTransactions } from '../data/finance'
+import { useBudgetAlerts, useHomeMoney } from '../data/homeMoney'
+import { labelOf } from '../domain/categoryTree'
+import { buildNotices } from '../domain/notices'
+import { todayInSaoPaulo } from '../lib/dates'
+import { Icon } from './icons'
+
+/** Sino com a central de avisos: calculada no aparelho com os dados que a pessoa já carrega. */
+export function AvisosButton() {
+  const { status } = useAuth()
+  const meId = status.kind === 'ready' ? status.session.user.id : null
+  const today = todayInSaoPaulo()
+  const { money, loading } = useHomeMoney()
+  const budgets = useBudgetAlerts(today)
+  const txs = useTransactions(meId)
+  const categories = useCategories()
+  const dialog = useRef<HTMLDialogElement>(null)
+
+  const notices = useMemo(() => buildNotices({
+    upcoming: money.upcoming,
+    budgets: budgets.map(({ b, st }) => ({
+      id: b.id, name: `${labelOf(categories.data ?? [], b.category_id)}${b.scope === 'household' ? ' (Casa)' : ''}`,
+      level: st.level, pct: st.pct,
+    })),
+    toReview: (txs.data ?? []).filter((t) => t.needs_review).length,
+    closedInvoices: [],
+  }), [money.upcoming, budgets, txs.data, categories.data])
+
+  const n = loading ? 0 : notices.length
+  const danger = notices.some((x) => x.tone === 'danger')
+  const close = () => dialog.current?.close()
+
+  return (
+    <>
+      <button type="button" aria-label={`Avisos: ${n === 0 ? 'nenhum' : n}`} aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+        className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-card text-ink transition hover:bg-card2 active:scale-[.95]">
+        <Icon name="bell" size={20} />
+        {n > 0 && (
+          <span aria-hidden="true" className={`pop absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs font-bold text-white ${danger ? 'bg-bad' : 'bg-warn'}`}>{n}</span>
+        )}
+      </button>
+      <dialog ref={dialog} aria-labelledby="avisos-titulo"
+        onClick={(e) => { if (e.target === dialog.current) close() }}
+        className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl bg-card p-5 text-ink shadow-xl backdrop:bg-ink/40">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <h2 id="avisos-titulo" className="text-lg font-bold">Avisos</h2>
+          <button type="button" onClick={close} aria-label="Fechar avisos"
+            className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-card2"><Icon name="x" size={20} /></button>
+        </div>
+        {notices.length === 0 ? (
+          <p className="flex items-center gap-2 py-4"><Icon name="check" size={22} className="text-ok" /> Tudo em dia.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {notices.map((x) => (
+              <li key={x.key}>
+                <Link to={x.href} onClick={close}
+                  className={`flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2 font-semibold ${x.tone === 'danger' ? 'bg-bad-bg' : 'bg-warn-bg'}`}>
+                  <Icon name={x.tone === 'danger' ? 'danger' : 'risk'} size={20} className={`shrink-0 ${x.tone === 'danger' ? 'text-bad' : 'text-warn'}`} />
+                  <span>{x.title}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </dialog>
+    </>
+  )
+}

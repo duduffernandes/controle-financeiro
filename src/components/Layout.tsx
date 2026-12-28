@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { HideValuesButton } from './Money'
 import { Icon, type IconName } from './icons'
+import { AvisosButton } from './Avisos'
 import { Lion } from './Lion'
 
 const inicio = { to: '/', label: 'Início', icon: 'home' as IconName }
@@ -40,7 +41,7 @@ export function Layout() {
             <NavLink key={i.to} to={i.to} end={i.to === '/'} className={linkClass}><Icon name={i.icon} size={20} />{i.label}</NavLink>
           ))}
         </nav>
-        <div className="mt-auto"><HideValuesButton /></div>
+        <div className="mt-auto flex items-center gap-2"><AvisosButton /><HideValuesButton /></div>
       </aside>
       <div className="flex items-center gap-1 px-4 pt-3 md:hidden">
         <Link to="/" className="mr-auto flex items-center gap-2">
@@ -48,6 +49,7 @@ export function Layout() {
           <span className="text-sm font-extrabold leading-tight">Controle<br />Financeiro</span>
         </Link>
         <HideValuesButton />
+        <AvisosButton />
         <NavLink to="/ajustes" aria-label="Ajustes"
           className={({ isActive }) => `flex h-11 w-11 items-center justify-center rounded-2xl ${isActive ? 'bg-brand text-brand-ink' : 'bg-card text-ink'}`}>
           <Icon name="gear" size={20} />

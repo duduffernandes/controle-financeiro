@@ -128,3 +128,25 @@ test('início Céu: gráficos que abrem o grupo, próximos 30 dias e valores ocu
   await page.getByRole('button', { name: 'Ocultar valores' }).first().click()
   await expect(page.locator('main')).not.toContainText(/R\$\s?\d/)
 })
+
+test('sino de avisos: conta atrasada e lançamento a revisar', async ({ page }) => {
+  await resetFixtures()
+  const e = await signIn('eduardo')
+  const today = todayInSaoPaulo()
+  const ago5 = new Date(Date.parse(`${today}T12:00:00Z`) - 5 * 86_400_000).toISOString().slice(0, 10)
+  const acc = (await e.from('accounts').insert({ institution: 'Banco Fictício', nickname: 'Corrente', type: 'checking', reference_balance_cents: 100000, reference_date: '2020-01-01' }).select('id').single<{ id: string }>()).data
+  const t = await e.from('transactions').insert({ kind: 'expense', date: today, amount_cents: 1500, description: 'Loja desconhecida', account_id: acc?.id, needs_review: true })
+  if (t.error) throw t.error
+  const b = await e.from('bills').insert({ scope: 'personal', description: 'Condomínio', amount_cents: 70000, first_due: ago5, recurrence: 'none' })
+  if (b.error) throw b.error
+
+  await login(page)
+  const sino = page.getByRole('button', { name: 'Avisos: 2' })
+  await expect(sino).toBeVisible()
+  await sino.click()
+  const dialog = page.getByRole('dialog', { name: 'Avisos' })
+  await expect(dialog.getByRole('link', { name: 'Conta atrasada: Condomínio' })).toBeVisible()
+  await dialog.getByRole('link', { name: '1 lançamento a revisar' }).click()
+  await expect(page).toHaveURL(/lancamentos\?revisar=1/)
+  await expect(page.getByText('Loja desconhecida')).toBeVisible()
+})
