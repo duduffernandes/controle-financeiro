@@ -9,7 +9,8 @@ export const supabase = createClient(env.VITE_SUPABASE_URL, env.VITE_SUPABASE_PU
     detectSessionInUrl: true,
     persistSession: true,
     autoRefreshToken: true,
-    storageKey: 'cf-auth',
+    // Chave nova: descarta o login salvo do projeto Supabase antigo.
+    storageKey: 'cf-auth-pessoal',
   },
 })
 
