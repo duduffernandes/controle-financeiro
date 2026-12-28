@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { daysInMonth, formatDateBR, isIsoDate, parseDateBR, todayInSaoPaulo } from './dates'
+import { daysInMonth, formatDateBR, isIsoDate, parseDateBR, todayInSaoPaulo, greetingInSaoPaulo } from './dates'
 
 describe('datas', () => {
   it('formata dd/mm/aaaa', () => expect(formatDateBR('2026-02-03')).toBe('03/02/2026'))
@@ -24,5 +24,14 @@ describe('datas', () => {
   it('hoje em São Paulo na virada de ano (UTC já é dia 1º)', () => {
     // 01/01/2027 02:00 UTC = 31/12/2026 23:00 em São Paulo (UTC-3)
     expect(todayInSaoPaulo(new Date('2027-01-01T02:00:00Z'))).toBe('2026-12-31')
+  })
+})
+
+describe('saudação pelo horário de São Paulo', () => {
+  it('bom dia, boa tarde e boa noite', () => {
+    expect(greetingInSaoPaulo(new Date('2026-12-28T11:00:00Z'))).toBe('Bom dia') // 8h
+    expect(greetingInSaoPaulo(new Date('2026-12-28T15:00:00Z'))).toBe('Boa tarde') // 12h
+    expect(greetingInSaoPaulo(new Date('2026-12-28T21:30:00Z'))).toBe('Boa noite') // 18h30
+    expect(greetingInSaoPaulo(new Date('2026-12-28T06:00:00Z'))).toBe('Boa noite') // 3h
   })
 })

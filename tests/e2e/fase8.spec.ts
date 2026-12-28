@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { PASSWORD, USERS, resetFixtures, signIn } from '../db/helpers'
+import { todayInSaoPaulo } from '../../src/lib/dates'
+import { monthOf, shiftMonth } from '../../src/lib/months'
 
 async function login(page: Page, who: 'eduardo' | 'camila' = 'eduardo') {
   await page.goto('./')
@@ -77,4 +79,52 @@ test('início personalizável por login', async ({ page }) => {
   await page.getByRole('button', { name: 'Restaurar padrão' }).click()
   await page.getByRole('button', { name: 'Pronto' }).click()
   await expect(page.getByRole('region', { name: /até o dia/ })).toBeVisible()
+})
+
+test('início Céu: gráficos que abrem o grupo, próximos 30 dias e valores ocultos', async ({ page }) => {
+  await resetFixtures()
+  const e = await signIn('eduardo')
+  const cats = (await e.from('categories').select('id, name, parent_id')).data as { id: string; name: string; parent_id: string | null }[]
+  const id = (n: string) => cats.find((c) => c.name === n && c.parent_id !== null)?.id
+  const today = todayInSaoPaulo()
+  const prev = `${shiftMonth(monthOf(today), -1)}-01`
+  const in2 = new Date(Date.parse(`${today}T12:00:00Z`) + 2 * 86_400_000).toISOString().slice(0, 10)
+  const acc = (await e.from('accounts').insert({ institution: 'Banco Fictício', nickname: 'Corrente', type: 'checking', reference_balance_cents: 500000, reference_date: '2020-01-01' }).select('id').single<{ id: string }>()).data
+  const r = await e.from('transactions').insert([
+    { kind: 'expense', date: today, amount_cents: 30000, description: 'Mercado do bairro', account_id: acc?.id, category_id: id('Mercado') },
+    { kind: 'expense', date: today, amount_cents: 12000, description: 'Jantar', account_id: acc?.id, category_id: id('Restaurantes') },
+    { kind: 'expense', date: today, amount_cents: 8000, description: 'Posto', account_id: acc?.id, category_id: id('Combustível') },
+    { kind: 'expense', date: prev, amount_cents: 20000, description: 'Mercado antigo', account_id: acc?.id, category_id: id('Mercado') },
+    { kind: 'expense', date: prev, amount_cents: 15000, description: 'Jantar antigo', account_id: acc?.id, category_id: id('Restaurantes') },
+  ])
+  if (r.error) throw r.error
+  const b = await e.from('bills').insert({ scope: 'personal', description: 'Aluguel', amount_cents: 150000, first_due: in2, recurrence: 'monthly' })
+  if (b.error) throw b.error
+
+  await login(page)
+  const cat = page.getByRole('region', { name: 'Categorias contra a média' })
+  await expect(cat.getByText('Alimentação')).toBeVisible()
+  await cat.getByRole('button', { name: 'Abrir Alimentação' }).click()
+  await expect(cat.getByText('Mercado', { exact: true })).toBeVisible()
+  await expect(cat.getByText('Restaurantes', { exact: true })).toBeVisible()
+  await cat.getByRole('button', { name: 'Todos os grupos' }).click()
+  await expect(cat.getByRole('button', { name: 'Abrir Transporte' })).toBeVisible()
+
+  const rosca = page.getByRole('region', { name: 'Pra onde foi o dinheiro' })
+  await rosca.getByRole('button', { name: 'Abrir Alimentação' }).click()
+  await expect(rosca.getByText('Mercado', { exact: true })).toBeVisible()
+  await rosca.getByRole('button', { name: 'Todos os grupos' }).click()
+  await expect(rosca.getByRole('button', { name: 'Abrir Transporte' })).toBeVisible()
+
+  const dias = page.getByRole('region', { name: 'Próximos 30 dias' })
+  const aluguel = dias.getByRole('listitem').filter({ hasText: 'Aluguel' })
+  await expect(aluguel).toBeVisible()
+  await expect(aluguel.locator('[data-kind="risk"]')).toBeVisible()
+
+  await expect(page.getByRole('region', { name: 'Saldo previsto para o fim do mês' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+
+  // Ocultar valores: nenhum valor em reais no Início
+  await page.getByRole('button', { name: 'Ocultar valores' }).first().click()
+  await expect(page.locator('main')).not.toContainText(/R\$\s?\d/)
 })

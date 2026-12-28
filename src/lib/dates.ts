@@ -42,3 +42,11 @@ export function todayInSaoPaulo(now: Date = new Date()): IsoDate {
   }).format(now)
   return parts
 }
+
+/** "Bom dia" (5h–11h), "Boa tarde" (12h–17h) ou "Boa noite", no horário de São Paulo. */
+export function greetingInSaoPaulo(now: Date = new Date()): string {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', hour: 'numeric', hourCycle: 'h23' }).format(now))
+  if (hour >= 5 && hour < 12) return 'Bom dia'
+  if (hour >= 12 && hour < 18) return 'Boa tarde'
+  return 'Boa noite'
+}

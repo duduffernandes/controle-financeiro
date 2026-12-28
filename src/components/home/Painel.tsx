@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { toTx, useAccounts, useCards, useHouseholdExpenses, useTransactions } from '../../data/finance'
-import { costOf, cutoffDate, type Driver, type Entry } from '../../domain/average'
+import { costOf, cutoffDate, type Entry } from '../../domain/average'
 import { balanceVsAverage, cardSummary, dailyBalances, monthSeries } from '../../domain/dashboard'
 import { cardInvoices } from '../../domain/planning'
 import { spendingEffect } from '../../domain/rules'
@@ -12,7 +12,8 @@ import { monthLabel, monthOf, shiftMonth, type YearMonth } from '../../lib/month
 import { usePrefs } from '../../lib/PrefsContext'
 import { BalanceLine, ColumnChart, Delta, Sparkline, type Column } from '../charts'
 import { Money } from '../Money'
-import { Notice } from '../ui'
+import { Card, Notice } from '../ui'
+import { Icon } from '../icons'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 export const shortMonth = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${ym.slice(2, 4)}`
@@ -87,29 +88,29 @@ export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: 
     return { vs, series, perAccount, cashTotal, hasChecking: checking.length > 0, hasAny: active.length > 0, monthEnds }
   }, [accounts.data, txs.data, today, window])
 
-  if (accounts.isPending || txs.isPending) return <section className="rounded-2xl border border-line bg-card p-5"><p>Carregando…</p></section>
+  if (accounts.isPending || txs.isPending) return <Card><p>Carregando…</p></Card>
   if (!data.hasAny) {
     return <Notice>Cadastre suas contas para ver saldo e disponível. <Link to="/contas" className="underline">Cadastrar</Link></Notice>
   }
   const day = Number(today.slice(8, 10))
 
   return (
-    <section aria-labelledby="saldo-cc" className="flex min-w-0 flex-col gap-4 rounded-2xl border-2 border-brand/30 bg-card p-5">
+    <Card aria-labelledby="saldo-cc" className="rise flex min-w-0 flex-col gap-4 bg-gradient-to-br from-card to-card2 p-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 id="saldo-cc" className="text-sm font-medium text-muted">Saldo em conta corrente</h2>
-          <p className="text-5xl font-semibold leading-tight tracking-tight"><Money cents={data.vs.current} /></p>
-          <p className="mt-1"><Delta vs={data.vs} goodWhen="up" what={`da média do dia ${day}`} /></p>
+          <h2 id="saldo-cc" className="flex items-center gap-2 text-sm font-semibold text-muted"><Icon name="wallet" size={18} className="text-brand" />Saldo em conta corrente</h2>
+          <p className="mt-1 leading-none"><Money cents={data.vs.current} size="hero" /></p>
+          <p className="mt-2"><Delta vs={data.vs} goodWhen="up" what={`da média do dia ${day}`} /></p>
           {data.vs.average !== null && (
             <p className="text-sm text-muted">
               Média do saldo no dia {day} dos últimos {plural(data.vs.periods, 'mês', 'meses')} com dados: <Money cents={data.vs.average} />.
             </p>
           )}
         </div>
-        <Link to="/contas" className="flex min-w-[12rem] flex-col rounded-xl border border-line p-3 hover:bg-paper">
-          <span className="text-sm text-muted">Disponível de verdade</span>
-          <span className="text-2xl font-semibold"><Money cents={available} /></span>
-          <span className="text-xs text-muted">saldo{data.cashTotal ? ' + dinheiro' : ''} − faturas em aberto − contas até o fim do mês{billsDue > 0 && <> (<Money cents={billsDue} />)</>}</span>
+        <Link to="/contas" className="flex min-w-[12rem] flex-col rounded-2xl bg-brand p-4 text-brand-ink shadow-sm transition hover:brightness-110 active:scale-[.98]">
+          <span className="text-sm font-semibold opacity-90">Disponível de verdade</span>
+          <span><Money cents={available} size="md" /></span>
+          <span className="text-xs opacity-90">saldo{data.cashTotal ? ' + dinheiro' : ''} − faturas em aberto − contas até o fim do mês{billsDue > 0 && <> (<Money cents={billsDue} />)</>}</span>
         </Link>
       </div>
 
@@ -132,7 +133,7 @@ export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: 
         </ul>
       )}
       {!data.hasChecking && <p className="text-sm text-muted">Nenhuma conta corrente cadastrada.</p>}
-    </section>
+    </Card>
   )
 }
 
@@ -159,7 +160,7 @@ export function FaturasCartoes({ meId, today }: { meId: string; today: string })
   return (
     <section aria-labelledby="faturas-home" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="faturas-home" className="text-lg font-semibold">Faturas dos cartões</h2>
+        <h2 id="faturas-home" className="text-lg font-bold">Faturas dos cartões</h2>
         {list.length > 1 && <span className="text-sm text-muted">Total em aberto: <Money cents={totalOpen} className="font-medium text-ink" /></span>}
       </div>
       <ul className={`grid gap-3 ${list.length > 1 ? 'md:grid-cols-2' : ''}`}>
@@ -169,17 +170,18 @@ export function FaturasCartoes({ meId, today }: { meId: string; today: string })
             { key: s.month, label: shortMonth(s.month), cents: s.total, highlight: true, note: 'aberta, até agora' },
           ]
           return (
-            <li key={card.id} className="flex min-w-0 flex-col gap-3 rounded-2xl border border-line bg-card p-4">
+            <li key={card.id} className="rise flex min-w-0 flex-col gap-3 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]">
               <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <h3 className="truncate font-semibold">{card.nickname}{card.last4 ? <span className="font-normal text-muted"> ·•••{card.last4}</span> : null}</h3>
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-card2 text-brand" aria-hidden="true"><Icon name="card" size={20} /></span>
+                <div className="min-w-0 grow">
+                  <h3 className="truncate font-bold">{card.nickname}{card.last4 ? <span className="font-normal text-muted"> ·•••{card.last4}</span> : null}</h3>
                   <p className="text-sm text-muted">Fatura de {monthLabel(s.month).toLowerCase()} · fecha {ddmm(s.closing)} · vence {formatDateBR(s.due)}</p>
                 </div>
-                <Link to="/planejar?aba=parcelas" className="shrink-0 text-sm underline">Detalhes</Link>
+                <Link to="/planejar?aba=parcelas" className="shrink-0 text-sm font-semibold text-brand underline-offset-2 hover:underline">Detalhes</Link>
               </div>
               <div>
                 <p className="text-sm text-muted">Fatura aberta</p>
-                <p className="text-3xl font-semibold"><Money cents={s.total} /></p>
+                <p><Money cents={s.total} size="lg" /></p>
                 <p><Delta vs={s.vs} goodWhen="down" /></p>
                 {s.vs.average !== null && (
                   <p className="text-sm text-muted">
@@ -188,7 +190,7 @@ export function FaturasCartoes({ meId, today }: { meId: string; today: string })
                 )}
               </div>
               {closed.map((i) => (
-                <p key={i.month} className="rounded-lg bg-warn/10 px-3 py-2 text-sm text-warn">
+                <p key={i.month} className="flex items-center gap-2 rounded-2xl bg-warn-bg px-3 py-2 text-sm text-ink"><Icon name="risk" size={18} className="text-warn" />
                   <strong>Fatura fechada a pagar:</strong> <Money cents={i.total - i.paid} /> · vence {formatDateBR(i.due)}
                 </p>
               ))}
@@ -236,16 +238,16 @@ export function ResumoMes({ meId, today }: { meId: string; today: string }) {
   return (
     <section aria-labelledby="resumo-mes" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="resumo-mes" className="text-lg font-semibold">{monthLabel(monthOf(today))} até o dia {day}</h2>
+        <h2 id="resumo-mes" className="text-lg font-bold">{monthLabel(monthOf(today))} até o dia {day}</h2>
         <span className="text-sm text-muted">comparado com a média de {window} meses no mesmo dia</span>
       </div>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {tiles.map((t) => (
           <li key={t.label}>
-            <Link to={t.to} className="flex h-full min-w-0 flex-col gap-1 rounded-xl border border-line bg-card p-4 hover:bg-paper">
-              <span className="text-sm text-muted">{t.label}</span>
+            <Link to={t.to} className="rise flex h-full min-w-0 flex-col gap-1 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] transition hover:bg-card2 active:scale-[.99]">
+              <span className="text-sm font-semibold text-muted">{t.label}</span>
               <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <span className="whitespace-nowrap text-2xl font-semibold"><Money cents={t.vs.current} /></span>
+                <Money cents={t.vs.current} size="md" />
                 <Sparkline values={[...t.history.map((h) => h.cents), t.vs.current]}
                   label={`Tendência dos últimos meses: ${t.history.filter((h) => h.cents !== null).length} meses completos e o mês atual em destaque`} />
               </span>
@@ -256,50 +258,5 @@ export function ResumoMes({ meId, today }: { meId: string; today: string }) {
         ))}
       </ul>
     </section>
-  )
-}
-
-// ----------------------------------------------------------------------------
-// Categorias do mês × média (lista com barra e marca da média)
-// ----------------------------------------------------------------------------
-export function CategoriasMes({ drivers, catName, linkOf, month, partialDay }: {
-  drivers: Driver[]; catName: (id: string | null) => string; linkOf: (id: string | null) => string; month: YearMonth; partialDay: number | null
-}) {
-  const rows = drivers.filter((d) => d.current > 0 || d.average > 0).slice(0, 6)
-  if (rows.length === 0) return null
-  const max = Math.max(...rows.map((r) => Math.max(r.current, r.average)), 1)
-  return (
-    <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium">Categorias em {monthLabel(month).toLowerCase()}{partialDay ? ` até o dia ${partialDay}` : ''} <span className="font-normal text-muted">· a marca mostra a média</span></h3>
-      <ul className="flex flex-col gap-1">
-        {rows.map((d) => {
-          const pct = d.average > 0 ? Math.round((d.diff / d.average) * 100) : null
-          const within = pct !== null && Math.abs(pct) <= 5
-          const up = d.diff > 0
-          return (
-            <li key={d.categoryId ?? 'none'}>
-              <Link to={linkOf(d.categoryId)} className="grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-lg px-2 py-1 hover:bg-paper sm:grid-cols-[10rem_minmax(0,1fr)_auto]">
-                <span className="col-start-1 row-start-1 truncate text-sm font-medium">{catName(d.categoryId)}</span>
-                <span className="relative col-span-2 col-start-1 row-start-2 h-2.5 rounded-full bg-line sm:col-span-1 sm:col-start-2 sm:row-start-1" aria-hidden="true">
-                  <span className="absolute inset-y-0 left-0 rounded-full bg-brand" style={{ width: `${(d.current / max) * 100}%` }} />
-                  {d.average > 0 && <span className="absolute -top-1 h-4.5 w-0.5 rounded bg-ink" style={{ left: `calc(${(d.average / max) * 100}% - 1px)` }} />}
-                </span>
-                <span className="col-start-2 row-start-1 whitespace-nowrap text-right text-sm sm:col-start-3">
-                  <Money cents={d.current} className="font-medium" />{' '}
-                  {d.average > 0 && (
-                    <span className={within ? 'text-muted' : up ? 'text-bad' : 'text-ok'}>
-                      <span aria-hidden="true">{within ? '≈' : up ? '↑' : '↓'}</span>
-                      <span className="sr-only">{within ? 'dentro da média' : up ? 'acima da média' : 'abaixo da média'}</span>
-                      {pct !== null && ` ${pct > 0 ? '+' : ''}${pct}%`}
-                    </span>
-                  )}
-                  {d.average === 0 && <span className="text-muted"> novo</span>}
-                </span>
-              </Link>
-            </li>
-          )
-        })}
-      </ul>
-    </div>
   )
 }
