@@ -7,10 +7,10 @@ import { Link, useSearchParams } from 'react-router'
 import { toTx, useAccounts, useBudgets, useBulkUpdate, useCards, useCategories, useTransactions, type TxRow } from '../data/finance'
 import { useViewer } from '../data/viewer'
 import { incomeEffect, spendingEffect } from '../domain/rules'
-import { todayInSaoPaulo } from '../lib/dates'
+import { formatDateBR, todayInSaoPaulo } from '../lib/dates'
 import { KIND_LABEL } from '../lib/labels'
 import { monthOf, type YearMonth } from '../lib/months'
-import { merchantKey } from '../domain/suggest'
+import { matchesQuery } from '../domain/search'
 import { Money } from '../components/Money'
 import { MonthPicker } from '../components/MonthPicker'
 import { Button, Notice } from '../components/ui'
@@ -48,6 +48,10 @@ export function Lancamentos() {
   const reviewOnly = params.get('revisar') === '1'
   const tab = params.get('aba') === 'categorias' && !reviewOnly ? 'categorias' : 'transacoes'
   const [query, setQuery] = useState('')
+  /** Período "De/Até": quando preenchido, substitui o mês e busca em todos os meses */
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const ranged = from !== '' || to !== ''
   const [kindFilter, setKindFilter] = useState<KindFilter>('all')
   const [scopeFilter, setScopeFilter] = useState<ScopeFilter>('all')
 
@@ -64,10 +68,11 @@ export function Lancamentos() {
   const catName = (id: string | null) => labelOf(categories.data ?? [], id)
 
   const filtered = useMemo(() => {
-    const q = merchantKey(query)
     return (txs.data ?? []).filter((t) => {
       if (reviewOnly) {
         if (!t.needs_review) return false
+      } else if (ranged) {
+        if ((from && t.date < from) || (to && t.date > to)) return false
       } else if (monthOf(t.date) !== month) return false
       // Grupo no filtro = o grupo e as subcategorias dele
       if (categoryFilter && !budgetKeys(categories.data ?? [], t.category_id).includes(categoryFilter)) return false
@@ -75,10 +80,10 @@ export function Lancamentos() {
       if (kindFilter === 'spending' && t.kind !== 'expense' && t.kind !== 'refund') return false
       if (kindFilter === 'income' && t.kind !== 'income') return false
       if (kindFilter === 'other' && !['transfer', 'card_payment', 'settlement'].includes(t.kind)) return false
-      if (q && !merchantKey(t.description).includes(q) && !t.description.toLowerCase().includes(query.toLowerCase())) return false
+      if (!matchesQuery({ description: t.description, amountCents: t.amount_cents }, query)) return false
       return true
     })
-  }, [txs.data, month, categoryFilter, scopeFilter, kindFilter, query, reviewOnly, categories.data])
+  }, [txs.data, month, categoryFilter, scopeFilter, kindFilter, query, reviewOnly, categories.data, ranged, from, to])
 
   const totals = useMemo(() => {
     let spending = 0
@@ -235,9 +240,19 @@ export function Lancamentos() {
       {tab === 'transacoes' && <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
         <label className="flex grow flex-col gap-1">
           <span className="text-sm font-medium">Buscar</span>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Descrição"
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Descrição ou valor (ex.: 150,90)"
             className="min-h-11 rounded-xl border border-line bg-card px-3 text-base" />
         </label>
+        <div className="flex gap-3">
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-sm font-medium">De</span>
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="min-h-11 rounded-xl border border-line bg-card px-3 text-base" />
+          </label>
+          <label className="flex min-w-0 flex-1 flex-col gap-1">
+            <span className="text-sm font-medium">Até</span>
+            <input type="date" value={to} min={from || undefined} onChange={(e) => setTo(e.target.value)} className="min-h-11 rounded-xl border border-line bg-card px-3 text-base" />
+          </label>
+        </div>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Tipo</span>
           <select value={kindFilter} onChange={(e) => setKindFilter(e.target.value as KindFilter)}
@@ -258,6 +273,12 @@ export function Lancamentos() {
           </select>
         </label>
       </div>}
+      {tab === 'transacoes' && ranged && !reviewOnly && (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          Mostrando {from ? `de ${formatDateBR(from)}` : 'desde o início'} {to ? `até ${formatDateBR(to)}` : 'até hoje'}, em todos os meses.
+          <button type="button" onClick={() => { setFrom(''); setTo('') }} className="min-h-11 font-semibold text-brand underline-offset-2 hover:underline">Limpar período</button>
+        </p>
+      )}
       {categoryFilter && (
         <p className="text-sm">
           Filtrando por <strong>{catName(categoryFilter)}</strong>.{' '}

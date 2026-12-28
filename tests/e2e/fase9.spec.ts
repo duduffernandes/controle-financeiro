@@ -80,3 +80,41 @@ test.describe('já paguei', () => {
     await expect(page.getByRole('dialog', { name: 'Avisos' })).not.toContainText('Cartão Teste')
   })
 })
+
+test('busca por valor e por período em todos os meses', async ({ page }) => {
+  await resetFixtures()
+  const edu = await signIn('eduardo')
+  const acc = await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
+  const today = todayInSaoPaulo()
+  const old = `${shiftMonth(monthOf(today), -2)}-10`
+  await edu.from('transactions').insert([
+    { kind: 'expense', scope: 'personal', date: today, amount_cents: 15090, account_id: acc.data?.id, description: 'Loja Recente' },
+    { kind: 'expense', scope: 'personal', date: old, amount_cents: 15090, account_id: acc.data?.id, description: 'Mercado Antigo' },
+    { kind: 'expense', scope: 'personal', date: today, amount_cents: 15000, account_id: acc.data?.id, description: 'Outra Coisa' },
+  ])
+  await login(page)
+  await page.goto('./#/lancamentos')
+  await page.getByLabel('Buscar').fill('150,90')
+  await expect(page.getByText('Loja Recente')).toBeVisible()
+  await expect(page.getByText('Outra Coisa')).toHaveCount(0)
+  await expect(page.getByText('Mercado Antigo')).toHaveCount(0)
+  await page.getByLabel('De', { exact: true }).fill(old)
+  await expect(page.getByText('Mercado Antigo')).toBeVisible()
+  await expect(page.getByText('em todos os meses')).toBeVisible()
+  await page.getByRole('button', { name: 'Limpar período' }).click()
+  await expect(page.getByText('Mercado Antigo')).toHaveCount(0)
+})
+
+test('atalho no novo lançamento preenche tudo e deixa o valor para conferir', async ({ page }) => {
+  await resetFixtures()
+  const edu = await signIn('eduardo')
+  const acc = await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
+  const today = todayInSaoPaulo()
+  await edu.from('transactions').insert([1, 2, 3].map((i) => ({ kind: 'expense', scope: 'personal', date: today, amount_cents: 1200 + i * 25, account_id: acc.data?.id, description: 'Padaria Atalho' })))
+  await login(page)
+  await page.goto('./#/novo')
+  await page.getByRole('button', { name: /^Atalho: Padaria Atalho, último valor R\$ 12,/ }).click()
+  await expect(page.getByLabel('Descrição')).toHaveValue('Padaria Atalho')
+  await expect(page.getByRole('textbox', { name: /^Valor/ })).toBeFocused()
+  await expect(page.getByRole('textbox', { name: /^Valor/ })).toHaveValue('12,75')
+})

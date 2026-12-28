@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import {
   toTx, useAccounts, useCards, useCategories, useDeleteTransactions, useInsertTransactions,
@@ -7,6 +7,7 @@ import {
 import { useViewer } from '../data/viewer'
 import { buildInstallments } from '../domain/rules'
 import { suggestFromHistory } from '../domain/suggest'
+import { topShortcuts, type Shortcut } from '../domain/shortcuts'
 import type { Direction, Scope, TxKind } from '../domain/types'
 import { todayInSaoPaulo, isIsoDate } from '../lib/dates'
 import { KIND_LABEL } from '../lib/labels'
@@ -80,6 +81,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
   const [installments, setInstallments] = useState('1')
   const [outsideAverage, setOutsideAverage] = useState(existing?.outside_average ?? false)
   const [error, setError] = useState<string | null>(null)
+  const amountRef = useRef<HTMLInputElement>(null)
 
   const insert = useInsertTransactions()
   const update = useUpdateTransaction()
@@ -102,6 +104,19 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
   // Sugestões pelo histórico (valem até a pessoa escolher).
   const history = useMemo(() => historyRows.map(toTx), [historyRows])
   const suggestion = useMemo(() => suggestFromHistory(history, description, kind), [history, description, kind])
+  const shortcuts = useMemo(() => (editing ? [] : topShortcuts(history, todayInSaoPaulo())), [editing, history])
+
+  /** Atalho: preenche tudo com o último lançamento igual; a pessoa só confere o valor. */
+  function applyShortcut(sc: Shortcut) {
+    setKind(sc.kind)
+    setDescription(sc.description)
+    setScope(sc.scope)
+    setSource(sc.cardId ? `card:${sc.cardId}` : `account:${sc.accountId ?? ''}`)
+    setCategoryId(sc.categoryId)
+    setAmountText(formatCents(sc.lastAmountCents).replace('R$ ', ''))
+    setDate(todayInSaoPaulo())
+    requestAnimationFrame(() => { amountRef.current?.focus(); amountRef.current?.select() })
+  }
   const scope: Scope = scopeChoice ?? (canBeHousehold ? suggestion.scope ?? 'personal' : 'personal')
   const categoryId = categoryChoice !== undefined ? categoryChoice : usesCategory ? suggestion.categoryId : null
   const suggestedSource = suggestion.source && (allowsCard || suggestion.source.startsWith('account:')) ? suggestion.source : null
@@ -210,12 +225,27 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
       {readOnly && <Notice tone="info">Você pode ver este lançamento, mas não editar.</Notice>}
 
       <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-5">
+        {shortcuts.length > 0 && (
+          <div className="flex min-w-0 flex-col gap-2">
+            <span id="atalhos-titulo" className="text-sm font-medium">Atalhos (os que você mais repete)</span>
+            <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-labelledby="atalhos-titulo">
+              {shortcuts.map((sc) => (
+                <button key={sc.key} type="button" onClick={() => applyShortcut(sc)}
+                  aria-label={`Atalho: ${sc.description}, último valor ${formatCents(sc.lastAmountCents)}`}
+                  className="flex min-h-11 shrink-0 flex-col items-start justify-center rounded-2xl bg-card px-3 py-1 text-left shadow-[var(--shadow-soft)] hover:bg-card2">
+                  <span className="max-w-40 truncate text-sm font-semibold">{sc.description}</span>
+                  <span className="num text-xs text-muted">{formatCents(sc.lastAmountCents)}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {/* Valor primeiro, teclado numérico */}
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Valor</span>
           <span className="flex items-baseline gap-2 border-b-2 border-line focus-within:border-brand">
             <span className="text-2xl text-muted">R$</span>
-            <input autoFocus={!editing} inputMode="decimal" enterKeyHint="next" placeholder="0,00" value={amountText}
+            <input ref={amountRef} autoFocus={!editing} inputMode="decimal" enterKeyHint="next" placeholder="0,00" value={amountText}
               onChange={(e) => setAmountText(e.target.value.replace(/[^\d.,]/g, ''))}
               className="num w-full bg-transparent py-2 text-4xl font-semibold text-ink outline-none" aria-describedby="valor-dica" />
           </span>
