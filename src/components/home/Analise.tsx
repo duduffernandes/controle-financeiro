@@ -44,6 +44,12 @@ export function Analise({ meId, today, householdLoading, isVisible }: {
     return [...costByCategory(inMonth)].map(([categoryId, current]) => ({ categoryId, current, average: 0, diff: current }))
   }, [entries, month, today])
 
+  // 12 meses por categoria: mesma conta da média (gasto da Casa entra pela metade)
+  const history = useMemo(() => ({
+    rows: entries.filter((e) => !e.outsideAverage && e.date <= today).map((e) => ({ date: e.date, categoryId: e.categoryId, cents: e.paidBy === null ? e.cents : Math.round(e.cents / 2) })),
+    end: monthOf(today), dataMonths,
+  }), [entries, today, dataMonths])
+
   const label = view === 'me' ? 'Meu custo real' : 'Custo total da casa'
   const listLink = (cat: string | null) => view === 'me'
     ? (cat ? `/lancamentos?mes=${month}&categoria=${cat}` : `/lancamentos?mes=${month}`)
@@ -168,7 +174,7 @@ export function Analise({ meId, today, householdLoading, isVisible }: {
           {isVisible('rosca') && <Rosca drivers={spent} cats={cats} subtitle={period} />}
 
           {isVisible('categorias') && (
-            <CategoriasDrill drivers={c.status === 'ok' ? c.all : spent} cats={cats} linkOf={listLink}
+            <CategoriasDrill drivers={c.status === 'ok' ? c.all : spent} cats={cats} linkOf={listLink} history={history}
               subtitle={c.status === 'ok' && c.mode === 'partial' ? `${monthLabel(month)} até o dia ${c.day}` : monthLabel(month)} />
           )}
         </>

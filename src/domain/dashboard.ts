@@ -257,3 +257,18 @@ export function next30Days(p: {
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key))
 }
+
+/** Gasto de uma categoria (chaves: o grupo e as subcategorias) em cada um dos `n` meses até `end`, com zeros. */
+export function categoryMonths(
+  rows: readonly { date: IsoDate; cents: Cents; categoryId: string | null }[], keys: ReadonlySet<string>, end: YearMonth, n: number,
+): { month: YearMonth; cents: Cents }[] {
+  const months = Array.from({ length: n }, (_, i) => shiftMonth(end, i - n + 1))
+  const sums = new Map<YearMonth, Cents>(months.map((m) => [m, 0]))
+  for (const r of rows) {
+    if (r.categoryId === null || !keys.has(r.categoryId)) continue
+    const m = monthOf(r.date)
+    const cur = sums.get(m)
+    if (cur !== undefined) sums.set(m, cur + r.cents)
+  }
+  return months.map((month) => ({ month, cents: sums.get(month) ?? 0 }))
+}

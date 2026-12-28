@@ -144,3 +144,22 @@ test('ordem do Início com setas e meta mais próxima', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Faturas dos cartões' })).toBeVisible()
   await expect.poll(async () => (await top('Faturas dos cartões')) > (await top(/até o dia/))).toBe(true)
 })
+
+test('abrir um grupo em "Categorias contra a média" mostra os 12 meses com a média', async ({ page }) => {
+  await resetFixtures()
+  const edu = await signIn('eduardo')
+  const acc = await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
+  const cats = await edu.from('categories').select('id, name')
+  const mercado = (cats.data as { id: string; name: string }[] | null)?.find((c) => c.name === 'Mercado')?.id
+  const m = monthOf(todayInSaoPaulo())
+  await edu.from('transactions').insert([0, -1, -2].map((d) => ({
+    kind: 'expense', scope: 'personal', date: `${shiftMonth(m, d)}-01`, amount_cents: 30000, account_id: acc.data?.id, category_id: mercado, description: 'Mercado fictício',
+  })))
+  await login(page)
+  const sec = page.getByRole('region', { name: 'Categorias contra a média' })
+  await sec.getByRole('button', { name: /Abrir Alimentação/ }).click()
+  await expect(sec.getByRole('heading', { name: 'Últimos 12 meses de Alimentação' })).toBeVisible()
+  await expect(sec.getByText(/Média de 2 meses com dados/).first()).toBeVisible()
+  await sec.getByRole('button', { name: 'Todos os grupos' }).click()
+  await expect(sec.getByRole('heading', { name: 'Últimos 12 meses de Alimentação' })).toHaveCount(0)
+})

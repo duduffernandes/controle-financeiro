@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { balanceAt, balanceVsAverage, cardSummary, cycleStart, dailyBalances, monthSeries, next30Days, projectedBalance, verdictOf } from './dashboard'
+import { balanceAt, categoryMonths, balanceVsAverage, cardSummary, cycleStart, dailyBalances, monthSeries, next30Days, projectedBalance, verdictOf } from './dashboard'
 import type { Account, Tx } from './types'
 
 const tx = (p: Partial<Tx>): Tx => ({
@@ -134,5 +134,20 @@ describe('próximos 30 dias: faturas atrasadas do mesmo cartão juntas', () => {
       ['Fatura Verde', '2026-12-10', 3000, 'overdue', 'Fatura fechada', 1],
       ['Fatura Azul', '2027-01-10', 5000, 'upcoming', 'Fatura aberta', 1],
     ])
+  })
+})
+
+describe('12 meses por categoria', () => {
+  it('soma o grupo (com subcategorias) por mês, com zeros nos meses sem gasto', () => {
+    const rows = [
+      { date: '2026-12-05', cents: 1000, categoryId: 'mercado' },
+      { date: '2026-12-20', cents: 500, categoryId: 'alim' },
+      { date: '2026-10-01', cents: 700, categoryId: 'mercado' },
+      { date: '2026-12-02', cents: 9999, categoryId: 'outro' },
+      { date: '2025-12-31', cents: 9999, categoryId: 'mercado' },
+    ]
+    const r = categoryMonths(rows, new Set(['alim', 'mercado']), '2026-12', 3)
+    expect(r).toEqual([{ month: '2026-10', cents: 700 }, { month: '2026-11', cents: 0 }, { month: '2026-12', cents: 1500 }])
+    expect(categoryMonths(rows, new Set(['alim', 'mercado']), '2026-12', 12)).toHaveLength(12)
   })
 })

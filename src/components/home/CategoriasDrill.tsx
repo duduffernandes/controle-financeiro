@@ -6,6 +6,12 @@ import type { IndicatorKind } from '../../domain/indicators'
 import { CategoryDot } from '../CategoryIcon'
 import { Money } from '../Money'
 import { Card, Pill } from '../ui'
+import { ColumnChart } from '../charts'
+import { categoryMonths } from '../../domain/dashboard'
+import { monthLabel, type YearMonth } from '../../lib/months'
+import type { Cents } from '../../lib/money'
+import type { IsoDate } from '../../lib/dates'
+import { shortMonth } from './Painel'
 
 /** Selo de uma linha contra a média: ±5% = igual; gasto subir é ruim. */
 function pillOf(d: Driver): { kind: IndicatorKind; text: string } | null {
@@ -37,14 +43,30 @@ function Row({ d, name, icon, color, max, open = false }: { d: Driver; name: str
 }
 
 /** Categorias contra a média: grupos com a média; tocar num grupo mostra as subcategorias. */
-export function CategoriasDrill({ drivers, cats, linkOf, subtitle }: {
-  drivers: Driver[]; cats: readonly CatLite[]; linkOf: (id: string | null) => string; subtitle: string
+/** Para o gráfico de 12 meses do grupo aberto: gastos (já na parte de cada um), mês final e meses com dados. */
+export interface CategoryHistory {
+  rows: readonly { date: IsoDate; cents: Cents; categoryId: string | null }[]
+  end: YearMonth
+  dataMonths: ReadonlySet<YearMonth>
+}
+
+export function CategoriasDrill({ drivers, cats, linkOf, subtitle, history }: {
+  drivers: Driver[]; cats: readonly CatLite[]; linkOf: (id: string | null) => string; subtitle: string; history?: CategoryHistory
 }) {
   const [open, setOpen] = useState<string | null>(null)
   const tree = buildTree(cats)
   const group = open ? tree.find((g) => g.id === open) : undefined
   const rows = rollupDrivers(drivers, cats, group ? group.id : null).filter((d) => d.current > 0 || d.average > 0)
   const max = Math.max(1, ...rows.map((r) => Math.max(r.current, r.average)))
+  const year = (() => {
+    if (!group || !history) return null
+    const keys = new Set([group.id, ...group.children.map((c) => c.id)])
+    const months = categoryMonths(history.rows, keys, history.end, 12)
+    // Média: meses inteiros antes do atual que têm dados (mês sem importação não é mês sem gasto)
+    const full = months.filter((m) => m.month < history.end && history.dataMonths.has(m.month))
+    const average = full.length > 0 ? Math.round(full.reduce((s, m) => s + m.cents, 0) / full.length) : null
+    return { months, average, used: full.length }
+  })()
   const info = (id: string | null) => {
     const c = cats.find((x) => x.id === id)
     const g = c?.parent_id ? cats.find((x) => x.id === c.parent_id) ?? c : c
@@ -67,11 +89,20 @@ export function CategoriasDrill({ drivers, cats, linkOf, subtitle }: {
           <span className="flex items-center gap-2 font-bold"><CategoryDot icon={group.icon} color={group.color} size={28} />{group.name}</span>
         </div>
       )}
+      {group && year && (
+        <div className="flex flex-col gap-1">
+          <h3 className="text-sm font-semibold">Últimos 12 meses de {group.name}</h3>
+          <ColumnChart caption={`Gasto em ${group.name} por mês, nos últimos 12 meses`} height={140}
+            columns={year.months.map((m) => ({ key: m.month, label: shortMonth(m.month), cents: m.cents, highlight: m.month === history?.end, ...(m.month === history?.end ? { note: 'até hoje' } : {}) }))}
+            average={year.average !== null ? { cents: year.average, label: `Média de ${String(year.used)} ${year.used === 1 ? 'mês' : 'meses'} com dados` } : null} />
+          {history && <p className="sr-only">Mês atual: {monthLabel(history.end)}.</p>}
+        </div>
+      )}
       {rows.length === 0 ? <p className="text-sm text-muted">Nenhum gasto neste mês ainda.</p> : (
         <ul className="flex flex-col gap-1">
           {rows.map((d) => {
             const i = info(d.categoryId)
-            const canOpen = !group && d.categoryId !== null && tree.some((g) => g.id === d.categoryId && g.children.length > 0)
+            const canOpen = !group && d.categoryId !== null && tree.some((g) => g.id === d.categoryId && (g.children.length > 0 || history !== undefined))
             return (
               <li key={d.categoryId ?? 'none'}>
                 {canOpen ? (
