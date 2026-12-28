@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  billState, billsDueThisMonth, budgetStatus, buildIcs, cardInvoices, invoiceMonthFromDue, futureInstallments, goalProgress,
+  billState, billsDueThisMonth, nearestGoal, budgetStatus, buildIcs, cardInvoices, invoiceMonthFromDue, futureInstallments, goalProgress,
   invoiceDue, invoiceMonthOf, occurrences, openOccurrences, suggestLimit, type Bill,
 } from './planning'
 import type { Tx } from './types'
@@ -152,5 +152,21 @@ describe('calendário .ics', () => {
     expect(ics).toContain('TRIGGER:-PT15H')
     expect(ics.startsWith('BEGIN:VCALENDAR\r\n')).toBe(true)
     expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(3)
+  })
+})
+
+describe('meta mais próxima', () => {
+  const g = (id: string, target: number, date: string | null, archived = false) => ({ id, name: id, targetCents: target, targetDate: date, archived })
+  it('a de data mais próxima, sem concluídas nem arquivadas; sem data, a mais adiantada', () => {
+    const contrib = new Map([['viagem', [50000]], ['feita', [10000]], ['reserva', [9000]], ['carro', [1000]]])
+    const goals = [g('carro', 100000, '2027-12-01'), g('viagem', 100000, '2027-06-01'), g('feita', 10000, '2027-01-01'), g('velha', 5000, '2027-02-01', true), g('reserva', 10000, null)]
+    expect(nearestGoal(goals, contrib, '2026-12-28')?.goal.id).toBe('viagem')
+    const noDates = [g('a', 10000, null), g('reserva', 10000, null)]
+    expect(nearestGoal(noDates, contrib, '2026-12-28')?.goal.id).toBe('reserva')
+    expect(nearestGoal([g('feita', 10000, '2027-01-01')], contrib, '2026-12-28')).toBeNull()
+  })
+  it('traz o progresso e quanto guardar por mês', () => {
+    const r = nearestGoal([g('viagem', 100000, '2027-06-01')], new Map([['viagem', [40000]]]), '2026-12-28')
+    expect(r?.progress).toMatchObject({ saved: 40000, missing: 60000, monthsLeft: 7, perMonth: 8572 })
   })
 })

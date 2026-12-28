@@ -305,3 +305,19 @@ export function buildIcs(bills: IcsBill[], stamp: Date): string {
   lines.push('END:VCALENDAR')
   return lines.join('\r\n') + '\r\n'
 }
+
+/**
+ * Meta para o Início: das não arquivadas e não concluídas, a de data mais próxima; sem nenhuma com data,
+ * a mais adiantada (maior %).
+ */
+export function nearestGoal<G extends { id: string; targetCents: Cents; targetDate: IsoDate | null; archived: boolean }>(
+  goals: readonly G[], contributions: ReadonlyMap<string, Cents[]>, today: IsoDate,
+): { goal: G; progress: GoalProgress } | null {
+  const open = goals
+    .filter((g) => !g.archived)
+    .map((goal) => ({ goal, progress: goalProgress(goal.targetCents, contributions.get(goal.id) ?? [], goal.targetDate, today) }))
+    .filter((x) => x.progress.missing > 0)
+  const dated = open.filter((x) => x.goal.targetDate !== null).sort((a, b) => (a.goal.targetDate ?? '').localeCompare(b.goal.targetDate ?? ''))
+  if (dated[0]) return dated[0]
+  return [...open].sort((a, b) => b.progress.pct - a.progress.pct)[0] ?? null
+}

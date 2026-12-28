@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo } from 'react'
 import { useBudgetAlerts, useHomeMoney } from '../data/homeMoney'
 import { labelOf } from '../domain/categoryTree'
 import { Link } from 'react-router'
@@ -21,6 +21,8 @@ import { SaldoPrevisto } from '../components/home/SaldoPrevisto'
 import { Card } from '../components/ui'
 import { useHomePrefs } from '../data/homePrefs'
 import { Personalizar } from '../components/home/Personalizar'
+import { MetaProxima } from '../components/home/MetaProxima'
+import type { HomeBlockKey } from '../domain/homeSections'
 
 
 export function Inicio() {
@@ -31,7 +33,7 @@ export function Inicio() {
   const household = useHouseholdExpenses()
   const bills = useMyBills()
   const today = todayInSaoPaulo()
-  const { isVisible } = useHomePrefs()
+  const { isVisible, order } = useHomePrefs()
 
   const { money, loading: loadingMoney } = useHomeMoney()
 
@@ -59,6 +61,25 @@ export function Inicio() {
       </Notice>
     )
 
+  /** Cada bloco do Início, na ordem que a pessoa escolheu em Personalizar. */
+  const block = (key: HomeBlockKey, id: string) => {
+    switch (key) {
+      case 'saldo': return isVisible('saldo') && (loadingMoney ? <p>Carregando…</p> : (
+        <SaldoContaCorrente meId={id} today={today} available={money.available} billsDue={money.billsDue} saved={money.saved} />
+      ))
+      case 'previsto': return isVisible('previsto') && !loadingMoney && money.hasAccounts && (
+        <SaldoPrevisto balance={money.bank} expectedIncome={money.projection.expectedIncome} bills={money.billsDue}
+          invoices={money.invoicesDue} projected={money.projection.projected} monthName={monthLabel(monthOf(today))} />
+      )
+      case 'faturas': return isVisible('faturas') && <FaturasCartoes meId={id} today={today} />
+      case 'resumo': return isVisible('resumo') && <ResumoMes meId={id} today={today} />
+      case 'meta': return isVisible('meta') && <MetaProxima meId={id} today={today} />
+      case 'analise': return <Analise meId={id} today={today} householdLoading={household.isPending} isVisible={isVisible} />
+      case 'dias30': return isVisible('dias30') && !loadingMoney && <Proximos30 items={money.upcoming} today={today} />
+      case 'sugestao': return isVisible('sugestao') && <TopSaving />
+    }
+  }
+
   const me = data.people.find((p) => p.id === meId)
   const visibility = whoSeesMyData(meId, data.people, data.grants)
 
@@ -80,17 +101,6 @@ export function Inicio() {
         </Notice>
       )}
 
-      {meId && isVisible('saldo') && (loadingMoney ? <p>Carregando…</p> : (
-        <SaldoContaCorrente meId={meId} today={today} available={money.available} billsDue={money.billsDue} saved={money.saved} />
-      ))}
-
-      {meId && isVisible('previsto') && !loadingMoney && money.hasAccounts && (
-        <SaldoPrevisto balance={money.bank} expectedIncome={money.projection.expectedIncome} bills={money.billsDue}
-          invoices={money.invoicesDue} projected={money.projection.projected} monthName={monthLabel(monthOf(today))} />
-      )}
-
-      {meId && isVisible('faturas') && <FaturasCartoes meId={meId} today={today} />}
-
       {upcomingBills.some((o) => o.state === 'overdue' || o.state === 'today') && (
         <Notice tone="warn">
           <strong>Atenção:</strong>{' '}
@@ -102,13 +112,7 @@ export function Inicio() {
 
       <BudgetAlerts today={today} />
 
-      {meId && isVisible('resumo') && <ResumoMes meId={meId} today={today} />}
-
-      {meId && <Analise meId={meId} today={today} householdLoading={household.isPending} isVisible={isVisible} />}
-
-      {isVisible('dias30') && !loadingMoney && <Proximos30 items={money.upcoming} today={today} />}
-
-      {isVisible('sugestao') && <TopSaving />}
+      {meId && order.map((key) => <Fragment key={key}>{block(key, meId)}</Fragment>)}
 
       <Card aria-labelledby="privacidade">
         <h2 id="privacidade" className="mb-2 text-lg font-bold">Quem vê o quê</h2>

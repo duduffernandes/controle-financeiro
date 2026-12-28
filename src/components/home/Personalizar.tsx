@@ -1,13 +1,14 @@
 import { useRef } from 'react'
 import { useHomePrefs } from '../../data/homePrefs'
-import { HOME_SECTIONS } from '../../domain/homeSections'
+import { HOME_BLOCKS, HOME_SECTIONS, moveBlock } from '../../domain/homeSections'
 import { Icon } from '../icons'
 import { Button } from '../ui'
 
 /** Botão e janela para escolher o que aparece no Início. A escolha segue o login. */
 export function Personalizar() {
   const ref = useRef<HTMLDialogElement>(null)
-  const { hidden, setHidden } = useHomePrefs()
+  const { hidden, order, setHidden, setOrder, reset } = useHomePrefs()
+  const label = (k: string) => HOME_BLOCKS.find((b) => b.key === k)?.label ?? k
   const toggle = (key: string) => setHidden(hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key])
   return (
     <>
@@ -37,8 +38,23 @@ export function Personalizar() {
             )
           })}
         </ul>
+        <h3 className="mt-5 font-bold">Ordem</h3>
+        <p className="text-sm text-muted">Use as setas para mudar a posição de cada bloco no Início.</p>
+        <ol className="mt-2 flex flex-col divide-y divide-line">
+          {order.map((k, i) => (
+            <li key={k} className="flex min-h-12 items-center justify-between gap-2 py-1">
+              <span className="font-medium"><span className="num mr-2 text-muted">{i + 1}.</span>{label(k)}</span>
+              <span className="flex shrink-0 gap-1">
+                <button type="button" aria-label={`Subir ${label(k)}`} disabled={i === 0} onClick={() => setOrder(moveBlock(order, k, -1))}
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-card2 disabled:opacity-40"><Icon name="up" size={18} /></button>
+                <button type="button" aria-label={`Descer ${label(k)}`} disabled={i === order.length - 1} onClick={() => setOrder(moveBlock(order, k, 1))}
+                  className="flex h-11 w-11 items-center justify-center rounded-full bg-card2 disabled:opacity-40"><Icon name="down" size={18} /></button>
+              </span>
+            </li>
+          ))}
+        </ol>
         <div className="mt-4 flex flex-wrap justify-between gap-2">
-          <Button type="button" variant="ghost" onClick={() => setHidden([])}>Restaurar padrão</Button>
+          <Button type="button" variant="ghost" onClick={reset}>Restaurar padrão</Button>
           <Button type="button" onClick={() => ref.current?.close()}>Pronto</Button>
         </div>
       </dialog>
