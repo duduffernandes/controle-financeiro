@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accountFlow, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView } from './ledgerView'
+import { accountFlow, dayTotal, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView } from './ledgerView'
 import type { Tx } from './types'
 
 const tx = (p: Partial<Tx>): Tx => ({
@@ -79,5 +79,27 @@ describe('entradas e saídas da conta corrente', () => {
       tx({ kind: 'expense', cardId: 'v', amountCents: 4000 }),
     ], types2)
     expect(flow).toEqual({ income: 801200, spending: 33000 })
+  })
+})
+
+describe('total do dia', () => {
+  // Num dia: compra no cartão de 100, almoço na conta de 30, pagamento da fatura de 500, salário de 1.000, transferência
+  const day = [
+    tx({ kind: 'expense', amountCents: 10000, cardId: 'c', accountId: null }),
+    tx({ kind: 'expense', amountCents: 3000 }),
+    tx({ kind: 'card_payment', amountCents: 50000, cardId: 'c' }),
+    tx({ kind: 'income', amountCents: 100000 }),
+    tx({ kind: 'transfer', amountCents: 20000 }),
+    tx({ kind: 'refund', amountCents: 1000, cardId: 'c', accountId: null }),
+  ]
+  it('Consolidado e Cartões: o pagamento da fatura não soma de novo as compras do cartão', () => {
+    expect(dayTotal(day, 'all')).toBe(-10000 - 3000 + 100000 + 1000)
+    expect(dayTotal(day, 'cards')).toBe(-10000 - 3000 + 100000 + 1000)
+  })
+  it('Conta corrente: o pagamento da fatura é dinheiro saindo da conta', () => {
+    expect(dayTotal(day, 'account')).toBe(-10000 - 3000 - 50000 + 100000 + 1000)
+  })
+  it('acerto entra ou sai conforme o sentido', () => {
+    expect(dayTotal([tx({ kind: 'settlement', amountCents: 500, direction: 'in' }), tx({ kind: 'settlement', amountCents: 200, direction: 'out' })], 'all')).toBe(300)
   })
 })

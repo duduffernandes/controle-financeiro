@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { CategoryOptions } from '../CategorySelect'
 import { toTx, useBillPayments, useBills, useCards, useCategories, useTransactions, useWriteBill, type BillRow } from '../../data/finance'
 import { useHomePrefs } from '../../data/homePrefs'
-import { suggestBills, type BillSuggestion } from '../../domain/billSuggest'
+import { notBillCategories, suggestBills, type BillSuggestion } from '../../domain/billSuggest'
 import { dayIn } from '../../domain/incomePlans'
 import { useViewer } from '../../data/viewer'
 import { billState, buildIcs, occurrences, openOccurrences, type Bill } from '../../domain/planning'
@@ -49,6 +49,7 @@ export function ContasPagar({ scope }: { scope: PlanScope }) {
   const [prefill, setPrefill] = useState<BillSuggestion | null>(null)
   const txs = useTransactions(scope === 'personal' ? meId : null)
   const prefs = useHomePrefs()
+  const categories = useCategories()
   const [paying, setPaying] = useState<string | null>(null)
   const visible = rows.filter((b) => b.scope === scope)
   const byId = new Map(visible.map((b) => [b.id, b]))
@@ -72,7 +73,7 @@ export function ContasPagar({ scope }: { scope: PlanScope }) {
 
   // Contas que se repetem no extrato (só na visão Meu): sugeridas para cadastrar
   const suggestions = scope === 'personal' && !editing
-    ? suggestBills((txs.data ?? []).map(toTx), rows.filter((b) => b.scope === 'personal'), prefs.dismissed, today).slice(0, 5) : []
+    ? suggestBills((txs.data ?? []).map(toTx), rows.filter((b) => b.scope === 'personal'), prefs.dismissed, today, notBillCategories(categories.data ?? [])).slice(0, 5) : []
 
   if (loading) return <p>Carregando…</p>
 

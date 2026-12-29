@@ -231,6 +231,11 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Limites: `cards.credit_limit_cents` e `accounts.overdraft_limit_cents` (nulos = não informado). Lidos dos PDFs do Itaú
   (`creditLimit` em `itauPdf`; "(+) LIMITE DA CONTA TOTAL"/"CONTRATADO" em `itauExtratoPdf`) e guardados ao importar se a
   pessoa deixar marcado. Limite da conta NUNCA entra no disponível.
+- Rodada 3: contas fixas sugeridas nunca são mercado/investimento (`NOT_A_BILL` pelo nome + `notBillCategories`). Total do dia
+  nos Lançamentos = `dayTotal` (pagamento de fatura só conta em "Conta corrente"). Metas: `goalPlan.ts` — `savingCapacity`
+  (entradas previstas, ou média das entradas, − custo real médio dos últimos 3 meses completos com dados, sem "fora da média")
+  e `splitForGoals` (prazos primeiro; não cabendo, proporcional ao que cada prazo pede; resto igual entre as sem prazo; R$ 10).
+  Só na visão Meu (`plan/SugestaoMetas.tsx`).
 - Lembrete para importar (`importReminders.ts`): cartão depois do fechamento sem importação nova; conta com último lote
   há mais de 7 dias. Só para quem já importou aquela origem. Push no dia seguinte ao fechamento.
 

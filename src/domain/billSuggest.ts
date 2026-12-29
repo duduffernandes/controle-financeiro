@@ -2,6 +2,7 @@
 import type { IsoDate } from '../lib/dates'
 import type { Cents } from '../lib/money'
 import { monthOf, shiftMonth } from '../lib/months'
+import { labelOf, type CatLite } from './categoryTree'
 import { merchantKey } from './suggest'
 import type { Tx } from './types'
 
@@ -11,18 +12,25 @@ export interface BillSuggestion { key: string; description: string; day: number;
 const SPREAD = 0.35
 /** Olha os últimos 4 meses (contando o atual). */
 const MONTHS = 4
+/** Compras do dia a dia e investimento nunca são "conta fixa", mesmo saindo todo mês. */
+const NOT_A_BILL = /SUPERMERC|\bMERCADO\b|ATACAD|HORTIFRUT|ACOUGUE|PADARIA|APLICA[CÇ][AÃ]O|\bCDB\b|\bRDB\b|\bLC[IA]\b|TESOURO|INVEST|POUPAN[CÇ]A|PREVIDENCIA/i
 
 /**
  * Gastos da conta (sem cartão e sem parcela) da mesma origem em 2 meses diferentes ou mais, um por mês,
  * com valores parecidos. Fica de fora o que já tem conta a pagar com o mesmo nome e o que foi dispensado.
  */
-export function suggestBills(txs: Tx[], bills: { description: string }[], dismissed: ReadonlySet<string>, today: IsoDate): BillSuggestion[] {
+export function suggestBills(
+  txs: Tx[], bills: { description: string }[], dismissed: ReadonlySet<string>, today: IsoDate,
+  /** Categorias que nunca viram conta fixa (Alimentação › Mercado, Investimentos e as subcategorias) */
+  skipCategories: ReadonlySet<string> = new Set(),
+): BillSuggestion[] {
   const from = shiftMonth(monthOf(today), -(MONTHS - 1))
   const known = new Set(bills.map((b) => merchantKey(b.description)).filter(Boolean))
   const groups = new Map<string, Tx[]>()
   for (const t of txs) {
     if (t.kind !== 'expense' || t.cardId !== null || t.accountId === null || t.installmentTotal !== null) continue
     if (monthOf(t.date) < from || t.date > today) continue
+    if ((t.categoryId !== null && skipCategories.has(t.categoryId)) || NOT_A_BILL.test(t.description)) continue
     const key = merchantKey(t.description)
     if (!key) continue
     groups.set(key, [...(groups.get(key) ?? []), t])
@@ -45,4 +53,14 @@ export function suggestBills(txs: Tx[], bills: { description: string }[], dismis
     })
   }
   return out.sort((a, b) => b.amountCents - a.amountCents)
+}
+
+const plain = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+
+/** Categorias que nunca viram conta fixa: Investimentos (e subcategorias) e Alimentação › Mercado. */
+export function notBillCategories(cats: readonly CatLite[]): Set<string> {
+  return new Set(cats.filter((c) => {
+    const label = plain(labelOf(cats, c.id))
+    return label.startsWith('investimento') || label.startsWith('alimentacao › mercado') || label === 'mercado'
+  }).map((c) => c.id))
 }

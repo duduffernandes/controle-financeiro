@@ -8,6 +8,7 @@ import { Money } from '../Money'
 import { useToast } from '../Toast'
 import { Button, Field, Notice } from '../ui'
 import { Card, Progress, type PlanScope } from './common'
+import { SugestaoMetas } from './SugestaoMetas'
 
 export function Metas({ scope }: { scope: PlanScope }) {
   const { meId, nameOf } = useViewer()
@@ -26,6 +27,12 @@ export function Metas({ scope }: { scope: PlanScope }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted">Aporte não é gasto: é dinheiro que você separou. Ele não entra no custo do mês.</p>
+      {scope === 'personal' && (
+        <SugestaoMetas goals={list} today={today} needs={list.map((g) => {
+          const p = goalProgress(g.target_cents, (contributions.data ?? []).filter((c) => c.goal_id === g.id).map((c) => c.amount_cents), g.target_date, today)
+          return { id: g.id, perMonth: p.missing > 0 ? p.perMonth : null, missing: p.missing }
+        })} />
+      )}
       {list.length === 0 && !adding && <Notice>Nenhuma meta. Ex.: reserva de emergência, viagem, troca de carro.</Notice>}
       <ul className="flex flex-col gap-2">
         {list.map((g) => {

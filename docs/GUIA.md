@@ -37,6 +37,8 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Origem:** no topo de Lançamentos, escolha **Consolidado** (tudo), **Conta corrente** (só o que passou pela
   conta, inclusive o pagamento da fatura) ou **Cartões** (por fatura: escolha o cartão e a fatura pelo mês do
   vencimento; o resumo mostra compras, estornos, total e quanto já foi pago). A aba Categorias segue a escolha.
+  O total de cada dia só soma o pagamento da fatura em **Conta corrente**; no Consolidado as compras do cartão já
+  aparecem no dia em que foram feitas.
 - **Busca:** acha pela descrição, valor ("150,90"), categoria ou grupo ("transporte"), cartão ou conta ("visa"),
   tipo ("transferência"), "casa" e "sem categoria". Procura no mês aberto; se houver resultados em outros
   meses, aparece o botão **Buscar em todos os meses**.
@@ -81,7 +83,7 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Entradas:** o que costuma entrar na sua conta (salário, freela…), com o dia e o valor (ou "varia").
   O app sugere as que se repetem nos seus extratos: **Criar** ou **Agora não**. É pessoal.
 - **Contas a pagar:** aluguel, luz, escola… O app também sugere contas que saem da sua conta todo mês
-  ("Encontramos contas que se repetem"), com o formulário já preenchido. Marque como paga quando pagar. **Exportar para o
+  ("Encontramos contas que se repetem"), com o formulário já preenchido. Mercado e investimento nunca são sugeridos. Marque como paga quando pagar. **Exportar para o
   calendário (.ics)** cria lembretes no celular com alerta na véspera.
 - **Parcelas e faturas:** escolha "Todos" ou um cartão. Em "Todos", um resumo de cada cartão no topo. Para cada
   cartão: melhor dia para comprar, limite (disponível = limite − faturas a pagar − parcelas futuras), faturas
@@ -92,7 +94,10 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Limites:** vêm sozinhos ao importar a fatura (limite do cartão) ou o extrato (limite da conta) do Itaú em
   PDF; você confirma na revisão. Também dá para digitar em Contas e cartões. O limite da conta (cheque
   especial) aparece nos detalhes do saldo, mas não entra no "disponível".
-- **Metas:** valor, prazo e aportes. Aporte não conta como gasto.
+- **Metas:** valor, prazo e aportes. Aporte não conta como gasto. No topo, **Quanto dá para guardar por mês**:
+  entradas previstas (ou a média das entradas) menos o seu custo real médio dos últimos 3 meses completos. A sobra
+  vai primeiro para as metas com prazo (o que cada prazo pede); se não couber, é dividida e o app diz quanto falta;
+  o resto vai para as metas sem prazo.
 
 ## 7. Economizar
 

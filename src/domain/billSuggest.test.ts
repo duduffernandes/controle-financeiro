@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { suggestBills } from './billSuggest'
+import { notBillCategories, suggestBills } from './billSuggest'
 import type { Tx } from './types'
 
 const tx = (date: string, amountCents: number, description: string, p: Partial<Tx> = {}): Tx => ({
@@ -28,5 +28,20 @@ describe('contas fixas encontradas no extrato', () => {
   })
   it('só olha os últimos 4 meses', () => {
     expect(suggestBills([tx('2026-05-10', 12000, 'LOJA X'), tx('2026-06-10', 12000, 'LOJA X')], [], new Set(), today)).toEqual([])
+  })
+  it('não sugere mercado nem investimento, pela categoria ou pelo nome', () => {
+    const two = (d: string, p: Partial<Tx> = {}) => [tx('2026-11-10', 50000, d, p), tx('2026-12-10', 50000, d, p)]
+    const skip = new Set(['cat-mercado', 'cat-invest'])
+    expect(suggestBills(two('LOJA FICTICIA', { categoryId: 'cat-mercado' }), [], new Set(), today, skip)).toEqual([])
+    expect(suggestBills(two('PIX ENVIADO FULANO', { categoryId: 'cat-invest' }), [], new Set(), today, skip)).toEqual([])
+    expect(suggestBills(two('SUPERMERCADO EXEMPLO', { categoryId: null }), [], new Set(), today)).toEqual([])
+    expect(suggestBills(two('APLICACAO CDB', { categoryId: null }), [], new Set(), today)).toEqual([])
+    expect(suggestBills(two('TESOURO DIRETO', { categoryId: null }), [], new Set(), today)).toEqual([])
+    expect(suggestBills(two('ESCOLA EXEMPLO'), [], new Set(), today, skip)).toHaveLength(1)
+  })
+  it('categorias que não viram conta fixa', () => {
+    const c = (id: string, name: string, parent_id: string | null) => ({ id, name, kind: 'expense' as const, parent_id, icon: 'x', color: 'x', archived: false, sort_order: 0 })
+    const cats = [c('a', 'Alimentação', null), c('m', 'Mercado', 'a'), c('r', 'Restaurante', 'a'), c('i', 'Investimentos', null), c('e', 'Educação', null)]
+    expect([...notBillCategories(cats)].sort()).toEqual(['i', 'm'])
   })
 })

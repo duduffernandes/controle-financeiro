@@ -71,3 +71,18 @@ export function defaultDueMonth(cards: CardCycle[], today: IsoDate): YearMonth {
   const months = cards.map((c) => monthOf(invoiceDue(invoiceMonthOf(today, c.closingDay), c.closingDay, c.dueDay))).sort()
   return months[0] ?? monthOf(today)
 }
+
+/**
+ * Total de um dia na lista de Lançamentos. Transferência não conta. O pagamento da fatura só conta em
+ * "Conta corrente" (é dinheiro saindo da conta); no Consolidado e em Cartões as compras do cartão já
+ * estão no dia em que foram feitas, e somar o pagamento contaria o mesmo gasto duas vezes.
+ */
+export function dayTotal(txs: Pick<Tx, 'kind' | 'amountCents' | 'direction'>[], origin: 'all' | 'account' | 'cards'): Cents {
+  let total = 0
+  for (const t of txs) {
+    if (t.kind === 'transfer' || (t.kind === 'card_payment' && origin !== 'account')) continue
+    const inflow = t.kind === 'income' || t.kind === 'refund' || (t.kind === 'settlement' && t.direction === 'in')
+    total += inflow ? t.amountCents : -t.amountCents
+  }
+  return total
+}

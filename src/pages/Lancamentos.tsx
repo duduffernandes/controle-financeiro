@@ -12,7 +12,7 @@ import { KIND_LABEL } from '../lib/labels'
 import { monthOf, type YearMonth } from '../lib/months'
 import { matchesQuery } from '../domain/search'
 import { RevisarLote } from '../components/lanc/RevisarLote'
-import { accountFlow, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView, type Origin } from '../domain/ledgerView'
+import { accountFlow, dayTotal, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView, type Origin } from '../domain/ledgerView'
 import { Money } from '../components/Money'
 import { MonthPicker } from '../components/MonthPicker'
 import { Button, Notice } from '../components/ui'
@@ -435,7 +435,7 @@ export function Lancamentos() {
             <li key={date}>
               <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
                 <h2 className="text-xs font-bold tracking-wide text-muted">{dayHeader(date, today)}</h2>
-                <span className="text-xs font-semibold text-muted"><Money cents={items.reduce((s, t) => s + (t.kind === 'transfer' ? 0 : signedAmount(t)), 0)} signed /></span>
+                <span className="text-xs font-semibold text-muted"><Money cents={dayTotal(items.map(toTx), origin)} signed /></span>
               </div>
               <ul className="divide-y divide-line overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]">
                 {items.map((t) => (
