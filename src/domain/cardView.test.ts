@@ -27,6 +27,9 @@ describe('parcelas do cartão por fatura', () => {
 
   it('fatura aberta pelo vencimento e parcelas contadas por fatura que vence', () => {
     expect(o.openDueMonth).toBe('2027-02')
+    // A TV 3/10 ainda não veio em nenhum arquivo: entra estimada na fatura aberta (o curso 3/3 já veio)
+    expect(o.openProjectedCents).toBe(50000)
+    expect(o.openExpectedCents).toBe(10000 + 50000)
     expect(o.upcoming.slice(0, 3)).toEqual([
       { dueMonth: '2027-03', cents: 50000 }, { dueMonth: '2027-04', cents: 50000 }, { dueMonth: '2027-05', cents: 50000 }])
     expect(o.upcoming).toHaveLength(12)
@@ -60,6 +63,27 @@ describe('parcelas do cartão por fatura', () => {
     const nov = h.invoices.find((i) => i.due === '2026-11-06')
     expect(nov?.vs).toMatchObject({ average: 10000, verdict: 'above', periods: 3 })
     expect(h.invoices.find((i) => i.due === '2026-08-06')?.vs.verdict).toBeNull()
+  })
+})
+
+describe('mesma compra com nomes diferentes no PDF e no Excel', () => {
+  // Fatura fechada (vence em jan) veio do PDF: nome curto; a aberta (vence em fev) veio do Excel: nome inteiro
+  const txs = [
+    tx({ description: 'LOJA*EXEMPLOFIC', amountCents: 5000, installmentNumber: 3, installmentTotal: 10, date: '2026-12-08', invoiceDue: '2027-01-06' }),
+    tx({ description: 'Loja*exemploficticia Cidade Bra', amountCents: 5000, installmentNumber: 4, installmentTotal: 10, date: '2027-01-08', invoiceDue: '2027-02-06' }),
+    tx({ description: 'PERSIANA FICT', amountCents: 10002, installmentNumber: 1, installmentTotal: 3, date: '2026-12-24', invoiceDue: '2027-01-06' }),
+    tx({ description: 'Persiana Fictrecifebr', amountCents: 10000, installmentNumber: 2, installmentTotal: 3, date: '2027-01-24', invoiceDue: '2027-02-06' }),
+  ]
+  const o = cardOverview(txs, visa, today)
+  it('a fatura aberta não ganha parcela estimada em dobro', () => {
+    expect(o.openExpectedCents).toBe(15000)
+    expect(o.openProjectedCents).toBe(0)
+  })
+  it('cada compra aparece uma vez, com o nome inteiro', () => {
+    expect(o.plans.map((p) => [p.description, p.billed, p.remaining, p.remainingCents])).toEqual([
+      ['Persiana Fictrecifebr', 2, 1, 10000],
+      ['Loja*exemploficticia Cidade Bra', 4, 6, 30000],
+    ])
   })
 })
 

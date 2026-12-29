@@ -144,6 +144,19 @@ describe('parcelas futuras', () => {
   })
 })
 
+describe('parcelas futuras com o nome escrito diferente em cada fatura', () => {
+  it('a parcela do PDF (nome curto) e a do Excel (nome inteiro) são a mesma compra', () => {
+    const txs = [
+      tx({ description: 'LOJA*EXEMPLOFIC', date: '2026-04-10', amountCents: 5001, installmentNumber: 1, installmentTotal: 3, cardId: 'c' }),
+      tx({ description: 'Loja*exemploficticia Cidade Bra', date: '2026-05-10', amountCents: 5000, installmentNumber: 2, installmentTotal: 3, cardId: 'c' }),
+    ]
+    const r = futureInstallments(txs, '2026-04-20')
+    expect(r.byMonth.get('2026-05')).toBe(5000)
+    expect(r.byMonth.get('2026-06')).toBe(5000)
+    expect(r.plans).toHaveLength(1)
+  })
+})
+
 describe('metas', () => {
   it('progresso e quanto guardar por mês (contando o mês atual)', () => {
     expect(goalProgress(500000, [100000, 50000, -20000], '2026-12-31', '2026-03-15')).toEqual({

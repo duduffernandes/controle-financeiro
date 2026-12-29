@@ -2,7 +2,7 @@ import { daysInMonth, type IsoDate } from '../lib/dates'
 import type { Cents } from '../lib/money'
 import { monthOf, shiftMonth, type YearMonth } from '../lib/months'
 import { cardEffect } from './rules'
-import { merchantKey } from './suggest'
+import { installmentChains } from './installmentChains'
 import type { Tx } from './types'
 
 const pad = (n: number) => n.toString().padStart(2, '0')
@@ -227,40 +227,27 @@ export interface InstallmentPlan {
 export function futureInstallments(txs: Tx[], today: IsoDate, horizon = 12): { byMonth: Map<YearMonth, Cents>; plans: InstallmentPlan[] } {
   const start = shiftMonth(monthOf(today), 1)
   const end = shiftMonth(monthOf(today), horizon)
-  const groups = new Map<string, Tx[]>()
-  for (const t of txs) {
-    if (t.kind !== 'expense' || t.installmentNumber === null || t.installmentTotal === null) continue
-    const key = `${merchantKey(t.description)}|${t.installmentTotal}|${t.amountCents}|${t.cardId ?? t.accountId ?? ''}`
-    groups.set(key, [...(groups.get(key) ?? []), t])
-  }
   const byMonth = new Map<YearMonth, Cents>()
   const plans: InstallmentPlan[] = []
-  for (const [key, list] of groups) {
-    const byNumber = new Map<number, Tx>()
-    for (const t of list) if (t.installmentNumber !== null) byNumber.set(t.installmentNumber, t)
-    const total = list[0]?.installmentTotal ?? 0
-    // Referência: a parcela de maior número que existe, e seu mês
-    const known = [...byNumber.entries()].sort((a, b) => a[0] - b[0])
-    const last = known[known.length - 1]
-    if (!last) continue
-    const [lastNum, lastTx] = last
-    const amount = lastTx.amountCents
-    let projected = false
+  // Parcelas da mesma compra juntas, mesmo com o nome escrito diferente em cada fatura (installmentChains)
+  for (const c of installmentChains(txs, (t) => monthOf(t.date))) {
+    const known = [...c.byNumber.entries()].sort((a, b) => a[0] - b[0])
     const monthsOf = new Map<number, YearMonth>()
     for (const [n, t] of known) monthsOf.set(n, monthOf(t.date))
-    for (let n = lastNum + 1; n <= total; n++) {
-      monthsOf.set(n, shiftMonth(monthOf(lastTx.date), n - lastNum))
+    let projected = false
+    for (let n = c.lastNum + 1; n <= c.total; n++) {
+      monthsOf.set(n, shiftMonth(c.lastMonth, n - c.lastNum))
       projected = true
     }
     let remaining = 0
     for (const [n, m] of monthsOf) {
       if (m < start || m > end) continue
-      const value = byNumber.get(n)?.amountCents ?? amount
+      const value = c.byNumber.get(n)?.amountCents ?? c.regularCents
       byMonth.set(m, (byMonth.get(m) ?? 0) + value)
       remaining++
     }
-    const lastMonth = monthsOf.get(total) ?? monthOf(lastTx.date)
-    if (remaining > 0) plans.push({ key, description: lastTx.description, amountCents: amount, remaining, total, lastMonth, projected })
+    const lastMonth = monthsOf.get(c.total) ?? c.lastMonth
+    if (remaining > 0) plans.push({ key: c.key, description: c.description, amountCents: c.regularCents, remaining, total: c.total, lastMonth, projected })
   }
   plans.sort((a, b) => a.lastMonth.localeCompare(b.lastMonth))
   return { byMonth, plans }

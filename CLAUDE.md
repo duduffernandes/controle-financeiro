@@ -224,6 +224,9 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Parcelas e faturas por cartão (`src/domain/cardView.ts`, `plan/Parcelas.tsx`, `?cartao=`): tudo pela fatura que VENCE
   (`dueMonthOfTx`); parcelas faltantes projetadas a partir da última importada (+1 mês de vencimento por parcela); "já faturadas"
   = até a fatura aberta. Comprometido = faturas fechadas/aberta não pagas + parcelas projetadas na aberta + parcelas das próximas.
+  Parcelas da mesma compra se juntam por `installmentChains` (mesma origem e total, números e faturas seguidos, começo do nome
+  igual só com letras — o PDF corta e põe em maiúsculas, o Excel traz nome + cidade —, valor igual ou alguns centavos de
+  diferença quando é a 1ª parcela). Agrupar por descrição exata contava parcelas em dobro. A tela mostra quanto da fatura aberta é estimado.
   Melhor dia = fechamento + 1 (31 → 1). Simulador: centavos que sobram na 1ª parcela; sem juros. Fatura × média das 3 anteriores com valor.
 - Limites: `cards.credit_limit_cents` e `accounts.overdraft_limit_cents` (nulos = não informado). Lidos dos PDFs do Itaú
   (`creditLimit` em `itauPdf`; "(+) LIMITE DA CONTA TOTAL"/"CONTRATADO" em `itauExtratoPdf`) e guardados ao importar se a

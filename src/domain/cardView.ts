@@ -8,7 +8,7 @@ import { monthOf, shiftMonth, type YearMonth } from '../lib/months'
 import { verdictOf, type VsAverage } from './dashboard'
 import { dueMonthOfTx, type CardCycle } from './ledgerView'
 import { cardInvoices, invoiceDue, invoiceMonthOf, type Invoice } from './planning'
-import { merchantKey } from './suggest'
+import { installmentChains } from './installmentChains'
 import type { Tx } from './types'
 
 export interface CardPlan {
@@ -37,6 +37,8 @@ export interface CardOverview {
   installmentsLeftCents: Cents
   /** Fatura aberta esperada: o que já foi lançado nela + parcelas estimadas que cairão nela */
   openExpectedCents: Cents
+  /** Parte da fatura aberta que é estimada (parcelas que ainda não vieram em nenhum arquivo) */
+  openProjectedCents: Cents
   /** Faturas não pagas (fechadas e aberta, com as parcelas estimadas) + parcelas das próximas faturas */
   committedCents: Cents
   limit: { total: Cents; available: Cents } | null
@@ -56,33 +58,19 @@ export function cardOverview(txs: Tx[], card: CardCycle & { limitCents: Cents | 
     return { ...inv, vs: verdictOf(inv.total, avg, prev.length) }
   })
 
-  // Parcelamentos: mesmo lugar, mesmo total de parcelas e mesmo valor
-  const groups = new Map<string, Tx[]>()
-  for (const t of mine) {
-    if (t.kind !== 'expense' || t.installmentNumber === null || t.installmentTotal === null) continue
-    const key = `${merchantKey(t.description)}|${String(t.installmentTotal)}|${String(t.amountCents)}`
-    groups.set(key, [...(groups.get(key) ?? []), t])
-  }
+  // Parcelamentos: parcelas da mesma compra juntas, mesmo com o nome escrito diferente em cada fatura
   const byDue = new Map<YearMonth, Cents>()
   let projectedAtOpen = 0
   const plans: CardPlan[] = []
-  for (const [key, list] of groups) {
-    const known = new Map<number, Tx>()
-    for (const t of list) if (t.installmentNumber !== null) known.set(t.installmentNumber, t)
-    const nums = [...known.keys()].sort((a, b) => a - b)
-    const lastNum = nums[nums.length - 1]
-    const lastTx = lastNum !== undefined ? known.get(lastNum) : undefined
-    if (lastNum === undefined || !lastTx) continue
-    const total = lastTx.installmentTotal ?? lastNum
-    const lastDue = dueOf(lastTx, card)
+  for (const c of installmentChains(mine, (t) => dueOf(t, card))) {
+    const first = Math.min(...c.byNumber.keys())
     let remaining = 0
     let remainingCents = 0
     let projected = false
-    for (let k = 1; k <= total; k++) {
-      const t = known.get(k)
-      if (!t && k < (nums[0] ?? 1)) continue // anteriores à primeira importada: já faturadas
-      const due = t ? dueOf(t, card) : shiftMonth(lastDue, k - lastNum)
-      const cents = t?.amountCents ?? lastTx.amountCents
+    for (let k = first; k <= c.total; k++) {
+      const t = c.byNumber.get(k)
+      const due = t ? dueOf(t, card) : shiftMonth(c.lastMonth, k - c.lastNum)
+      const cents = t?.amountCents ?? c.regularCents
       if (!t && due === openDueMonth) projectedAtOpen += cents
       if (due <= openDueMonth) continue
       if (!t) projected = true
@@ -92,8 +80,8 @@ export function cardOverview(txs: Tx[], card: CardCycle & { limitCents: Cents | 
     }
     if (remaining === 0) continue
     plans.push({
-      key, description: lastTx.description, amountCents: lastTx.amountCents, total, billed: total - remaining, remaining,
-      lastDueMonth: shiftMonth(lastDue, total - lastNum), remainingCents, projected,
+      key: c.key, description: c.description, amountCents: c.regularCents, total: c.total, billed: c.total - remaining, remaining,
+      lastDueMonth: shiftMonth(c.lastMonth, c.total - c.lastNum), remainingCents, projected,
     })
   }
   plans.sort((a, b) => a.lastDueMonth.localeCompare(b.lastDueMonth) || a.description.localeCompare(b.description))
@@ -116,7 +104,7 @@ export function cardOverview(txs: Tx[], card: CardCycle & { limitCents: Cents | 
   const unpaid = raw.filter((i) => i.state === 'closed' || i.state === 'open').reduce((s, i) => s + Math.max(0, i.total - i.paid), 0)
   const committedCents = unpaid + projectedAtOpen + installmentsLeftCents
   return {
-    openDueMonth, invoices, plans, upcoming, endings, installmentsLeftCents, openExpectedCents, committedCents,
+    openDueMonth, invoices, plans, upcoming, endings, installmentsLeftCents, openExpectedCents, openProjectedCents: projectedAtOpen, committedCents,
     limit: card.limitCents === null ? null : { total: card.limitCents, available: card.limitCents - committedCents },
   }
 }

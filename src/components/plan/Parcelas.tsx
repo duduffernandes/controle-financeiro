@@ -155,6 +155,9 @@ function CardBlock({ card, o, today }: { card: CardRow; o: CardOverview; today: 
                         {INVOICE_LABEL[i.state]}{i.state === 'closed' && i.paid > 0 ? ' (parcial)' : ''}
                         {(i.state === 'paid' || i.state === 'closed') && i.vs.verdict !== null && <Delta vs={i.vs} goodWhen="down" compact />}
                       </span>
+                      {dueMonth === o.openDueMonth && o.openProjectedCents > 0 && (
+                        <span className="block text-xs text-muted">inclui <Money cents={o.openProjectedCents} /> de parcelas estimadas (ainda não importadas)</span>
+                      )}
                     </span>
                     <span className="flex shrink-0 items-center gap-1 whitespace-nowrap font-semibold"><Money cents={value} /><span aria-hidden="true" className="text-muted">›</span></span>
                   </Link>
