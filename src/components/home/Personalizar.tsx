@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { useHomePrefs } from '../../data/homePrefs'
-import { HOME_BLOCKS, HOME_SECTIONS, moveBlock } from '../../domain/homeSections'
+import { HOME_BLOCKS, HOME_SECTIONS, SECTION_GROUPS, moveBlock } from '../../domain/homeSections'
 import { Icon } from '../icons'
 import { Button } from '../ui'
 
@@ -22,24 +22,21 @@ export function Personalizar() {
         <p className="mt-1 text-sm text-muted">
           Escolha o que aparece. Vale para o seu login, em qualquer aparelho. Avisos importantes e “Quem vê o quê” sempre aparecem.
         </p>
-        <ul className="mt-4 flex flex-col divide-y divide-line">
-          {HOME_SECTIONS.map((s) => {
-            const on = !hidden.includes(s.key)
-            return (
-              <li key={s.key}>
-                <label className="relative flex min-h-12 cursor-pointer items-center justify-between gap-3 py-1">
+        <div className="mt-4 flex flex-col gap-4">
+          {SECTION_GROUPS.map((g) => (
+            <fieldset key={g.key} className="flex flex-col">
+              <legend className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{g.label}</legend>
+              {HOME_SECTIONS.filter((s) => s.group === g.key).map((s) => (
+                <label key={s.key} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-line py-1 last:border-0">
+                  <input type="checkbox" checked={!hidden.includes(s.key)} onChange={() => toggle(s.key)} className="size-5 shrink-0 accent-[var(--color-brand)]" />
                   <span className="font-medium">{s.label}</span>
-                  <input type="checkbox" role="switch" checked={on} onChange={() => toggle(s.key)}
-                    className="peer absolute inset-0 h-full w-full cursor-pointer opacity-0" />
-                  <span aria-hidden="true"
-                    className="relative h-7 w-12 shrink-0 rounded-full bg-neutral-bg ring-1 ring-line transition peer-checked:bg-brand peer-focus-visible:outline peer-focus-visible:outline-3 peer-focus-visible:outline-accent after:absolute after:left-1 after:top-1 after:h-5 after:w-5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:after:translate-x-5" />
                 </label>
-              </li>
-            )
-          })}
-        </ul>
+              ))}
+            </fieldset>
+          ))}
+        </div>
         <h3 className="mt-5 font-bold">Ordem</h3>
-        <p className="text-sm text-muted">Use as setas para mudar a posição de cada bloco no Início.</p>
+        <p className="text-sm text-muted">Use as setas para mudar a posição de cada bloco no Início. Dentro de um painel, deslize para o lado.</p>
         <ol className="mt-2 flex flex-col divide-y divide-line">
           {order.map((k, i) => (
             <li key={k} className="flex min-h-12 items-center justify-between gap-2 py-1">

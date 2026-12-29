@@ -12,7 +12,7 @@ import { monthLabel, monthOf, shiftMonth, type YearMonth } from '../../lib/month
 import { usePrefs } from '../../lib/PrefsContext'
 import { BalanceLine, ColumnChart, Delta, type Column } from '../charts'
 import { Money } from '../Money'
-import { Card, DetailsToggle, Notice } from '../ui'
+import { Card, DetailsToggle, Esqueleto, Notice } from '../ui'
 import { Icon } from '../icons'
 import { JaPaguei, PagarTodas } from './JaPaguei'
 
@@ -91,7 +91,7 @@ export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, sa
     return { vs, series, perAccount, cashTotal, overdraft, accounts: checking.length + cash.length, hasAny: active.length > 0, monthEnds }
   }, [accounts.data, txs.data, at, window])
 
-  if (accounts.isPending || txs.isPending) return <Card><p>Carregando…</p></Card>
+  if (accounts.isPending || txs.isPending) return <Esqueleto linhas={1} />
   if (!data.hasAny) {
     return <div className="col-span-2"><Notice>Cadastre suas contas para ver saldo e disponível. <Link to="/contas" className="underline">Cadastrar</Link></Notice></div>
   }
@@ -176,7 +176,7 @@ export function FaturasCartoes({ meId, today, at, isCurrent }: { meId: string; t
         <h2 id="faturas-home" className="text-lg font-bold">Faturas dos cartões</h2>
         {list.length > 1 && <span className="text-sm text-muted">Total: <Money cents={totalOpen} className="font-medium text-ink" /></span>}
       </div>
-      <ul className={`grid gap-3 ${list.length > 1 ? 'grid-cols-2' : ''}`}>
+      <ul className={`grid gap-3 ${list.length > 1 ? 'md:grid-cols-2' : ''}`}>
         {list.map((x) => <CartaoResumo key={x.card.id} {...x} accounts={accounts.data ?? []} isCurrent={isCurrent} />)}
       </ul>
     </section>
@@ -195,7 +195,7 @@ function CartaoResumo({ card, s, closed, open, chosen, accounts, isCurrent }: {
   const owed = closed.reduce((t, i) => t + i.total - i.paid, 0)
   const paid = chosen !== null && chosen.total > 0 && chosen.paid >= chosen.total
   return (
-    <li className={`flex min-w-0 flex-col gap-2 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] ${expanded ? 'col-span-2' : ''}`}>
+    <li className={`flex min-w-0 flex-col gap-2 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] ${expanded ? 'md:col-span-2' : ''}`}>
       <h3 className="flex min-w-0 items-center gap-2 font-bold">
         <Icon name="card" size={18} className="shrink-0 text-brand" />
         <span className="truncate">{card.nickname}</span>

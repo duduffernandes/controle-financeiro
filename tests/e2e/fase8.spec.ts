@@ -49,8 +49,11 @@ test('início personalizável por login', async ({ page }) => {
   await expect(resumo).toBeVisible()
   await page.getByRole('button', { name: 'Personalizar o Início' }).click()
   const dlg = page.getByRole('dialog', { name: 'Personalizar o Início' })
-  await expect(dlg.getByRole('switch', { name: 'Quem vê o quê' })).toHaveCount(0)
-  const sw = dlg.getByRole('switch', { name: 'Fluxo do mês' })
+  await expect(dlg.getByRole('checkbox', { name: 'Quem vê o quê' })).toHaveCount(0)
+  // Agrupado por painel
+  await expect(dlg.getByRole('group', { name: 'Painel 1: saldo e fluxo' }).getByRole('checkbox')).toHaveCount(3)
+  await expect(dlg.getByRole('group', { name: 'Painel 2: análise rápida' }).getByRole('checkbox')).toHaveCount(4)
+  const sw = dlg.getByRole('group', { name: 'Painel 1: saldo e fluxo' }).getByRole('checkbox', { name: 'Fluxo do mês' })
   await expect(sw).toBeChecked()
   await sw.click()
   await expect(sw).not.toBeChecked()
@@ -180,7 +183,7 @@ test('lançamentos: resumo do mês, aba Categorias e dias com cabeçalho', async
   await expect(resumo).toContainText('R$ 4.580,00')
   await expect(page.getByRole('heading', { name: /^HOJE, / })).toBeVisible()
 
-  await page.getByRole('tab', { name: 'Categorias' }).click()
+  await page.getByRole('radiogroup', { name: 'Ver lançamentos como' }).getByRole('radio', { name: 'Categorias' }).click()
   await expect(page).toHaveURL(/aba=categorias/)
   const grupo = page.getByRole('button', { name: /Abrir Alimentação/ })
   await expect(grupo).toContainText('R$ 420,00')

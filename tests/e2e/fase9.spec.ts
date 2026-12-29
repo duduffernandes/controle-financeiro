@@ -99,6 +99,7 @@ test('busca por valor e por período em todos os meses', async ({ page }) => {
   await expect(page.getByText('Loja Recente')).toBeVisible()
   await expect(page.getByText('Outra Coisa')).toHaveCount(0)
   await expect(page.getByText('Mercado Antigo')).toHaveCount(0)
+  await page.getByRole('button', { name: /^Mais opções/ }).click()
   await page.getByRole('button', { name: /^Filtros/ }).click()
   await page.getByLabel('De', { exact: true }).fill(old)
   await expect(page.getByText('Mercado Antigo')).toBeVisible()
@@ -121,7 +122,7 @@ test('atalho no novo lançamento preenche tudo e deixa o valor para conferir', a
   await expect(page.getByRole('textbox', { name: /^Valor/ })).toHaveValue('12,75')
 })
 
-test('ordem do Início com setas e meta mais próxima', async ({ page }) => {
+test('ordem do Início com setas; meta mais próxima em Planejar › Economizar', async ({ page }) => {
   await resetFixtures()
   const edu = await signIn('eduardo')
   await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 100000, reference_date: '2026-01-01' })
@@ -129,22 +130,28 @@ test('ordem do Início com setas e meta mais próxima', async ({ page }) => {
   const goal = await edu.from('goals').insert({ scope: 'personal', name: 'Viagem fictícia', target_cents: 100000, target_date: `${shiftMonth(monthOf(todayInSaoPaulo()), 6)}-01` }).select('id').single<{ id: string }>()
   await edu.from('goal_contributions').insert({ goal_id: goal.data?.id, date: todayInSaoPaulo(), amount_cents: 40000 })
   await login(page)
+  await expect(page.getByRole('region', { name: 'Faturas dos cartões' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Meta mais próxima' })).toHaveCount(0)
+
+  const top = async (name: string | RegExp) => (await page.getByRole('region', { name }).first().boundingBox())?.y ?? 0
+  const painel = 'Saldo e fluxo do mês'
+  expect(await top(painel)).toBeLessThan(await top('Faturas dos cartões'))
+  await page.getByRole('button', { name: 'Personalizar o Início' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Personalizar o Início' })
+  await expect(dlg.getByRole('button', { name: 'Subir Painel 1: saldo e fluxo do mês' })).toBeDisabled()
+  await dlg.getByRole('button', { name: 'Subir Faturas dos cartões' }).click()
+  await dlg.getByRole('button', { name: 'Pronto' }).click()
+  await expect.poll(async () => (await top('Faturas dos cartões')) < (await top(painel))).toBe(true)
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Faturas dos cartões' })).toBeVisible()
+  await expect.poll(async () => (await top('Faturas dos cartões')) < (await top(painel))).toBe(true)
+
+  // A meta mais próxima fica no topo de Planejar › Economizar
+  await page.goto('./#/planejar')
   const meta = page.getByRole('region', { name: 'Meta mais próxima' })
   await expect(meta).toContainText('Viagem fictícia')
   await expect(meta).toContainText('40%')
   await expect(meta.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')
-
-  const top = async (name: string | RegExp) => (await page.getByRole('region', { name }).first().boundingBox())?.y ?? 0
-  expect(await top('Faturas dos cartões')).toBeLessThan(await top(/^Fluxo de/))
-  await page.getByRole('button', { name: 'Personalizar o Início' }).click()
-  const dlg = page.getByRole('dialog', { name: 'Personalizar o Início' })
-  await expect(dlg.getByRole('button', { name: 'Subir Saldo nas contas e saldo previsto' })).toBeDisabled()
-  await dlg.getByRole('button', { name: 'Descer Faturas dos cartões' }).click()
-  await dlg.getByRole('button', { name: 'Pronto' }).click()
-  await expect.poll(async () => (await top('Faturas dos cartões')) > (await top(/^Fluxo de/))).toBe(true)
-  await page.reload()
-  await expect(page.getByRole('region', { name: 'Faturas dos cartões' })).toBeVisible()
-  await expect.poll(async () => (await top('Faturas dos cartões')) > (await top(/^Fluxo de/))).toBe(true)
 })
 
 test('abrir um grupo em "Categorias contra a média" mostra os 12 meses com a média', async ({ page }) => {

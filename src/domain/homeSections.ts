@@ -3,17 +3,23 @@
  * aviso de duas etapas, alertas (atrasada, vence hoje, orçamento) e "Quem vê o quê".
  */
 export const HOME_SECTIONS = [
-  { key: 'saldo', label: 'Saldo nas contas' },
-  { key: 'previsto', label: 'Saldo previsto para o fim do mês' },
-  { key: 'faturas', label: 'Faturas dos cartões' },
-  { key: 'resumo', label: 'Fluxo do mês' },
-  { key: 'media', label: 'Mês contra a média' },
-  { key: 'custoMes', label: 'Meu custo por mês' },
-  { key: 'rosca', label: 'Pra onde foi o dinheiro' },
-  { key: 'categorias', label: 'Categorias contra a média' },
-  { key: 'dias30', label: 'Próximos 30 dias' },
-  { key: 'sugestao', label: 'Principal sugestão' },
-  { key: 'meta', label: 'Meta mais próxima' },
+  { key: 'saldo', label: 'Saldo nas contas', group: 'painel1' },
+  { key: 'previsto', label: 'Saldo previsto para o fim do mês', group: 'painel1' },
+  { key: 'resumo', label: 'Fluxo do mês', group: 'painel1' },
+  { key: 'media', label: 'Mês contra a média', group: 'painel2' },
+  { key: 'custoMes', label: 'Meu custo por mês', group: 'painel2' },
+  { key: 'rosca', label: 'Pra onde foi o dinheiro', group: 'painel2' },
+  { key: 'categorias', label: 'Categorias contra a média', group: 'painel2' },
+  { key: 'faturas', label: 'Faturas dos cartões', group: 'outros' },
+  { key: 'dias30', label: 'Próximos 30 dias', group: 'outros' },
+  { key: 'sugestao', label: 'Principal sugestão', group: 'outros' },
+] as const
+
+/** Grupos da tela Personalizar: os dois painéis deslizantes e os outros blocos. */
+export const SECTION_GROUPS = [
+  { key: 'painel1', label: 'Painel 1: saldo e fluxo' },
+  { key: 'painel2', label: 'Painel 2: análise rápida' },
+  { key: 'outros', label: 'Outros blocos' },
 ] as const
 
 export type HomeSectionKey = (typeof HOME_SECTIONS)[number]['key']
@@ -25,16 +31,14 @@ export function visibleSections(hidden: readonly string[]): Set<HomeSectionKey> 
 }
 
 /**
- * Blocos do Início que a pessoa pode reordenar (setas em Personalizar). "Análise do mês" é um bloco só,
- * com as suas 4 partes dentro. Aviso de duas etapas, alertas e "Quem vê o quê" ficam sempre no lugar.
+ * Blocos do Início que a pessoa pode reordenar (setas em Personalizar). Cada painel deslizante é um bloco só,
+ * com os seus slides dentro. Aviso de duas etapas, alertas e "Quem vê o quê" ficam sempre no lugar.
  */
 export const HOME_BLOCKS = [
-  { key: 'saldo', label: 'Saldo nas contas e saldo previsto' },
+  { key: 'saldo', label: 'Painel 1: saldo e fluxo do mês' },
   { key: 'faturas', label: 'Faturas dos cartões' },
-  { key: 'resumo', label: 'Fluxo do mês' },
-  { key: 'analise', label: 'Análise do mês' },
+  { key: 'analise', label: 'Painel 2: análise rápida' },
   { key: 'dias30', label: 'Próximos 30 dias' },
-  { key: 'meta', label: 'Meta mais próxima' },
   { key: 'sugestao', label: 'Principal sugestão' },
 ] as const
 

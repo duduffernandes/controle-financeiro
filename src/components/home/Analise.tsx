@@ -9,7 +9,8 @@ import { monthLabel, monthOf, type YearMonth } from '../../lib/months'
 import { usePrefs } from '../../lib/PrefsContext'
 import { ColumnChart } from '../charts'
 import { Money } from '../Money'
-import { Card, Notice, Pill } from '../ui'
+import { Card, Esqueleto, Notice, Pill } from '../ui'
+import { Carrossel, type Slide } from '../Carrossel'
 import { CategoriasDrill } from './CategoriasDrill'
 import { costUpTo, shortMonth, useCostEntries } from './Painel'
 import { Rosca } from './Rosca'
@@ -21,9 +22,12 @@ const short = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${y
  * Análise do mês (Meu/Casa, 3/6/12 meses, mês escolhido) com as quatro seções que a pessoa pode esconder:
  * Mês contra a média, Meu custo por mês, Pra onde foi o dinheiro e Categorias contra a média.
  */
-export function Analise({ meId, today, month, householdLoading, isVisible }: {
+export function Analise({ meId, today, month, householdLoading, isVisible, variant = 'pagina' }: {
   meId: string; today: string; month: YearMonth; householdLoading: boolean; isVisible: (k: HomeSectionKey) => boolean
+  /** "painel": Início, um gráfico por slide e o essencial; "pagina": tela Análise, tudo e Meu/Casa */
+  variant?: 'painel' | 'pagina'
 }) {
+  const full = variant === 'pagina'
   const { prefs, setPrefs } = usePrefs()
   const txs = useTransactions(meId)
   const categories = useCategories()
@@ -87,25 +91,14 @@ export function Analise({ meId, today, month, householdLoading, isVisible }: {
 
   const loading = householdLoading || txs.isPending || categories.isPending
 
-  return (
-    <section aria-labelledby="analise" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="analise" className="text-xl font-bold">Análise do mês</h2>
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {radio('Visão', [['me', 'Meu'], ['house', 'Casa']], view, (v) => setPrefs({ averageView: v }))}
-      </div>
-
-      {loading ? <p>Carregando…</p> : c.status === 'future' ? null : (
-        <>
-          {showMedia && (
+  const mediaCard = c.status === 'future' ? null : (
             <Card aria-labelledby="media" className="flex flex-col gap-3">
               <h2 id="media" className="text-lg font-bold">Mês contra a média</h2>
-              <p className="text-sm text-muted">
+              {full && <p className="text-sm text-muted">
                 {view === 'me'
                   ? 'Meu custo real = seus gastos pessoais + sua metade dos gastos da casa (não importa quem pagou).'
                   : 'Custo total da casa = tudo que foi marcado como Casa, pelos dois.'}
-              </p>
+              </p>}
               {c.status === 'no-history' ? (
                 <div>
                   <p className="text-sm text-muted">{label} em {monthLabel(month)}{month === monthOf(today) ? ' (até hoje)' : ''}</p>
@@ -127,6 +120,7 @@ export function Analise({ meId, today, month, householdLoading, isVisible }: {
                         </Pill>
                       )}
                     </p>
+                    {full && <>
                     <p className="mt-2 text-sm text-muted">
                       Média {c.mode === 'partial' ? `até o dia ${c.day} ` : ''}de {c.monthsUsed.length} {c.monthsUsed.length === 1 ? 'mês' : 'meses'} ({[...c.monthsUsed].reverse().map(short).join(', ')}): <Money cents={c.average} />.
                       {c.monthsUsed.length < window && ` Você escolheu ${window}, mas só há ${c.monthsUsed.length} com dados.`}
@@ -140,20 +134,21 @@ export function Analise({ meId, today, month, householdLoading, isVisible }: {
                     {c.projection !== null && (
                       <p className="mt-1 text-sm"><strong>Estimativa</strong> de fechamento do mês: <Money cents={c.projection} /> <span className="text-muted">(o que já foi gasto + o que costuma vir depois deste dia, ou as parcelas já lançadas, o que for maior)</span></p>
                     )}
+                    </>}
+                    {!full && <p className="mt-2 text-sm text-muted">Média: <Money cents={c.average} /></p>}
                   </div>
-                  <div className="grid gap-4 md:grid-cols-2">
+                  {full && <div className="grid gap-4 md:grid-cols-2">
                     {drivers('O que puxou para cima', c.up, true)}
                     {drivers('O que puxou para baixo', c.down, false)}
-                  </div>
+                  </div>}
                 </>
               )}
               <Link to={view === 'me' ? `/lancamentos?mes=${month}` : `/casa?mes=${month}`} className="text-sm font-semibold text-brand underline-offset-2 hover:underline">
                 Ver os lançamentos de {monthLabel(month)}
               </Link>
             </Card>
-          )}
-
-          {isVisible('custoMes') && (
+          )
+  const custoCard = (
             <Card aria-labelledby="custo-mes" className="flex flex-col gap-3">
               <h2 id="custo-mes" className="text-lg font-bold">{view === 'me' ? 'Meu custo por mês' : 'Custo da Casa por mês'}</h2>
               <ColumnChart
@@ -165,15 +160,44 @@ export function Analise({ meId, today, month, householdLoading, isVisible }: {
                 average={series.fullAverage !== null ? { cents: series.fullAverage, label: `Média de ${window} meses (mês inteiro)` } : null}
               />
             </Card>
-          )}
-
-          {isVisible('rosca') && <Rosca drivers={spent} cats={cats} subtitle={period} />}
-
-          {isVisible('categorias') && (
+          )
+  const roscaCard = <Rosca drivers={spent} cats={cats} subtitle={period} />
+  const categoriasCard = (
             <CategoriasDrill drivers={c.status === 'ok' ? c.all : spent} cats={cats} linkOf={listLink} history={history}
               subtitle={c.status === 'ok' && c.mode === 'partial' ? `${monthLabel(month)} até o dia ${c.day}` : monthLabel(month)} />
-          )}
-        </>
+          )
+
+  const slides: Slide[] = loading || c.status === 'future' ? [] : ([
+    showMedia && { key: 'media', name: 'Média', node: mediaCard },
+    isVisible('custoMes') && { key: 'custoMes', name: 'Por mês', node: custoCard },
+    isVisible('rosca') && { key: 'rosca', name: 'Pra onde foi', node: roscaCard },
+    isVisible('categorias') && { key: 'categorias', name: 'Categorias', node: categoriasCard },
+  ] as (Slide | false)[]).filter((x): x is Slide => x !== false)
+
+  if (!full) {
+    return (
+      <section aria-labelledby="analise" className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="analise" className="text-lg font-bold">Análise rápida</h2>
+          <Link to={month === monthOf(today) ? '/analise' : `/analise?mes=${month}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline">
+            Ver tudo em Análise ›
+          </Link>
+        </div>
+        <p className="-mt-2 text-xs text-muted">{view === 'me' ? 'Visão: Meu (seus gastos + sua metade da Casa)' : 'Visão: Casa (tudo da Casa)'} · troque em Análise</p>
+        {loading ? <Esqueleto linhas={3} /> : <Carrossel label="Gráficos da análise rápida" slides={slides} />}
+      </section>
+    )
+  }
+
+  return (
+    <section aria-label="Análise do mês" className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-wrap gap-2">
+        {radio('Visão', [['me', 'Meu'], ['house', 'Casa']], view, (v) => setPrefs({ averageView: v }))}
+      </div>
+      {loading ? <Esqueleto linhas={4} /> : (
+        <div className="grid min-w-0 gap-4 md:grid-cols-2 md:items-start">
+          {slides.map((s) => <div key={s.key} className="min-w-0">{s.node}</div>)}
+        </div>
       )}
     </section>
   )

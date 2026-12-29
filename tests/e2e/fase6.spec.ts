@@ -32,7 +32,9 @@ test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', 
   await expect(page.getByRole('heading', { name: 'Principal sugestão' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Principal sugestão' }).or(page.locator('section', { has: page.getByRole('heading', { name: 'Principal sugestão' }) }))).toContainText('Cobrança recorrente: NETFLIX') // maior impacto anual (R$ 670,80)
 
-  await page.getByRole('navigation', { name: 'Principal' }).filter({ visible: true }).getByRole('link', { name: 'Economizar' }).click()
+  // Economizar agora fica em Planejar (primeira aba)
+  await page.getByRole('link', { name: 'Ver todas em Planejar ›' }).click()
+  await expect(page.getByRole('navigation', { name: 'Seções do planejamento' }).getByRole('button', { name: 'Economizar' })).toHaveAttribute('aria-current', 'page')
   const list = page.getByRole('list', { name: 'Sugestões' })
   const streaming = list.getByRole('listitem').filter({ hasText: '2 serviços de streaming' })
   await expect(streaming).toContainText('R$ 406,80/ano') // cancelando o mais barato: 33,90 × 12
@@ -49,6 +51,7 @@ test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', 
   await expect(page.getByText(/A economia aparece quando fechar o primeiro mês completo/)).toBeVisible()
 
   const netflix = list.getByRole('listitem').filter({ hasText: 'Cobrança recorrente: NETFLIX' })
+  await netflix.getByRole('button', { name: /Mais opções/ }).click()
   await netflix.getByRole('button', { name: 'Ignorar' }).click()
   await expect(netflix).toHaveCount(0)
   await page.getByRole('button', { name: 'Adiadas e ignoradas (1)' }).click()
@@ -65,7 +68,9 @@ test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', 
 
   // Camila: vê a sugestão da Casa, nada do pessoal do Eduardo, e o "vou fazer" dele não aparece para ela
   await login(page, 'camila')
+  // O endereço antigo continua funcionando: vai para Planejar › Economizar
   await page.goto('./#/economizar')
+  await expect(page.getByRole('heading', { name: 'Planejar' })).toBeVisible()
   await expect(page.getByText(/Nenhuma sugestão agora/)).toBeVisible()
   await expect(page.getByText('NETFLIX')).toHaveCount(0)
   await page.goto('./#/economizar?de=casa')

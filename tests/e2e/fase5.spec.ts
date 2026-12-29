@@ -31,6 +31,9 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
   await login(page, 'eduardo')
   await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Planejar' }).first().click()
   await expect(page.getByRole('heading', { name: 'Planejar' })).toBeVisible()
+  // Economizar é a primeira aba; o orçamento vem logo depois
+  await expect(page.getByRole('navigation', { name: 'Seções do planejamento' }).getByRole('button', { name: 'Economizar' })).toHaveAttribute('aria-current', 'page')
+  await page.getByRole('navigation', { name: 'Seções do planejamento' }).getByRole('button', { name: 'Orçamento' }).click()
 
   // Orçamento pessoal: Mercado 100,00 com 85,00 gastos → aviso de 80%
   await page.getByRole('button', { name: '+ Novo limite' }).click()

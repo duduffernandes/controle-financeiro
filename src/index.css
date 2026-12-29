@@ -94,3 +94,7 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .dark [data-color='indigo'] { --dot-fg: #a5b4fc; --dot-bg: #23264d; }
 .dark [data-color='slate'] { --dot-fg: #b4c0d3; --dot-bg: #1c2840; }
 .dark [data-color='lime'] { --dot-fg: #bef264; --dot-bg: #22301a; }
+
+/* Esqueleto do carregamento: pulsa devagar (parado com movimento reduzido) */
+.esqueleto { animation: esqueleto 1.4s ease-in-out infinite; }
+@keyframes esqueleto { 50% { opacity: 0.55; } }

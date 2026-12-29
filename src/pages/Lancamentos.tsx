@@ -19,6 +19,8 @@ import { Button, Notice } from '../components/ui'
 import { useToast } from '../components/Toast'
 import { CategoryIcon } from '../components/CategoryIcon'
 import { Icon } from '../components/icons'
+import { MaisOpcoes } from '../components/lanc/MaisOpcoes'
+import { SwipeRow, type SwipeAction } from '../components/lanc/SwipeRow'
 
 const MES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
 /** "HOJE, 22 DEZ", "ONTEM, 21 DEZ" ou "20 DEZ". */
@@ -226,35 +228,93 @@ export function Lancamentos() {
       toast({ message: 'Não foi possível alterar.' })
     }
   }
+  /** Ações ao deslizar um lançamento (toque): Casa/Pessoal e "Já revisei". Também em "Selecionar vários". */
+  const swipeActions = (t: TxRow): SwipeAction[] => {
+    if (!editable || selecting) return []
+    const out: SwipeAction[] = []
+    if (t.kind === 'expense' || t.kind === 'refund') {
+      const toHouse = t.scope !== 'household'
+      out.push({ label: toHouse ? 'Casa' : 'Pessoal', srLabel: `: marcar ${t.description} como ${toHouse ? 'Casa' : 'Pessoal'}`,
+        onClick: () => void applyBulk({ scope: toHouse ? 'household' : 'personal' }, [t], toHouse ? 'Marcado como Casa' : 'Marcado como Pessoal') })
+    }
+    if (t.needs_review) out.push({ label: 'Já revisei', srLabel: `: ${t.description}`, tone: 'ok', onClick: () => void applyBulk({ needs_review: false }, [t], 'Marcado como revisado') })
+    return out
+  }
   const spendingRows = selectedRows.filter((t) => t.kind === 'expense' || t.kind === 'refund')
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-extrabold tracking-tight">Lançamentos</h1>
-        {!reviewOnly && (origin === 'cards'
-          ? <MonthPicker value={dueMonth} onChange={(m) => setParam('fatura', m)} prefix="Fatura que vence em" />
-          : <MonthPicker value={month} onChange={setMonth} />)}
+        {!reviewOnly && (
+          <div role="radiogroup" aria-label="Ver lançamentos como" className="inline-flex rounded-full bg-card p-1 shadow-sm">
+            {([['transacoes', 'Transações', 'list'], ['categorias', 'Categorias', 'pie']] as const).map(([k, label, icon]) => (
+              <button key={k} type="button" role="radio" aria-checked={tab === k} onClick={() => setTab(k)} title={label}
+                className={`flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold ${tab === k ? 'bg-brand text-brand-ink shadow-sm' : 'text-muted'}`}>
+                <Icon name={icon} size={20} /><span className="sr-only md:not-sr-only">{label}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      <div className="flex flex-wrap gap-2">
-        {!viewingOther && (
-          <Link to="/importar" className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-5 font-semibold shadow-sm hover:bg-card2">
-            Importar extrato
-          </Link>
-        )}
-        {(toReview > 0 || reviewOnly) && (
-          <button type="button" aria-pressed={reviewOnly} onClick={() => setReview(!reviewOnly)}
-            className={`min-h-11 rounded-lg border px-4 font-medium ${reviewOnly ? 'border-brand bg-brand text-brand-ink' : 'border-warn/50 bg-warn/10'}`}>
-            {reviewOnly ? 'Voltar ao mês' : `A revisar (${toReview})`}
-          </button>
-        )}
-        {editable && !(reviewOnly && !oneByOne) && (
-          <Button variant="secondary" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setSelected(new Set()) }}>
-            {selecting ? 'Terminar seleção' : 'Selecionar vários'}
-          </Button>
-        )}
-      </div>
+      {toReview > 0 && !reviewOnly && (
+        <button type="button" onClick={() => setReview(true)}
+          className="flex min-h-12 w-full items-center gap-2 rounded-2xl bg-warn-bg px-4 py-2 text-left text-sm text-ink">
+          <Icon name="risk" size={18} className="shrink-0 text-warn" />
+          <span className="grow"><strong>{toReview} {toReview === 1 ? 'lançamento' : 'lançamentos'} a revisar</strong> (sem categoria)</span>
+          <span className="shrink-0 font-semibold text-brand">Revisar ›</span>
+        </button>
+      )}
+      {reviewOnly && (
+        <Button variant="secondary" className="w-fit" onClick={() => setReview(false)}>‹ Voltar ao mês</Button>
+      )}
+
+      {/* Filtros fixos no topo ao rolar a lista */}
+      {!reviewOnly && (
+        <div className="sticky top-0 z-20 -mx-4 flex flex-col gap-2 bg-paper/95 px-4 py-2 backdrop-blur md:-mx-8 md:px-8">
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="rounded-full bg-card shadow-sm">
+              {origin === 'cards'
+                ? <MonthPicker value={dueMonth} onChange={(m) => setParam('fatura', m)} prefix="Fatura que vence em" />
+                : <MonthPicker value={month} onChange={setMonth} />}
+            </div>
+            <div className="flex min-w-[12rem] flex-1 items-center gap-2">
+              {tab === 'transacoes' ? (
+                <label className="relative flex min-w-0 grow items-center">
+                  <span className="sr-only">Buscar</span>
+                  <Icon name="search" size={18} className="pointer-events-none absolute left-3 text-muted" />
+                  <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim() === '') setAllMonths(false) }}
+                    placeholder="Buscar descrição, categoria, valor"
+                    className="min-h-11 w-full rounded-full border border-line bg-card pl-9 pr-3 text-base" />
+                </label>
+              ) : <span className="grow" />}
+              <MaisOpcoes filtros={tab === 'transacoes' ? { open: filtersOpen, count: activeFilters, toggle: () => setFiltersOpen((v) => !v) } : null}
+                importar={!viewingOther}
+                selecionar={editable ? { on: selecting, toggle: () => { setSelecting(!selecting); setSelected(new Set()) } } : null} />
+            </div>
+          </div>
+          <div role="radiogroup" aria-label="Origem" className="grid grid-cols-3 rounded-full bg-card p-1 shadow-sm sm:max-w-md">
+            {([['all', 'Tudo', null], ['account', 'Conta corrente', 'conta'], ['cards', 'Cartões', 'cartoes']] as const).map(([k, label, v]) => (
+              <button key={k} type="button" role="radio" aria-checked={origin === k}
+                onClick={() => { const n = new URLSearchParams(params); if (v) n.set('origem', v); else n.delete('origem'); n.delete('cartao'); n.delete('fatura'); setParams(n, { replace: true }) }}
+                className={`min-h-11 rounded-full px-2 text-sm font-semibold ${origin === k ? 'bg-brand text-brand-ink shadow-sm' : ''}`}>{label}</button>
+            ))}
+          </div>
+          {selecting && (
+            <p className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="font-semibold">Selecionando: toque nos lançamentos.</span>
+              <button type="button" onClick={() => { setSelecting(false); setSelected(new Set()) }}
+                className="min-h-11 font-semibold text-brand underline-offset-2 hover:underline">Terminar seleção</button>
+            </p>
+          )}
+        </div>
+      )}
+      {reviewOnly && editable && oneByOne && (
+        <Button variant="secondary" className="w-fit" aria-pressed={selecting} onClick={() => { setSelecting(!selecting); setSelected(new Set()) }}>
+          {selecting ? 'Terminar seleção' : 'Selecionar vários'}
+        </Button>
+      )}
       {reviewOnly && <Notice tone="info">Lançamentos importados sem categoria. Escolha a categoria (por grupo, um a um ou selecionando vários) e eles saem desta lista.</Notice>}
       {reviewOnly && editable && filtered.length > 0 && (
         <div role="radiogroup" aria-label="Como revisar" className="inline-flex w-fit rounded-3xl bg-card p-1 shadow-[var(--shadow-soft)]">
@@ -280,15 +340,6 @@ export function Lancamentos() {
         <Notice tone="info">Você está vendo os lançamentos pessoais de {nameOf(ownerId)}.</Notice>
       )}
 
-      {!reviewOnly && (
-        <div role="radiogroup" aria-label="Origem" className="grid grid-cols-3 rounded-full bg-card p-1 shadow-sm sm:max-w-md">
-          {([['all', 'Consolidado', null], ['account', 'Conta corrente', 'conta'], ['cards', 'Cartões', 'cartoes']] as const).map(([k, label, v]) => (
-            <button key={k} type="button" role="radio" aria-checked={origin === k}
-              onClick={() => { const n = new URLSearchParams(params); if (v) n.set('origem', v); else n.delete('origem'); n.delete('cartao'); n.delete('fatura'); setParams(n, { replace: true }) }}
-              className={`min-h-11 rounded-full px-2 text-sm font-semibold ${origin === k ? 'bg-brand text-brand-ink shadow-sm' : ''}`}>{label}</button>
-          ))}
-        </div>
-      )}
       {origin === 'cards' && (cards.data ?? []).length > 1 && (
         <div role="radiogroup" aria-label="Cartão" className="flex flex-wrap gap-2">
           {[{ id: null as string | null, nickname: 'Todos' }, ...(cards.data ?? []).filter((c) => !c.archived)].map((c) => (
@@ -341,29 +392,8 @@ export function Lancamentos() {
         )}
       </Card>
 
-      {!reviewOnly && (
-        <div role="tablist" aria-label="Ver por" className="grid grid-cols-2 rounded-full bg-card p-1 shadow-sm sm:max-w-sm">
-          {([['transacoes', 'Transações'], ['categorias', 'Categorias']] as const).map(([k, label]) => (
-            <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
-              className={`min-h-11 rounded-full text-sm font-semibold ${tab === k ? 'bg-brand text-brand-ink shadow-sm' : ''}`}>{label}</button>
-          ))}
-        </div>
-      )}
-
-      {tab === 'transacoes' && <div className="flex flex-col gap-3">
-        <div className="flex items-end gap-2">
-          <label className="flex min-w-0 grow flex-col gap-1">
-            <span className="text-sm font-medium">Buscar</span>
-            <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim() === '') setAllMonths(false) }}
-              placeholder="Descrição, categoria, cartão ou valor"
-              className="min-h-11 rounded-xl border border-line bg-card px-3 text-base" />
-          </label>
-          <button type="button" aria-expanded={filtersOpen} aria-controls="filtros-lanc" onClick={() => setFiltersOpen((v) => !v)}
-            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-card px-3 text-sm font-semibold">
-            <Icon name="sliders" size={18} /> Filtros{activeFilters > 0 && <span className="num rounded-full bg-brand px-1.5 text-xs text-brand-ink">{activeFilters}<span className="sr-only"> ativos</span></span>}
-          </button>
-        </div>
-        {filtersOpen && <div id="filtros-lanc" className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+      {tab === 'transacoes' && filtersOpen && <div className="flex flex-col gap-3">
+        <div id="filtros-lanc" className="flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] sm:flex-row sm:flex-wrap sm:items-end">
         <div className="flex gap-3">
           <label className="flex min-w-0 flex-1 flex-col gap-1">
             <span className="text-sm font-medium">De</span>
@@ -393,7 +423,7 @@ export function Lancamentos() {
             <option value="household">Casa</option>
           </select>
         </label>
-        </div>}
+        </div>
       </div>}
       {tab === 'transacoes' && otherMonths > 0 && (
         <p className="flex flex-wrap items-center gap-2 text-sm">
@@ -455,7 +485,7 @@ export function Lancamentos() {
               </div>
               <ul className="divide-y divide-line overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]">
                 {items.map((t) => (
-                  <li key={t.id} className="flex items-center">
+                  <SwipeRow key={t.id} actions={swipeActions(t)}>
                     {selecting && (
                       <input type="checkbox" className="ml-4 size-5 shrink-0" aria-label={`Selecionar ${t.description}${t.notes ? ` — ${t.notes}` : ''}`}
                         checked={selected.has(t.id)} onChange={(e) => toggle(t.id, e.target.checked)} />
@@ -482,7 +512,7 @@ export function Lancamentos() {
                         )}
                       </span>
                     </Link>
-                  </li>
+                  </SwipeRow>
                 ))}
               </ul>
             </li>

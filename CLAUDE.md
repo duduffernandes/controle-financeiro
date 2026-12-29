@@ -131,8 +131,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - `suggestion_actions` guarda só a decisão (vou fazer / adiar 30 dias / ignorar), sempre da própria
   pessoa (`owner_id = auth.uid()` + `mfa_ok`), com referência mensal e alvo (`target`) para medir.
   Economia realizada = Σ max(0, referência − gasto do alvo) nos meses completos após a decisão.
-- No celular a barra tem Início, Lançamentos, Casa, Planejar, Economizar; Ajustes é a engrenagem no topo.
-  O "+" flutuante (`MaisMenu` em `Layout.tsx`) abre um menu: "Novo lançamento" e "Importar extrato" (Esc fecha).
+- Economizar é a 1ª aba de Planejar (`?aba=economizar`, padrão; `/economizar` redireciona), com "Meta mais próxima" no topo.
 
 ## Acabamento (Fase 7)
 
@@ -164,7 +163,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Início: seções em `src/domain/homeSections.ts` (`HOME_SECTIONS`); a escolha fica em
   `financas.user_preferences.home_hidden` (por login, só a própria pessoa). "Quem vê o quê", aviso de 2FA e
   alertas não podem ser escondidos. Números do Início e do sino em `src/data/homeMoney.ts`.
-- Ordem padrão (rodada 4): alertas → saldo nas contas + previsto → faturas → fluxo do mês → "Análise do mês"
+- Ordem padrão (rodada 4, mudou na rodada 5 — veja "Layout do celular"): alertas → saldo nas contas + previsto → faturas → fluxo do mês → "Análise do mês"
   (Meu/Casa, 3/6/12: Mês contra a média, Meu custo por mês, Pra onde foi o dinheiro, Categorias contra a
   média; os dois últimos abrem o grupo e voltam com "Todos os grupos") → próximos 30 dias → sugestão.
 - Toda seta ↑/↓ compara com a média dos meses anteriores COM DADOS, até o mesmo ponto; ±5% = "dentro da
@@ -250,6 +249,19 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   mesma regra do `applyRules`; prévia e "aplicar aos existentes" mudam SÓ a categoria (nunca Pessoal/Casa de lançamento antigo).
 - Lembrete para importar (`importReminders.ts`): cartão depois do fechamento sem importação nova; conta com último lote
   há mais de 7 dias. Só para quem já importou aquela origem. Push no dia seguinte ao fechamento.
+
+## Layout do celular (rodada 5)
+
+- Barra de baixo fixa, com nomes: Início, Lançamentos, **+** (`MaisMenu`: Novo lançamento / Importar extrato; Esc fecha),
+  Planejar, Casa, Análise. Some ao rolar para baixo e volta ao subir (`barHidden` em `src/lib/scrollUi.ts`). Ajustes =
+  engrenagem no topo. Computador: menu lateral com Novo lançamento, Importar extrato, as 5 telas, Contas e cartões, Ajustes.
+- `Carrossel.tsx`: slides com a largura toda no celular (2 por vez no computador, com setas), nomes clicáveis embaixo,
+  altura acompanha o slide visível. Início: Painel 1 = Saldo (+ previsto) e Fluxo; Painel 2 = `Analise variant="painel"`
+  (4 gráficos resumidos, visão de `prefs.averageView`). Tela `/analise` = `Analise variant="pagina"` (Meu/Casa, 2×2).
+  `HOME_SECTIONS` têm `group` (painel1/painel2/outros); `HOME_BLOCKS` = saldo, faturas, analise, dias30, sugestao.
+- Lançamentos: ícones Transações/Categorias (radiogroup "Ver lançamentos como"), filtros presos no topo (sticky), "…" =
+  `lanc/MaisOpcoes.tsx`, aviso "N a revisar", deslizar = `lanc/SwipeRow.tsx` (Casa/Pessoal e Já revisei; ações inertes fechadas).
+- `Esqueleto` (carregando) e `Info` (ⓘ "Como funciona") em `ui.tsx`. Teste com letra a 125% sem rolagem lateral (`fase14`).
 
 ## Lembretes no celular (Web Push)
 

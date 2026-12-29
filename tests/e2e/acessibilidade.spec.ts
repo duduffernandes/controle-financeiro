@@ -4,9 +4,9 @@ import { PASSWORD, USERS, resetFixtures, signIn } from '../db/helpers'
 import { todayInSaoPaulo } from '../../src/lib/dates'
 
 /** WCAG 2.1 AA automático (contraste, rótulos, nomes de botões, estrutura) nas telas principais, claro e escuro. */
-const PAGES = ['', 'lancamentos', 'lancamentos?aba=categorias', 'novo', 'casa', 'planejar', 'planejar?aba=contas', 'planejar?aba=parcelas', 'planejar?aba=metas', 'planejar?aba=entradas',
+const PAGES = ['', 'lancamentos', 'lancamentos?aba=categorias', 'novo', 'casa', 'planejar', 'planejar?aba=orcamento', 'planejar?aba=contas', 'planejar?aba=parcelas', 'planejar?aba=metas', 'planejar?aba=entradas',
   'lancamentos?origem=conta', 'lancamentos?origem=cartoes', 'lancamentos?revisar=1',
-  'economizar', 'contas', 'importar', 'ajustes']
+  'analise', 'contas', 'importar', 'ajustes']
 
 async function audit(page: Page, label: string) {
   // Espera as animações de entrada (rise/grow/pop) terminarem: no meio delas as cores ainda estão apagadas

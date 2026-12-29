@@ -61,7 +61,7 @@ test('Lançamentos por origem: conta corrente sem compras do cartão; cartões p
   await expect(page.getByText(/Fatura que vence em/)).toBeVisible()
   const resumo = page.getByRole('region', { name: 'Resumo da fatura' })
   await expect(resumo.getByText('R$ 200,00')).toBeVisible()
-  await page.getByRole('radio', { name: 'Consolidado' }).click()
+  await page.getByRole('radio', { name: 'Tudo' }).click()
   await expect(page.getByText('Pix Padaria')).toBeVisible()
   await expect(page.getByText('Compra no Cartão')).toBeVisible()
 })

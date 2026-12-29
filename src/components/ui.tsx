@@ -1,4 +1,4 @@
-import { useId, type ButtonHTMLAttributes, type ElementType, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useId, useState, type ButtonHTMLAttributes, type ElementType, type InputHTMLAttributes, type ReactNode } from 'react'
 import { Icon, type IconName } from './icons'
 import type { IndicatorKind } from '../domain/indicators'
 
@@ -134,5 +134,38 @@ export function DetailsToggle({ open, onToggle, what, controls }: { open: boolea
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"
         aria-hidden="true" className={open ? 'rotate-180' : ''}><path d="m6 9 6 6 6-6" /></svg>
     </button>
+  )
+}
+
+/** Esqueleto enquanto os números carregam: caixas cinzas no lugar dos cartões, com o aviso para leitor de tela. */
+export function Esqueleto({ linhas = 3, texto = 'Carregando seus números…' }: { linhas?: number; texto?: string }) {
+  return (
+    <div role="status" className="flex flex-col gap-3">
+      <span className="sr-only">{texto}</span>
+      {Array.from({ length: linhas }, (_, i) => (
+        <div key={i} aria-hidden="true" className="esqueleto flex flex-col gap-3 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]">
+          <span className="h-3 w-1/3 rounded-full bg-neutral-bg" />
+          <span className="h-7 w-1/2 rounded-full bg-neutral-bg" />
+          <span className="h-3 w-2/3 rounded-full bg-neutral-bg" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Botão ⓘ: guarda um texto explicativo longo, que só aparece quando a pessoa toca. */
+export function Info({ children, sobre }: { children: ReactNode; sobre: string }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <span className="inline-flex flex-col gap-1">
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}
+        className="inline-flex min-h-11 w-fit items-center gap-1.5 rounded-full px-2 text-sm font-semibold text-brand">
+        <Icon name="info" size={18} />
+        <span>{open ? 'Esconder explicação' : 'Como funciona'}</span>
+        <span className="sr-only"> {sobre}</span>
+      </button>
+      {open && <span id={id} className="block rounded-2xl bg-card2 px-3 py-2 text-sm text-ink">{children}</span>}
+    </span>
   )
 }

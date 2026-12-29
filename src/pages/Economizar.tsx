@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import { Money } from '../components/Money'
-import { ScopeSwitch } from '../components/plan/common'
+import { MetaProxima } from '../components/home/MetaProxima'
 import { useSavings, type SaveView } from '../components/save/useSavings'
 import { useToast } from '../components/Toast'
-import { Button, Notice, Pill } from '../components/ui'
+import { Button, Esqueleto, Info, Notice, Pill } from '../components/ui'
 import { Icon } from '../components/icons'
 import { useDecideSuggestion } from '../data/finance'
 import { useViewer } from '../data/viewer'
@@ -14,11 +14,9 @@ import { monthOf } from '../lib/months'
 
 const addDays = (iso: string, d: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10)
 
-export function Economizar() {
-  const { meId, people } = useViewer()
-  const [params, setParams] = useSearchParams()
-  const view: SaveView = params.get('de') === 'casa' ? 'household' : 'personal'
-  const otherName = people.find((p) => p.id !== meId)?.name ?? 'O outro membro'
+/** Aba Economizar de Planejar: meta mais próxima no topo e as sugestões de economia (Meu ou Casa). */
+export function Economizar({ view }: { view: SaveView }) {
+  const { meId } = useViewer()
   const s = useSavings(view)
   const decide = useDecideSuggestion()
   const toast = useToast()
@@ -40,15 +38,17 @@ export function Economizar() {
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <h1 className="text-3xl font-extrabold tracking-tight">Economizar</h1>
-      <ScopeSwitch value={view} onChange={(v) => setParams(v === 'household' ? { de: 'casa' } : {}, { replace: true })} otherName={otherName} />
-      <p className="text-sm text-muted">
-        {view === 'personal'
-          ? 'Sugestões a partir dos seus lançamentos pessoais. Regras automáticas, sem inteligência artificial; nada sai do seu aparelho além do que já está salvo.'
-          : 'Sugestões a partir só do que está marcado como Casa (dos dois). Nada pessoal entra aqui.'}
-      </p>
+      {meId && <MetaProxima meId={meId} today={s.today} />}
+      <div className="flex flex-col">
+        <h2 className="text-xl font-bold">Sugestões de economia</h2>
+        <Info sobre="das sugestões de economia">
+          {view === 'personal'
+            ? 'Sugestões a partir dos seus lançamentos pessoais. Regras automáticas, sem inteligência artificial; nada sai do seu aparelho além do que já está salvo.'
+            : 'Sugestões a partir só do que está marcado como Casa (dos dois). Nada pessoal entra aqui.'}
+        </Info>
+      </div>
 
-      {s.loading ? <p>Carregando…</p> : (
+      {s.loading ? <Esqueleto linhas={2} texto="Carregando sugestões…" /> : (
         <>
           {s.top.length === 0 ? (
             <Notice tone="ok">
@@ -109,6 +109,7 @@ export function SavingCard({ sug, view, itemsById, onAct, busy, compact = false 
   sug: Saving; view: SaveView; itemsById: Map<string, SpendItem>; onAct?: (s: 'doing' | 'snoozed' | 'ignored') => void; busy?: boolean; compact?: boolean
 }) {
   const [open, setOpen] = useState(false)
+  const [more, setMore] = useState(false)
   const evidence = sug.evidence.map((id) => itemsById.get(id)).filter((i): i is SpendItem => i !== undefined)
     .sort((a, b) => b.date.localeCompare(a.date))
   const linkOf = (i: SpendItem) => (view === 'personal' ? `/lancamentos/${i.id}` : `/casa?mes=${monthOf(i.date)}#lista-casa`)
@@ -152,8 +153,15 @@ export function SavingCard({ sug, view, itemsById, onAct, busy, compact = false 
       {onAct && (
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy} onClick={() => onAct('doing')}>Vou fazer</Button>
-          <Button variant="secondary" disabled={busy} onClick={() => onAct('snoozed')}>Adiar 30 dias</Button>
-          <Button variant="ghost" disabled={busy} onClick={() => onAct('ignored')}>Ignorar</Button>
+          <Button variant="secondary" aria-expanded={more} onClick={() => setMore(!more)}>
+            Mais opções<span className="sr-only">: {sug.title}</span>
+          </Button>
+          {more && (
+            <span className="flex w-full flex-wrap gap-2">
+              <Button variant="ghost" disabled={busy} onClick={() => onAct('snoozed')}>Adiar 30 dias</Button>
+              <Button variant="ghost" disabled={busy} onClick={() => onAct('ignored')}>Ignorar</Button>
+            </span>
+          )}
         </div>
       )}
     </Tag>

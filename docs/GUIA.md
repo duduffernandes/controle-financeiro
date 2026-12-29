@@ -37,7 +37,7 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Origem:** no topo de Lançamentos, escolha **Consolidado** (tudo), **Conta corrente** (só o que passou pela
   conta, inclusive o pagamento da fatura) ou **Cartões** (por fatura: escolha o cartão e a fatura pelo mês do
   vencimento; o resumo mostra compras, estornos, total e quanto já foi pago). A aba Categorias segue a escolha.
-  O total de cada dia só soma o pagamento da fatura em **Conta corrente**; no Consolidado as compras do cartão já
+  O total de cada dia só soma o pagamento da fatura em **Conta corrente**; em Tudo as compras do cartão já
   aparecem no dia em que foram feitas. Em **Conta corrente**, ao lado do total do dia aparece o **saldo** da conta no
   fim daquele dia, como no extrato do banco.
 - **Detalhamento:** ao editar um lançamento, escreva o que foi a compra (ex.: "presente de aniversário") sem mudar o
@@ -46,8 +46,8 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Busca:** acha pela descrição, valor ("150,90"), categoria ou grupo ("transporte"), cartão ou conta ("visa"),
   tipo ("transferência"), "casa" e "sem categoria". Procura no mês aberto; se houver resultados em outros
   meses, aparece o botão **Buscar em todos os meses**.
-- **Importar extrato:** no celular, toque no botão **+** (canto de baixo) e escolha "Importar extrato"; no
-  computador, Lançamentos → "Importar extrato". O arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum. Reimportar o
+- **Importar extrato:** no celular, toque no botão **+** (no meio da barra de baixo) e escolha "Importar extrato"; no
+  computador, o botão "Importar extrato" fica no menu da esquerda. Em Lançamentos, também está no botão **…** (Mais opções). O arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum. Reimportar o
   mesmo arquivo não duplica nada. Na revisão, marque "Fazer sempre assim" para o app aprender.
   Errou? Em Importar → histórico, use **Desfazer**.
 - **Regras de importação (Ajustes):** crie (**Nova regra**) ou edite uma regra: o começo da descrição (ex.: "Farmácia"),
@@ -56,22 +56,37 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Investimentos:** dinheiro que você aplica (CDB, Tesouro, poupança, Pix para a conta de investimento) entra como **gasto** no
   grupo "Investimentos", porque o valor investido é acompanhado em outro app. O resgate entra como entrada.
 
+- **Tela de Lançamentos:** os dois ícones no topo trocam entre **Transações** (lista) e **Categorias** (grupos com o
+  orçamento). Mês, busca, **…** (importar, filtros, selecionar vários) e Tudo / Conta corrente / Cartões ficam
+  presos no topo ao rolar. Se houver lançamentos sem categoria, um aviso amarelo leva para **Revisar**.
+- **Deslizar (celular):** arraste um lançamento para a esquerda para **Casa** (ou **Pessoal**) e **Já revisei**. As mesmas
+  ações ficam em **… → Selecionar vários**.
+
+## Barra de baixo (celular)
+
+Início, Lançamentos, **+** (novo lançamento ou importar), Planejar, Casa e Análise. Ajustes é a engrenagem no
+topo. A barra some quando você rola para baixo e volta quando rola para cima.
+
 ## 4. Início
 
 - **No topo:** o **mês** (setas; vale para o Início inteiro; "Voltar para hoje" volta ao mês atual) e **Média: N meses**
   (uma barra de 1 a 12: todas as médias do Início usam esses meses anteriores, até o mesmo dia).
+- **Painel 1 (deslize para o lado):** **Saldo** e **Fluxo do mês**. Cada caixa ocupa a tela toda; os nomes embaixo mostram
+  onde você está e, tocando num nome, vai direto para ele. No computador aparecem lado a lado.
+- **Painel 2, Análise rápida:** Mês contra a média, Meu custo por mês, Pra onde foi o dinheiro e Categorias contra a
+  média, um por vez. Segue a visão Meu/Casa escolhida na tela **Análise**, que tem tudo completo (**Ver tudo em Análise**).
 - **Saldo na conta** (ou **nas contas**, com mais de uma) e, ao lado, **Previsto para o fim do mês**. Embaixo do saldo:
   quanto fica **livre depois de pagar as faturas** (saldo − faturas em aberto − contas a pagar até o fim do mês).
   Num mês passado aparece o saldo do último dia daquele mês.
-- **Cartões:** cada um mostra só a fatura, a média, o fechamento e o vencimento. **Ver detalhes** abre o resto (pagar,
+- **Cartões:** um por linha; cada um mostra só a fatura, a média, o fechamento e o vencimento. **Ver detalhes** abre o resto (pagar,
   gráfico, faturas fechadas) e **Esconder detalhes** fecha.
 - **Fluxo do mês:** **Entradas** e **Saídas** = todo o dinheiro que entrou e saiu da conta (o pagamento da fatura entra
   nas saídas), o **saldo projetado** até o fim do mês e os **gastos da Casa**, cada um com a média.
 - **Mês contra a média:** compara com a média dos meses escolhidos no topo, sempre até o mesmo dia do mês.
   Gastos raros (viagem, IPVA) podem ser marcados como **fora da média** no lançamento.
 - Avisos de contas atrasadas, orçamento estourando e a principal sugestão de economia.
-- **Personalizar:** o botão no topo do Início liga e desliga cada parte (saldo previsto, gráficos,
-  próximos 30 dias…). A escolha vale para o seu login, em qualquer aparelho. "Quem vê o quê", o aviso
+- **Personalizar:** o botão no topo do Início liga e desliga cada parte, separada por Painel 1, Painel 2 e outros
+  blocos, e muda a ordem dos blocos com as setas. A escolha vale para o seu login, em qualquer aparelho. "Quem vê o quê", o aviso
   de duas etapas e os alertas sempre aparecem.
 - **Pra onde foi o dinheiro** e **Categorias contra a média:** toque num grupo (ex.: Alimentação) para ver
   as subcategorias e as médias delas. Para voltar, toque em **← Todos os grupos**.
@@ -95,6 +110,9 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 
 ## 6. Planejar
 
+As seções ficam numa linha só (deslize para o lado): **Economizar** (a primeira), Orçamento, Entradas, Contas a pagar,
+Parcelas e faturas e Metas.
+
 - **Orçamento:** limite por categoria (Meu ou Casa). Aviso em 80% e 100% e quanto dá por dia.
 - **Entradas:** o que costuma entrar na sua conta (salário, freela…), com o dia e o valor (ou "varia").
   O app sugere as que se repetem nos seus extratos: **Criar** ou **Agora não**. É pessoal.
@@ -115,11 +133,11 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
   vai primeiro para as metas com prazo (o que cada prazo pede); se não couber, é dividida e o app diz quanto falta;
   o resto vai para as metas sem prazo.
 
-## 7. Economizar
+## 7. Economizar (em Planejar)
 
-Sugestões automáticas (assinaturas, aumento de preço, cobrança em dobro, tarifas, categoria acima da
+No topo, a **meta mais próxima**. Depois, sugestões automáticas (assinaturas, aumento de preço, cobrança em dobro, tarifas, categoria acima da
 média…), com a conta explicada. Para cada uma: **Vou fazer** (o app acompanha e mostra quanto você
-economizou de fato), **Adiar 30 dias** ou **Ignorar**. Na visão Casa só entra o que é da Casa.
+economizou de fato) ou **Mais opções** → **Adiar 30 dias** ou **Ignorar**. Na visão Casa só entra o que é da Casa.
 
 ## 8. Seus dados (Ajustes)
 

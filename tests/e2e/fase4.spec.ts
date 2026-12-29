@@ -77,10 +77,13 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
   await expect(page.getByRole('region', { name: 'Acerto 50/50' })).toContainText('Camila pagou R$ 100,00 a você')
   await expect(page.getByRole('region', { name: 'Acerto 50/50' }).getByRole('button', { name: 'Desfazer este acerto' })).toHaveCount(0)
 
-  await page.goto('./#/')
+  // Início: o resumo no painel 2; o detalhe completo fica na tela Análise
+  await page.goto('./#/?mes=2026-11')
+  await expect(page.getByRole('region', { name: 'Mês contra a média' })).toContainText('R$ 434,99 abaixo da sua média (-43%)')
+  await page.getByRole('link', { name: 'Ver tudo em Análise ›' }).click()
+  await expect(page.getByRole('heading', { name: 'Análise', exact: true })).toBeVisible()
   const m2 = page.getByRole('region', { name: 'Mês contra a média' })
   const analise = page.getByRole('region', { name: 'Análise do mês' })
-  await page.getByRole('toolbar', { name: 'Mês e média do Início' }).getByRole('button', { name: 'Mês anterior' }).click()
   // 80,00 + 100,00 pessoais + 385,01 da casa = 565,01; média (só outubro) = 1.000,00
   await expect(m2).toContainText('R$ 565,01')
   await expect(m2).toContainText('R$ 434,99 abaixo da sua média (-43%)')

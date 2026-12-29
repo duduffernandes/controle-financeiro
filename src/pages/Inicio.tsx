@@ -22,10 +22,10 @@ import { cutoffDate } from '../domain/average'
 import { Analise } from '../components/home/Analise'
 import { Proximos30 } from '../components/home/Proximos30'
 import { SaldoPrevisto } from '../components/home/SaldoPrevisto'
-import { Card } from '../components/ui'
+import { Card, Esqueleto } from '../components/ui'
+import { Carrossel, type Slide } from '../components/Carrossel'
 import { useHomePrefs } from '../data/homePrefs'
 import { Personalizar } from '../components/home/Personalizar'
-import { MetaProxima } from '../components/home/MetaProxima'
 import type { HomeBlockKey } from '../domain/homeSections'
 
 
@@ -54,7 +54,7 @@ export function Inicio() {
   const chooseMonth = (m: string) => setParams(m >= monthOf(today) ? {} : { mes: m }, { replace: true })
   const { money, loading: loadingMoney } = useHomeMoney(sel.ref)
 
-  if (isPending) return <p aria-live="polite">Carregando…</p>
+  if (isPending) return <Esqueleto linhas={3} />
   if (isError)
     return (
       <Notice tone="bad">
@@ -77,26 +77,32 @@ export function Inicio() {
         const showSaldo = isVisible('saldo')
         // Em mês passado o saldo do fim do mês é o próprio saldo da conta: um cartão só
         const showPrev = isVisible('previsto') && money.hasAccounts && (sel.isCurrent || !showSaldo)
-        if (!showSaldo && !showPrev) return null
-        if (loadingMoney) return <p>Carregando…</p>
-        return (
-          <div className={`grid gap-3 ${showSaldo && showPrev ? 'grid-cols-2' : ''}`}>
-            {showSaldo && <SaldoContas meId={id} at={sel.ref} isCurrent={sel.isCurrent} bank={money.bank} available={money.available} billsDue={money.billsDue} saved={money.saved} />}
-            {showPrev && (
-              <SaldoPrevisto balance={money.bank} expectedIncome={money.projection.expectedIncome} bills={money.billsDue}
-                invoices={money.invoicesDue} projected={money.projection.projected} monthName={monthLabel(sel.month)}
-                endDay={formatDateBR(cutoffDate(sel.month, 31)).slice(0, 5)} vs={money.projectedVs} isCurrent={sel.isCurrent} usesPlans={money.usesPlans} />
-            )}
-          </div>
-        )
+        const showFlow = isVisible('resumo')
+        if (!showSaldo && !showPrev && !showFlow) return null
+        if (loadingMoney) return <Esqueleto linhas={1} />
+        const slides: Slide[] = []
+        if (showSaldo || showPrev) slides.push({
+          key: 'saldo', name: 'Saldo', node: (
+            <div className={`grid gap-3 ${showSaldo && showPrev ? 'grid-cols-2' : ''}`}>
+              {showSaldo && <SaldoContas meId={id} at={sel.ref} isCurrent={sel.isCurrent} bank={money.bank} available={money.available} billsDue={money.billsDue} saved={money.saved} />}
+              {showPrev && (
+                <SaldoPrevisto balance={money.bank} expectedIncome={money.projection.expectedIncome} bills={money.billsDue}
+                  invoices={money.invoicesDue} projected={money.projection.projected} monthName={monthLabel(sel.month)}
+                  endDay={formatDateBR(cutoffDate(sel.month, 31)).slice(0, 5)} vs={money.projectedVs} isCurrent={sel.isCurrent} usesPlans={money.usesPlans} />
+              )}
+            </div>
+          ),
+        })
+        if (showFlow) slides.push({
+          key: 'fluxo', name: 'Fluxo do mês', node: (
+            <FluxoMes meId={id} at={sel.ref} isCurrent={sel.isCurrent} flow={money.flow} incomeVs={money.incomeVs} spendingVs={money.spendingVs}
+              flowProjected={money.flowProjected} flowVs={money.flowVs} />
+          ),
+        })
+        return <Carrossel label="Saldo e fluxo do mês" slides={slides} />
       }
       case 'faturas': return isVisible('faturas') && <FaturasCartoes meId={id} today={today} at={sel.ref} isCurrent={sel.isCurrent} />
-      case 'resumo': return isVisible('resumo') && !loadingMoney && (
-        <FluxoMes meId={id} at={sel.ref} isCurrent={sel.isCurrent} flow={money.flow} incomeVs={money.incomeVs} spendingVs={money.spendingVs}
-          flowProjected={money.flowProjected} flowVs={money.flowVs} />
-      )
-      case 'meta': return isVisible('meta') && <MetaProxima meId={id} today={today} />
-      case 'analise': return <Analise meId={id} today={today} month={sel.month} householdLoading={household.isPending} isVisible={isVisible} />
+      case 'analise': return <Analise meId={id} today={today} month={sel.month} householdLoading={household.isPending} isVisible={isVisible} variant="painel" />
       case 'dias30': return sel.isCurrent && isVisible('dias30') && !loadingMoney && <Proximos30 items={money.upcoming} today={today} />
       case 'sugestao': return isVisible('sugestao') && <TopSaving />
     }
@@ -199,7 +205,7 @@ function TopSaving() {
     <section aria-labelledby="principal-sugestao" className="flex flex-col gap-2">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="principal-sugestao" className="text-lg font-bold">Principal sugestão</h2>
-        <Link to="/economizar" className="text-sm font-semibold text-brand underline-offset-2 hover:underline">Ver todas</Link>
+        <Link to="/planejar?aba=economizar" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline">Ver todas em Planejar ›</Link>
       </div>
       {top ? <SavingCard sug={top} view="personal" itemsById={s.itemsById} compact />
         : <p className="text-sm text-muted">Nenhuma sugestão de economia agora. Elas aparecem com pelo menos 3 meses de lançamentos.</p>}

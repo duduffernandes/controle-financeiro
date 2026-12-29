@@ -4,18 +4,15 @@ import { HideValuesButton } from './Money'
 import { Icon, type IconName } from './icons'
 import { AvisosButton } from './Avisos'
 import { Lion } from './Lion'
+import { barHidden } from '../lib/scrollUi'
 
-const inicio = { to: '/', label: 'Início', icon: 'home' as IconName }
-const lancamentos = { to: '/lancamentos', label: 'Lançamentos', icon: 'list' as IconName }
-const casa = { to: '/casa', label: 'Casa', icon: 'users' as IconName }
-const planejar = { to: '/planejar', label: 'Planejar', icon: 'calendar' as IconName }
-const economizar = { to: '/economizar', label: 'Economizar', icon: 'coins' as IconName }
-const importar = { to: '/importar', label: 'Importar extrato', icon: 'upload' as IconName }
-const contas = { to: '/contas', label: 'Contas e cartões', icon: 'bank' as IconName }
-const ajustes = { to: '/ajustes', label: 'Ajustes', icon: 'gear' as IconName }
-// No celular, Ajustes fica no topo (engrenagem) para caber Economizar na barra
-const mobileItems = [inicio, lancamentos, casa, planejar, economizar]
-const desktopItems = [inicio, lancamentos, casa, planejar, economizar, importar, contas, ajustes]
+const inicio = { to: '/', label: 'Início', short: 'Início', icon: 'home' as IconName }
+const lancamentos = { to: '/lancamentos', label: 'Lançamentos', short: 'Lançam.', icon: 'list' as IconName }
+const planejar = { to: '/planejar', label: 'Planejar', short: 'Planejar', icon: 'calendar' as IconName }
+const casa = { to: '/casa', label: 'Casa', short: 'Casa', icon: 'users' as IconName }
+const analise = { to: '/analise', label: 'Análise', short: 'Análise', icon: 'chart' as IconName }
+// Economizar fica dentro de Planejar; Ajustes é a engrenagem no topo do celular
+const mainItems = [inicio, lancamentos, planejar, casa, analise]
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-11 items-center gap-3 rounded-full px-4 font-medium transition ${isActive ? 'bg-brand text-brand-ink shadow-sm' : 'text-ink hover:bg-card'}`
@@ -23,6 +20,23 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 export function Layout() {
   const { pathname } = useLocation()
   const onForm = pathname === '/novo' || pathname === '/importar' || pathname.startsWith('/lancamentos/')
+  const hidden = useBarHidden(pathname)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [focused, setFocused] = useState(false)
+  const tab = (i: (typeof mainItems)[number]) => (
+    <li key={i.to}>
+      <NavLink to={i.to} end={i.to === '/'}
+        className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[0.7rem] font-semibold leading-tight ${isActive ? 'text-brand' : 'text-muted hover:text-ink'}`}>
+        {({ isActive }) => (
+          <>
+            <span className={`flex h-8 w-12 items-center justify-center rounded-full ${isActive ? 'bg-brand text-brand-ink' : ''}`}><Icon name={i.icon} size={20} /></span>
+            <span aria-hidden="true" className="max-w-full truncate">{i.short}</span>
+            <span className="sr-only">{i.label}</span>
+          </>
+        )}
+      </NavLink>
+    </li>
+  )
   return (
     <div className="min-h-dvh md:grid md:grid-cols-[15rem_1fr]">
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 focus:bg-card focus:p-2">
@@ -33,15 +47,24 @@ export function Layout() {
           <Lion size={40} decorative />
           <span className="text-sm leading-tight"><strong className="font-extrabold">Controle Financeiro</strong><br /><span className="text-muted">Fernandes Wanderley</span></span>
         </div>
-        <Link to="/novo" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand font-semibold text-brand-ink shadow-sm transition hover:brightness-110 active:scale-[.97]">
-          <Icon name="plus" size={20} strokeWidth={2.6} /> Novo lançamento
-        </Link>
+        <div className="flex flex-col gap-2">
+          <Link to="/novo" className="flex min-h-12 items-center justify-center gap-2 rounded-full bg-brand font-semibold text-brand-ink shadow-sm transition hover:brightness-110 active:scale-[.97]">
+            <Icon name="plus" size={20} strokeWidth={2.6} /> Novo lançamento
+          </Link>
+          <Link to="/importar" className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-card font-semibold text-ink shadow-sm hover:bg-card2">
+            <Icon name="upload" size={18} /> Importar extrato
+          </Link>
+        </div>
         <nav aria-label="Principal" className="flex flex-col gap-1">
-          {desktopItems.map((i) => (
+          {mainItems.map((i) => (
             <NavLink key={i.to} to={i.to} end={i.to === '/'} className={linkClass}><Icon name={i.icon} size={20} />{i.label}</NavLink>
           ))}
         </nav>
-        <div className="mt-auto flex items-center gap-2"><AvisosButton /><HideValuesButton /></div>
+        <div className="mt-auto flex flex-col gap-1">
+          <NavLink to="/contas" className={linkClass}><Icon name="bank" size={20} />Contas e cartões</NavLink>
+          <NavLink to="/ajustes" className={linkClass}><Icon name="gear" size={20} />Ajustes</NavLink>
+          <div className="mt-2 flex items-center gap-2"><AvisosButton /><HideValuesButton /></div>
+        </div>
       </aside>
       <div className="flex items-center gap-1 px-4 pt-3 md:hidden">
         <Link to="/" className="mr-auto flex items-center gap-2">
@@ -55,28 +78,57 @@ export function Layout() {
           <Icon name="gear" size={20} />
         </NavLink>
       </div>
-      <main id="conteudo" tabIndex={-1} className="mx-auto w-full max-w-4xl px-4 pb-32 pt-2 md:px-8 md:pb-10 md:pt-6">
+      <main id="conteudo" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-4xl px-4 pb-28 pt-2 md:px-8 md:pb-10 md:pt-6">
         <Suspense fallback={<p role="status" className="py-8 text-muted">Carregando…</p>}>
           <Outlet />
         </Suspense>
       </main>
-      {!onForm && <MaisMenu key={pathname} />}
-      <nav aria-label="Principal"
-        className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-3 right-[5.25rem] z-40 flex justify-between rounded-full bg-card p-1.5 shadow-[0_10px_30px_rgb(15_27_45/0.16)] md:hidden">
-        {mobileItems.map((i) => (
-          <NavLink key={i.to} to={i.to} end={i.to === '/'} aria-label={i.label} title={i.label}
-            className={({ isActive }) => `flex h-12 w-12 items-center justify-center rounded-full transition ${isActive ? 'bg-brand text-brand-ink' : 'text-muted hover:bg-card2'}`}>
-            <Icon name={i.icon} size={22} />
-          </NavLink>
-        ))}
+      {/* Barra do celular: fixa embaixo, com nomes; some ao rolar para baixo e volta ao rolar para cima */}
+      <nav aria-label="Principal" onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(15_27_45/0.08)] transition-transform duration-200 md:hidden ${hidden && !menuOpen && !focused ? 'translate-y-full' : ''}`}>
+        <ul className="mx-auto grid max-w-lg grid-cols-6 items-end px-1 pt-1">
+          {tab(inicio)}
+          {tab(lancamentos)}
+          <li className="flex justify-center">{!onForm && <MaisMenu key={pathname} onOpenChange={setMenuOpen} />}</li>
+          {tab(planejar)}
+          {tab(casa)}
+          {tab(analise)}
+        </ul>
       </nav>
     </div>
   )
 }
 
+/** Esconde a barra do celular ao rolar a tela para baixo; mostra de novo ao rolar para cima ou ao trocar de tela. */
+function useBarHidden(pathname: string) {
+  const [state, setState] = useState({ hidden: false, path: pathname })
+  if (state.path !== pathname) setState({ hidden: false, path: pathname })
+  useEffect(() => {
+    let last = window.scrollY
+    let frame = 0
+    const onScroll = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const y = window.scrollY
+        const prev = last // o valor de agora: o setState roda depois
+        last = y
+        setState((s) => {
+          const h = barHidden(prev, y, s.hidden)
+          return h === s.hidden ? s : { ...s, hidden: h }
+        })
+      })
+    }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { window.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame) }
+  }, [])
+  return state.path === pathname && state.hidden
+}
+
 /** Botão "+" do celular: abre "Novo lançamento" e "Importar extrato". Esc ou tocar fora fecha. */
-function MaisMenu() {
+function MaisMenu({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const [open, setOpen] = useState(false)
+  useEffect(() => { onOpenChange(open) }, [open, onOpenChange])
+  useEffect(() => () => onOpenChange(false), [onOpenChange])
   const btn = useRef<HTMLButtonElement>(null)
   const box = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -89,16 +141,16 @@ function MaisMenu() {
   }, [open])
   const item = 'flex min-h-12 items-center gap-3 rounded-2xl px-4 font-semibold text-ink hover:bg-card2'
   return (
-    <div ref={box} className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-40 flex flex-col items-end gap-2 md:hidden">
+    <div ref={box} className="relative -mt-5 flex flex-col items-center">
       {open && (
-        <ul id="mais-menu" className="flex w-56 flex-col gap-1 rounded-3xl bg-card p-2 shadow-[0_10px_30px_rgb(15_27_45/0.22)]">
+        <ul id="mais-menu" className="absolute bottom-full mb-2 flex w-56 flex-col gap-1 rounded-3xl bg-card p-2 shadow-[0_10px_30px_rgb(15_27_45/0.22)]">
           <li><Link to="/novo" className={item}><Icon name="plus" size={20} className="text-brand" />Novo lançamento</Link></li>
           <li><Link to="/importar" className={item}><Icon name="upload" size={20} className="text-brand" />Importar extrato</Link></li>
         </ul>
       )}
       <button ref={btn} type="button" aria-expanded={open} aria-controls="mais-menu" aria-label={open ? 'Fechar menu' : 'Adicionar: novo lançamento ou importar extrato'}
         onClick={() => setOpen((v) => !v)}
-        className={`${open ? '' : 'pop '}flex h-16 w-16 items-center justify-center rounded-full bg-brand text-brand-ink shadow-lg`}>
+        className={`${open ? '' : 'pop '}flex h-14 w-14 items-center justify-center rounded-full bg-brand text-brand-ink shadow-lg ring-4 ring-card`}>
         <Icon name={open ? 'x' : 'plus'} size={28} strokeWidth={2.6} />
       </button>
     </div>

@@ -1,5 +1,5 @@
 import { lazy } from 'react'
-import { HashRouter, Navigate, Route, Routes } from 'react-router'
+import { HashRouter, Navigate, Route, Routes, useSearchParams } from 'react-router'
 import { useAuth } from './auth/AuthProvider'
 import { Layout } from './components/Layout'
 import { FullScreenMessage } from './components/ui'
@@ -16,8 +16,14 @@ const Contas = lazy(() => import('./pages/Contas').then((m) => ({ default: m.Con
 const Casa = lazy(() => import('./pages/Casa').then((m) => ({ default: m.Casa })))
 const Importar = lazy(() => import('./pages/Importar').then((m) => ({ default: m.Importar })))
 const Planejar = lazy(() => import('./pages/Planejar').then((m) => ({ default: m.Planejar })))
-const Economizar = lazy(() => import('./pages/Economizar').then((m) => ({ default: m.Economizar })))
+const Analise = lazy(() => import('./pages/Analise').then((m) => ({ default: m.Analise })))
 const Ajustes = lazy(() => import('./pages/Ajustes').then((m) => ({ default: m.Ajustes })))
+
+/** Economizar agora fica dentro de Planejar: os links antigos continuam funcionando. */
+function ParaEconomizar() {
+  const [params] = useSearchParams()
+  return <Navigate to={`/planejar?aba=economizar${params.get('de') === 'casa' ? '&de=casa' : ''}`} replace />
+}
 
 function AppRoutes() {
   const { status } = useAuth()
@@ -46,7 +52,8 @@ function AppRoutes() {
         <Route path="/casa" element={<Casa />} />
         <Route path="/importar" element={<Importar />} />
         <Route path="/planejar" element={<Planejar />} />
-        <Route path="/economizar" element={<Economizar />} />
+        <Route path="/analise" element={<Analise />} />
+        <Route path="/economizar" element={<ParaEconomizar />} />
         <Route path="/ajustes" element={<Ajustes />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -14,7 +14,7 @@ const ICON_PT: Record<string, string> = {
   dots: 'outros', briefcase: 'maleta', trendingUp: 'gráfico subindo', wallet: 'carteira',
 }
 
-const inputClass = 'min-h-11 grow rounded-xl border border-line bg-card px-3'
+const inputClass = 'min-h-11 min-w-0 grow rounded-xl border border-line bg-card px-3'
 
 /** Ajustes › Categorias: grupos com subcategorias, ícone e cor do grupo. Nada é apagado, só arquivado. */
 export function CategoriasAjustes({ householdId }: { householdId: string }) {
@@ -152,7 +152,7 @@ function SubRow({ c }: { c: Category | undefined }) {
       <input id={`cat-${c.id}`} value={name} maxLength={40} onChange={(e) => setName(e.target.value)}
         onBlur={() => { if (name.trim() && name.trim() !== c.name) save.mutate({ ...c, name: name.trim() }) }}
         className={inputClass} />
-      <Button variant="ghost" onClick={() => save.mutate({ ...c, archived: true })}>
+      <Button variant="ghost" className="shrink-0 px-3" onClick={() => save.mutate({ ...c, archived: true })}>
         Arquivar<span className="sr-only"> {c.name}</span>
       </Button>
     </li>
