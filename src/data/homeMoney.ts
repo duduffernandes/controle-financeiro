@@ -3,9 +3,11 @@ import { useAuth } from '../auth/AuthProvider'
 import { toBill, useMyBills } from '../components/plan/ContasPagar'
 import { useMonthlyByCategory } from '../components/plan/Orcamento'
 import { cutoffDate } from '../domain/average'
-import { next30Days, projectedBalance } from '../domain/dashboard'
+import { balanceAt, monthSeries, next30Days, projectedBalance } from '../domain/dashboard'
+import { accountFlow } from '../domain/ledgerView'
+import { flowProjection, monthEndVsAverage } from '../domain/homeView'
 import { billsDueThisMonth, budgetStatus, cardInvoices, invoiceDebt, openOccurrences } from '../domain/planning'
-import { availableNow, currentBalance, nextDueDate } from '../domain/rules'
+import { availableNow, nextDueDate } from '../domain/rules'
 import { todayInSaoPaulo } from '../lib/dates'
 import { monthOf, shiftMonth } from '../lib/months'
 import { usePrefs } from '../lib/PrefsContext'
@@ -15,7 +17,7 @@ import { expectedIncomeEvents } from '../domain/incomePlans'
 import { personalShortfall } from '../domain/cashflow'
 
 /** Saldo, disponível, saldo previsto e próximos 30 dias: os números do Início (e do sino). */
-export function useHomeMoney() {
+export function useHomeMoney(ref?: string) {
   const { status } = useAuth()
   const meId = status.kind === 'ready' ? status.session.user.id : ''
   const accounts = useAccounts(meId || null)
@@ -26,20 +28,23 @@ export function useHomeMoney() {
   const today = todayInSaoPaulo()
   const { prefs } = usePrefs()
   const window = prefs.averageWindow
+  // Data de referência: hoje, ou o último dia do mês escolhido no Início
+  const at = ref ?? today
+  const isCurrent = monthOf(at) === monthOf(today)
 
   const money = useMemo(() => {
     const all = (txs.data ?? []).map(toTx)
     const active = (accounts.data ?? []).filter((a) => !a.archived)
-    const bal = (types: string[]) => active.filter((a) => types.includes(a.type)).reduce((s, a) => s + currentBalance(
-      { id: a.id, ownerId: a.owner_id, referenceBalanceCents: a.reference_balance_cents, referenceDate: a.reference_date }, all, today), 0)
+    const bal = (types: string[]) => active.filter((a) => types.includes(a.type)).reduce((s, a) => s + balanceAt(
+      { id: a.id, ownerId: a.owner_id, referenceBalanceCents: a.reference_balance_cents, referenceDate: a.reference_date }, all, at), 0)
     const bank = bal(['checking', 'cash'])
     const saved = bal(['savings', 'investment'])
-    const debts = (cards.data ?? []).filter((c) => !c.archived).map((c) => ({ card: c, debt: invoiceDebt(all, { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }, today), due: nextDueDate(today, c.due_day) }))
+    const debts = (cards.data ?? []).filter((c) => !c.archived).map((c) => ({ card: c, debt: invoiceDebt(all, { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }, at), due: nextDueDate(at, c.due_day) }))
     // Contas que saem do MEU bolso: minhas pessoais e as da Casa que eu costumo pagar
     const mineToPay = bills.rows.filter((b) => b.scope === 'personal' || b.payer_id === meId).map(toBill)
-    const billsDue = billsDueThisMonth(mineToPay, bills.paidKeys, today)
+    const billsDue = isCurrent ? billsDueThisMonth(mineToPay, bills.paidKeys, today) : 0
     // Saldo previsto: receita média dos meses completos com dados (janela escolhida) e faturas que vencem no mês
-    const month = monthOf(today)
+    const month = monthOf(at)
     const income = new Map<string, number>()
     for (const t of all) if (t.kind === 'income') income.set(monthOf(t.date), (income.get(monthOf(t.date)) ?? 0) + t.amountCents)
     const dataMonths = new Set(all.map((t) => monthOf(t.date)))
@@ -49,13 +54,13 @@ export function useHomeMoney() {
       cardInvoices(all, { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }, today)
         .filter((i) => i.state === 'open' || i.state === 'closed')
         .map((i) => ({ cardId: c.id, cardName: c.nickname, due: i.due, amount: i.total - i.paid, state: i.state })))
-    const invoicesDue = invoices.filter((i) => i.due <= cutoffDate(month, 31) && i.amount > 0).reduce((s, i) => s + i.amount, 0)
+    const invoicesDue = !isCurrent ? 0 : invoices.filter((i) => i.due <= cutoffDate(month, 31) && i.amount > 0).reduce((s, i) => s + i.amount, 0)
     // Com entradas previstas cadastradas, o que falta entrar delas substitui a média
     const plans = (incomePlans.data ?? []).map(toIncomePlan).filter((p) => !p.archived)
     const incomeRows = all.filter((t) => t.kind === 'income').map((t) => ({ date: t.date, amountCents: t.amountCents, description: t.description }))
-    const plannedIncomeRest = plans.length > 0
+    const plannedIncomeRest = !isCurrent ? 0 : plans.length > 0
       ? expectedIncomeEvents(plans, incomeRows, today, cutoffDate(month, 31)).reduce((s, e) => s + e.amountCents, 0) : null
-    const projection = projectedBalance({ balance: bank, incomeThisMonth: income.get(month) ?? 0, incomeAverageFullMonth: incomeAverage, billsDueRest: billsDue, invoicesDueRest: invoicesDue, plannedIncomeRest })
+    const projection = projectedBalance({ balance: bank, incomeThisMonth: income.get(month) ?? 0, incomeAverageFullMonth: isCurrent ? incomeAverage : 0, billsDueRest: billsDue, invoicesDueRest: invoicesDue, plannedIncomeRest })
     const in30 = new Date(Date.parse(`${today}T12:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10)
     const byId = new Map(bills.rows.map((b) => [b.id, b]))
     const upcoming = next30Days({
@@ -72,8 +77,28 @@ export function useHomeMoney() {
       bills: bills.rows.filter((b) => b.scope === 'personal' || b.payer_id === meId).map((b) => ({ ...toBill(b), description: b.description })),
       invoices: invoices.map((i) => ({ cardName: i.cardName, due: i.due, remaining: i.amount })),
     }) : null
-    return { shortfall, bank, saved, debts, billsDue, invoicesDue, projection, upcoming, available: availableNow(bank, debts.map((d) => d.debt), billsDue), hasAccounts: active.length > 0, usesPlans: plannedIncomeRest !== null }
-  }, [accounts.data, cards.data, txs.data, today, bills.rows, bills.paidKeys, meId, window, incomePlans.data])
+    // Fluxo do mês nas contas corrente/dinheiro (inclui pagamento de fatura), com média até o mesmo dia
+    const types = new Map(active.map((a) => [a.id, a.type]))
+    const cashIds = active.filter((a) => a.type === 'checking' || a.type === 'cash')
+      .map((a) => ({ id: a.id, ownerId: a.owner_id, referenceBalanceCents: a.reference_balance_cents, referenceDate: a.reference_date }))
+    const byMonth = new Map<string, typeof all>()
+    for (const t of all) byMonth.set(monthOf(t.date), [...(byMonth.get(monthOf(t.date)) ?? []), t])
+    const flowUpTo = (m: string, day: number) => accountFlow((byMonth.get(m) ?? []).filter((t) => t.date <= cutoffDate(m, day)), types)
+    const flow = flowUpTo(month, Number(at.slice(8, 10)))
+    const incomeVs = monthSeries((m, d) => flowUpTo(m, d).income, at, dataMonths, window, 6)
+    const spendingVs = monthSeries((m, d) => flowUpTo(m, d).spending, at, dataMonths, window, 6)
+    const flowProjected = flowProjection({ income: flow.income, spending: flow.spending, expectedIncome: projection.expectedIncome, billsDue, invoicesDue })
+    const flowVs = monthEndVsAverage((m) => { const f = flowUpTo(m, 31); return f.income - f.spending }, month, flowProjected, dataMonths, window)
+    const monthEnd = (m: string) => cashIds.reduce((s, a) => s + balanceAt(a, all, cutoffDate(m, 31)), 0)
+    const projectedVs = monthEndVsAverage(monthEnd, month, projection.projected, dataMonths, window)
+    return {
+      shortfall, bank, saved, debts, billsDue, invoicesDue, projection, upcoming,
+      available: availableNow(bank, debts.map((d) => d.debt), billsDue), hasAccounts: active.length > 0,
+      checkingCount: active.filter((a) => a.type === 'checking').length,
+      usesPlans: isCurrent && plannedIncomeRest !== null && plans.length > 0,
+      flow, flowProjected, incomeVs, spendingVs, flowVs, projectedVs, isCurrent, at,
+    }
+  }, [accounts.data, cards.data, txs.data, today, at, isCurrent, bills.rows, bills.paidKeys, meId, window, incomePlans.data])
 
   return { money, loading: accounts.isPending || txs.isPending || cards.isPending || bills.loading }
 }

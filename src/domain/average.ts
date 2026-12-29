@@ -17,7 +17,8 @@ export interface Entry {
   paidBy: string | null
 }
 
-export type AverageWindow = 3 | 6 | 12
+/** Meses na média: 1 a 12 (`clampWindow`) */
+export type AverageWindow = number
 
 /** Regra 6 (meu custo real): pessoais + minha parte da casa. */
 export function costOf(entries: Entry[], me: string): Cents {

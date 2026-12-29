@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Link } from 'react-router'
 import { useCategories, useTransactions } from '../../data/finance'
-import { compareMonth, costByCategory, cutoffDate, type AverageWindow, type Driver } from '../../domain/average'
+import { compareMonth, costByCategory, cutoffDate, type Driver } from '../../domain/average'
 import { labelOf } from '../../domain/categoryTree'
 import { monthSeries } from '../../domain/dashboard'
 import type { HomeSectionKey } from '../../domain/homeSections'
@@ -9,7 +9,6 @@ import { monthLabel, monthOf, type YearMonth } from '../../lib/months'
 import { usePrefs } from '../../lib/PrefsContext'
 import { ColumnChart } from '../charts'
 import { Money } from '../Money'
-import { MonthPicker } from '../MonthPicker'
 import { Card, Notice, Pill } from '../ui'
 import { CategoriasDrill } from './CategoriasDrill'
 import { costUpTo, shortMonth, useCostEntries } from './Painel'
@@ -22,13 +21,12 @@ const short = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${y
  * Análise do mês (Meu/Casa, 3/6/12 meses, mês escolhido) com as quatro seções que a pessoa pode esconder:
  * Mês contra a média, Meu custo por mês, Pra onde foi o dinheiro e Categorias contra a média.
  */
-export function Analise({ meId, today, householdLoading, isVisible }: {
-  meId: string; today: string; householdLoading: boolean; isVisible: (k: HomeSectionKey) => boolean
+export function Analise({ meId, today, month, householdLoading, isVisible }: {
+  meId: string; today: string; month: YearMonth; householdLoading: boolean; isVisible: (k: HomeSectionKey) => boolean
 }) {
   const { prefs, setPrefs } = usePrefs()
   const txs = useTransactions(meId)
   const categories = useCategories()
-  const [month, setMonth] = useState<YearMonth>(monthOf(today))
   const view = prefs.averageView
   const window = prefs.averageWindow
   const cats = categories.data ?? []
@@ -93,17 +91,15 @@ export function Analise({ meId, today, householdLoading, isVisible }: {
     <section aria-labelledby="analise" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="analise" className="text-xl font-bold">Análise do mês</h2>
-        <MonthPicker value={month} onChange={(m) => setMonth(m > monthOf(today) ? monthOf(today) : m)} />
       </div>
       <div className="flex flex-wrap gap-2">
         {radio('Visão', [['me', 'Meu'], ['house', 'Casa']], view, (v) => setPrefs({ averageView: v }))}
-        {radio('Meses na média', [[3, '3 meses'], [6, '6 meses'], [12, '12 meses']] as [AverageWindow, string][], window, (v) => setPrefs({ averageWindow: v }))}
       </div>
 
       {loading ? <p>Carregando…</p> : c.status === 'future' ? null : (
         <>
           {showMedia && (
-            <Card aria-labelledby="media" className="rise flex flex-col gap-3">
+            <Card aria-labelledby="media" className="flex flex-col gap-3">
               <h2 id="media" className="text-lg font-bold">Mês contra a média</h2>
               <p className="text-sm text-muted">
                 {view === 'me'
@@ -158,7 +154,7 @@ export function Analise({ meId, today, householdLoading, isVisible }: {
           )}
 
           {isVisible('custoMes') && (
-            <Card aria-labelledby="custo-mes" className="rise flex flex-col gap-3">
+            <Card aria-labelledby="custo-mes" className="flex flex-col gap-3">
               <h2 id="custo-mes" className="text-lg font-bold">{view === 'me' ? 'Meu custo por mês' : 'Custo da Casa por mês'}</h2>
               <ColumnChart
                 caption={`${label} por mês, últimos meses e o mês atual até hoje`}

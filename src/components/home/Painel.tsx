@@ -2,15 +2,15 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toTx, useAccounts, useCards, useHouseholdExpenses, useTransactions, type AccountRow, type CardRow } from '../../data/finance'
 import { costOf, cutoffDate, type Entry } from '../../domain/average'
-import { balanceVsAverage, cardSummary, dailyBalances, monthSeries } from '../../domain/dashboard'
+import { balanceAt, balanceVsAverage, cardSummary, dailyBalances, monthSeries, type VsAverage } from '../../domain/dashboard'
 import { cardInvoices, type Invoice } from '../../domain/planning'
 import { spendingEffect } from '../../domain/rules'
 import type { Account } from '../../domain/types'
 import { formatDateBR } from '../../lib/dates'
-import type { Cents } from '../../lib/money'
+import { formatCents, type Cents } from '../../lib/money'
 import { monthLabel, monthOf, shiftMonth, type YearMonth } from '../../lib/months'
 import { usePrefs } from '../../lib/PrefsContext'
-import { BalanceLine, ColumnChart, Delta, Sparkline, type Column } from '../charts'
+import { BalanceLine, ColumnChart, Delta, type Column } from '../charts'
 import { Money } from '../Money'
 import { Card, DetailsToggle, Notice } from '../ui'
 import { Icon } from '../icons'
@@ -59,10 +59,10 @@ export function costUpTo(entries: Entry[], me: string) {
 }
 
 // ----------------------------------------------------------------------------
-// Saldo da conta corrente (destaque)
+// Saldo nas contas (corrente + dinheiro) na data de referência
 // ----------------------------------------------------------------------------
-export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: {
-  meId: string; today: string; available: Cents; billsDue: Cents; saved: Cents
+export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, saved }: {
+  meId: string; at: string; isCurrent: boolean; bank: Cents; available: Cents; billsDue: Cents; saved: Cents
 }) {
   const { prefs } = usePrefs()
   const accounts = useAccounts(meId)
@@ -77,39 +77,37 @@ export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: 
     const cash = active.filter((a) => a.type === 'cash')
     const lite = (a: (typeof active)[number]): Account => ({ id: a.id, ownerId: a.owner_id, referenceBalanceCents: a.reference_balance_cents, referenceDate: a.reference_date })
     const dataMonths = new Set((txs.data ?? []).map((t) => monthOf(t.date)))
-    const vs = balanceVsAverage(checking.map(lite), all, today, dataMonths, window)
-    const from = new Date(Date.parse(`${today}T12:00:00Z`) - 89 * 86_400_000).toISOString().slice(0, 10)
-    const series = checking.length ? dailyBalances(checking.map(lite), all, from, today) : []
-    const perAccount = checking.map((a) => ({ id: a.id, nickname: a.nickname, institution: a.institution, cents: balanceVsAverage([lite(a)], all, today, new Set()).current }))
-    const cashTotal = cash.reduce((s, a) => s + balanceVsAverage([lite(a)], all, today, new Set()).current, 0)
+    const vs = balanceVsAverage([...checking, ...cash].map(lite), all, at, dataMonths, window)
+    const from = new Date(Date.parse(`${at}T12:00:00Z`) - 89 * 86_400_000).toISOString().slice(0, 10)
+    const series = checking.length ? dailyBalances(checking.map(lite), all, from, at) : []
+    const perAccount = checking.map((a) => ({ id: a.id, nickname: a.nickname, institution: a.institution, cents: balanceAt(lite(a), all, at) }))
+    const cashTotal = cash.reduce((s, a) => s + balanceAt(lite(a), all, at), 0)
     const monthEnds = [3, 2, 1].map((k) => {
-      const m = shiftMonth(monthOf(today), -k)
+      const m = shiftMonth(monthOf(at), -k)
       const d = cutoffDate(m, 31)
       return { label: `Fim de ${monthLabel(m).toLowerCase()}`, cents: series.find((p) => p.date === d)?.cents ?? null }
     }).filter((r): r is { label: string; cents: number } => r.cents !== null)
     const overdraft = checking.reduce((s, a) => s + (a.overdraft_limit_cents ?? 0), 0)
-    return { vs, series, perAccount, cashTotal, overdraft, hasChecking: checking.length > 0, hasAny: active.length > 0, monthEnds }
-  }, [accounts.data, txs.data, today, window])
+    return { vs, series, perAccount, cashTotal, overdraft, accounts: checking.length + cash.length, hasAny: active.length > 0, monthEnds }
+  }, [accounts.data, txs.data, at, window])
 
   if (accounts.isPending || txs.isPending) return <Card><p>Carregando…</p></Card>
   if (!data.hasAny) {
-    return <Notice>Cadastre suas contas para ver saldo e disponível. <Link to="/contas" className="underline">Cadastrar</Link></Notice>
+    return <div className="col-span-2"><Notice>Cadastre suas contas para ver saldo e disponível. <Link to="/contas" className="underline">Cadastrar</Link></Notice></div>
   }
-  const day = Number(today.slice(8, 10))
+  const day = Number(at.slice(8, 10))
+  const title = data.accounts > 1 ? 'Saldo nas contas' : 'Saldo na conta'
 
   return (
-    <Card aria-labelledby="saldo-cc" className="rise flex min-w-0 flex-col gap-4 bg-gradient-to-br from-card to-card2 p-5">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h2 id="saldo-cc" className="flex items-center gap-2 text-sm font-semibold text-muted"><Icon name="wallet" size={18} className="text-brand" />Saldo em conta corrente</h2>
-          <p className="mt-1 leading-none"><Money cents={data.vs.current} size="hero" /></p>
-          <p className="mt-2"><Delta vs={data.vs} goodWhen="up" what={`da média do dia ${day}`} /></p>
-        </div>
-        <Link to="/contas" className="flex min-w-[11rem] flex-col rounded-2xl bg-brand px-4 py-3 text-brand-ink shadow-sm transition hover:brightness-110 active:scale-[.98]">
-          <span className="text-sm font-semibold">Disponível de verdade</span>
-          <span><Money cents={available} size="md" /></span>
-        </Link>
-      </div>
+    <Card aria-labelledby="saldo-cc" className={`flex min-w-0 flex-col gap-2 bg-gradient-to-br from-card to-card2 ${open ? 'col-span-2' : ''}`}>
+      <h2 id="saldo-cc" className="flex items-center gap-2 text-sm font-semibold text-muted"><Icon name="wallet" size={18} className="shrink-0 text-brand" />{title}</h2>
+      <p className="leading-none"><Money cents={bank} size="tile" /></p>
+      {isCurrent ? (
+        <p className="text-sm font-semibold text-ok">
+          <span aria-hidden="true">≈ </span><Money cents={available} /> livres depois de pagar as faturas{billsDue > 0 ? ' e contas' : ''}
+        </p>
+      ) : <p className="text-sm text-muted">no fim de {monthLabel(monthOf(at)).toLowerCase()}</p>}
+      <p><Delta vs={data.vs} goodWhen="up" compact /></p>
       <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo" controls="saldo-cc-detalhes" />
       {open && <div id="saldo-cc-detalhes" className="flex flex-col gap-4">
       {data.vs.average !== null && (
@@ -117,39 +115,39 @@ export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: 
           Média do saldo no dia {day} dos últimos {plural(data.vs.periods, 'mês', 'meses')} com dados: <Money cents={data.vs.average} />.
         </p>
       )}
-      <p className="text-sm text-muted">
-        Disponível de verdade = saldo{data.cashTotal ? ' + dinheiro' : ''} − faturas em aberto − contas até o fim do mês{billsDue > 0 && <> (<Money cents={billsDue} />)</>}.
-      </p>
-
+      {isCurrent && (
+        <p className="text-sm text-muted">
+          Livre = saldo{data.cashTotal ? ' + dinheiro' : ''} − faturas em aberto − contas até o fim do mês{billsDue > 0 && <> (<Money cents={billsDue} />)</>}.
+        </p>
+      )}
       {data.series.length > 1 && (
         <BalanceLine
           points={data.series.map((p) => ({ date: p.date, label: ddmm(p.date), cents: p.cents }))}
           average={data.vs.average !== null ? { cents: data.vs.average, label: `Média do saldo no dia ${day}` } : null}
-          caption="Saldo em conta corrente nos últimos 90 dias"
-          tableRows={[...data.monthEnds, { label: 'Hoje', cents: data.vs.current }]}
+          caption={`Saldo em conta corrente nos 90 dias até ${formatDateBR(at)}`}
+          tableRows={[...data.monthEnds, { label: isCurrent ? 'Hoje' : formatDateBR(at), cents: data.vs.current }]}
         />
       )}
-
       {(data.perAccount.length > 1 || data.cashTotal !== 0 || saved !== 0 || data.overdraft > 0) && (
         <ul className="flex flex-col divide-y divide-line border-t border-line text-sm">
           {data.perAccount.length > 1 && data.perAccount.map((a) => (
             <li key={a.id} className="flex justify-between gap-2 py-2"><span className="min-w-0 truncate">{a.nickname} <span className="text-muted">· {a.institution}</span></span><Money cents={a.cents} className="shrink-0 whitespace-nowrap font-medium" /></li>
           ))}
           {data.cashTotal !== 0 && <li className="flex justify-between gap-2 py-2"><span>Dinheiro em espécie</span><Money cents={data.cashTotal} /></li>}
-          {data.overdraft > 0 && <li className="flex justify-between gap-2 py-2"><span className="text-muted">Limite da conta (cheque especial, fora do disponível)</span><Money cents={data.overdraft} className="shrink-0 whitespace-nowrap" /></li>}
+          {data.overdraft > 0 && <li className="flex justify-between gap-2 py-2"><span className="text-muted">Limite da conta (cheque especial, fora do livre)</span><Money cents={data.overdraft} className="shrink-0 whitespace-nowrap" /></li>}
           {saved !== 0 && <li className="flex justify-between gap-2 py-2"><span className="text-muted">Guardado (poupança e investimentos)</span><Money cents={saved} className="shrink-0 whitespace-nowrap" /></li>}
         </ul>
       )}
+      <Link to="/contas" className="text-sm font-semibold text-brand underline-offset-2 hover:underline">Ver contas</Link>
       </div>}
-      {!data.hasChecking && <p className="text-sm text-muted">Nenhuma conta corrente cadastrada.</p>}
     </Card>
   )
 }
 
 // ----------------------------------------------------------------------------
-// Faturas de cada cartão
+// Faturas de cada cartão: resumidas, com detalhes ao abrir
 // ----------------------------------------------------------------------------
-export function FaturasCartoes({ meId, today }: { meId: string; today: string }) {
+export function FaturasCartoes({ meId, today, at, isCurrent }: { meId: string; today: string; at: string; isCurrent: boolean }) {
   const { prefs } = usePrefs()
   const cards = useCards(meId)
   const accounts = useAccounts(meId)
@@ -159,12 +157,15 @@ export function FaturasCartoes({ meId, today }: { meId: string; today: string })
     const all = (txs.data ?? []).map(toTx)
     return (cards.data ?? []).filter((c) => !c.archived).map((c) => {
       const lite = { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }
+      // Situação (paga ou não) sempre pelos pagamentos até hoje; o valor e a média, pela data escolhida
       const invoices = cardInvoices(all, lite, today)
-      const closed = invoices.filter((i) => i.state === 'closed')
-      const open = invoices.find((i) => i.state === 'open') ?? null
-      return { card: c, s: cardSummary(all, lite, today, window), closed, open }
+      const s = cardSummary(all, lite, at, window)
+      const closed = isCurrent ? invoices.filter((i) => i.state === 'closed') : []
+      const open = isCurrent ? invoices.find((i) => i.state === 'open') ?? null : null
+      const chosen = invoices.find((i) => i.month === s.month) ?? null
+      return { card: c, s, closed, open, chosen }
     })
-  }, [cards.data, txs.data, today, window])
+  }, [cards.data, txs.data, today, at, isCurrent, window])
 
   if (cards.isPending || txs.isPending || list.length === 0) return null
   const totalOpen = list.reduce((s, x) => s + x.s.total, 0)
@@ -173,45 +174,67 @@ export function FaturasCartoes({ meId, today }: { meId: string; today: string })
     <section aria-labelledby="faturas-home" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="faturas-home" className="text-lg font-bold">Faturas dos cartões</h2>
-        {list.length > 1 && <span className="text-sm text-muted">Total em aberto: <Money cents={totalOpen} className="font-medium text-ink" /></span>}
+        {list.length > 1 && <span className="text-sm text-muted">Total: <Money cents={totalOpen} className="font-medium text-ink" /></span>}
       </div>
-      <ul className={`grid gap-3 ${list.length > 1 ? 'md:grid-cols-2' : ''}`}>
-        {list.map(({ card, s, closed, open }) => {
-          const columns: Column[] = [
-            ...s.history.map((h) => ({ key: h.month, label: shortMonth(h.month), cents: h.total })),
-            { key: s.month, label: shortMonth(s.month), cents: s.total, highlight: true, note: 'aberta, até agora' },
-          ]
-          return (
-            <li key={card.id} className="rise flex min-w-0 flex-col gap-3 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]">
-              <div className="flex items-start justify-between gap-2">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-card2 text-brand" aria-hidden="true"><Icon name="card" size={20} /></span>
-                <div className="min-w-0 grow">
-                  <h3 className="truncate font-bold">{card.nickname}{card.last4 ? <span className="font-normal text-muted"> ·•••{card.last4}</span> : null}</h3>
-                  <p className="text-sm text-muted">Fatura de {monthLabel(s.month).toLowerCase()} · fecha {ddmm(s.closing)} · vence {formatDateBR(s.due)}</p>
-                </div>
-                <Link to="/planejar?aba=parcelas" className="shrink-0 text-sm font-semibold text-brand underline-offset-2 hover:underline">Detalhes</Link>
-              </div>
-              <div>
-                <p className="text-sm text-muted">Fatura aberta</p>
-                <p><Money cents={s.total} size="lg" /></p>
-                <p><Delta vs={s.vs} goodWhen="down" /></p>
-                {s.vs.average !== null && (
-                  <p className="text-sm text-muted">
-                    Até o {s.elapsedDays + 1}º dia do ciclo: <Money cents={s.vs.current} />, contra média de <Money cents={s.vs.average} /> nas {plural(s.vs.periods, 'fatura anterior', 'faturas anteriores')} no mesmo ponto.
-                  </p>
-                )}
-              </div>
-              {open && <JaPaguei card={card} invoice={open} accounts={accounts.data ?? []} />}
-              {closed.length > 0 && <FaturasFechadas card={card} closed={closed} accounts={accounts.data ?? []} />}
-              {columns.length > 1 && (
-                <ColumnChart columns={columns} caption={`Faturas do cartão ${card.nickname} por mês`}
-                  average={s.fullAverage !== null ? { cents: s.fullAverage, label: `Média das ${s.vs.periods || 3} faturas anteriores` } : null} height={130} />
-              )}
-            </li>
-          )
-        })}
+      <ul className={`grid gap-3 ${list.length > 1 ? 'grid-cols-2' : ''}`}>
+        {list.map((x) => <CartaoResumo key={x.card.id} {...x} accounts={accounts.data ?? []} isCurrent={isCurrent} />)}
       </ul>
     </section>
+  )
+}
+
+function CartaoResumo({ card, s, closed, open, chosen, accounts, isCurrent }: {
+  card: CardRow; s: ReturnType<typeof cardSummary>; closed: Invoice[]; open: Invoice | null; chosen: Invoice | null; accounts: AccountRow[]; isCurrent: boolean
+}) {
+  const [expanded, setExpanded] = useState(false)
+  const columns: Column[] = [
+    ...s.history.map((h) => ({ key: h.month, label: shortMonth(h.month), cents: h.total })),
+    { key: s.month, label: shortMonth(s.month), cents: s.total, highlight: true, note: isCurrent ? 'aberta, até agora' : 'escolhida' },
+  ]
+  const id = `cartao-${card.id}`
+  const owed = closed.reduce((t, i) => t + i.total - i.paid, 0)
+  const paid = chosen !== null && chosen.total > 0 && chosen.paid >= chosen.total
+  return (
+    <li className={`flex min-w-0 flex-col gap-2 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] ${expanded ? 'col-span-2' : ''}`}>
+      <h3 className="flex min-w-0 items-center gap-2 font-bold">
+        <Icon name="card" size={18} className="shrink-0 text-brand" />
+        <span className="truncate">{card.nickname}</span>
+        {card.last4 && <span className="shrink-0 font-normal text-muted"><span className="sr-only">final </span>•••{card.last4}</span>}
+      </h3>
+      <div>
+        <p className="text-sm text-muted">{isCurrent ? 'Fatura aberta' : `Fatura de ${monthLabel(s.month).toLowerCase()}`}</p>
+        <p className="leading-none"><Money cents={s.total} size="tile" /></p>
+      </div>
+      <p><Delta vs={s.vs} goodWhen="down" compact /></p>
+      <p className="text-xs text-muted">fecha {ddmm(s.closing)} · vence {ddmm(s.due)}</p>
+      {!isCurrent && chosen && chosen.total > 0 && (
+        <p className={`text-sm font-semibold ${paid ? 'text-ok' : 'text-warn'}`}>{paid ? 'Paga' : `Falta pagar ${formatCents(chosen.total - chosen.paid)}`}</p>
+      )}
+      {closed.length > 0 && !expanded && (
+        <p className="flex items-center gap-1.5 rounded-2xl bg-warn-bg px-3 py-2 text-sm text-ink">
+          <Icon name="risk" size={16} className="shrink-0 text-warn" />
+          <span>{closed.length === 1 ? 'Fatura fechada a pagar' : `${closed.length} faturas fechadas a pagar`}: <Money cents={owed} className="font-semibold" /></span>
+        </p>
+      )}
+      <DetailsToggle open={expanded} onToggle={() => setExpanded(!expanded)} what={`do cartão ${card.nickname}`} controls={id} />
+      {expanded && (
+        <div id={id} className="flex flex-col gap-3">
+          <p className="text-sm text-muted">
+            Fatura de {monthLabel(s.month).toLowerCase()} · fecha {formatDateBR(s.closing)} · vence {formatDateBR(s.due)}.
+            {s.vs.average !== null && <> Até o {s.elapsedDays + 1}º dia do ciclo: <Money cents={s.vs.current} />, contra média de <Money cents={s.vs.average} /> nas {plural(s.vs.periods, 'fatura anterior', 'faturas anteriores')} no mesmo ponto.</>}
+          </p>
+          {open && <JaPaguei card={card} invoice={open} accounts={accounts} />}
+          {closed.length > 0 && <FaturasFechadas card={card} closed={closed} accounts={accounts} />}
+          {columns.length > 1 && (
+            <ColumnChart columns={columns} caption={`Faturas do cartão ${card.nickname} por mês`}
+              average={s.fullAverage !== null ? { cents: s.fullAverage, label: `Média das ${s.vs.periods || 3} faturas anteriores` } : null} height={130} />
+          )}
+          <Link to={`/planejar?aba=parcelas&cartao=${card.id}`} className="text-sm font-semibold text-brand underline-offset-2 hover:underline">
+            Parcelas e faturas<span className="sr-only"> do cartão {card.nickname}</span>
+          </Link>
+        </div>
+      )}
+    </li>
   )
 }
 
@@ -256,56 +279,54 @@ function FaturasFechadas({ card, closed, accounts }: { card: CardRow; closed: In
 }
 
 // ----------------------------------------------------------------------------
-// Resumo do mês: cartões com indicador contra a média e tendência
+// Fluxo do mês: dinheiro que entrou e saiu das contas, saldo projetado e gastos da Casa
 // ----------------------------------------------------------------------------
-export function ResumoMes({ meId, today }: { meId: string; today: string }) {
+type Flow = ReturnType<typeof monthSeries>
+export function FluxoMes({ meId, at, isCurrent, flow, incomeVs, spendingVs, flowProjected, flowVs }: {
+  meId: string; at: string; isCurrent: boolean; flow: { income: Cents; spending: Cents }
+  incomeVs: Flow; spendingVs: Flow; flowProjected: Cents; flowVs: VsAverage
+}) {
   const { prefs } = usePrefs()
   const window = prefs.averageWindow
-  const me = useCostEntries(meId, 'me')
   const house = useCostEntries(meId, 'house')
-  const txs = useTransactions(meId)
-
-  const tiles = useMemo(() => {
-    const myCost = costUpTo(me.entries, meId)
-    const houseCost = costUpTo(house.entries, meId)
-    const income = new Map<YearMonth, { date: string; cents: number }[]>()
-    for (const t of txs.data ?? []) if (t.kind === 'income') income.set(monthOf(t.date), [...(income.get(monthOf(t.date)) ?? []), { date: t.date, cents: t.amount_cents }])
-    const incomeUpTo = (m: YearMonth, day: number) => (income.get(m) ?? []).filter((e) => e.date <= cutoffDate(m, day)).reduce((s, e) => s + e.cents, 0)
-    const mk = (label: string, fn: (m: YearMonth, d: number) => number, dataMonths: Set<YearMonth>, goodWhen: 'up' | 'down', to: string) =>
-      ({ label, goodWhen, to, ...monthSeries(fn, today, dataMonths, window, 6) })
-    return [
-      mk('Meu custo no mês', myCost, me.dataMonths, 'down', `/lancamentos?mes=${monthOf(today)}`),
-      mk('Receitas no mês', incomeUpTo, me.dataMonths, 'up', `/lancamentos?mes=${monthOf(today)}`),
-      mk('Sobra do mês', (m, d) => incomeUpTo(m, d) - myCost(m, d), me.dataMonths, 'up', `/lancamentos?mes=${monthOf(today)}`),
-      mk('Gastos da Casa', houseCost, house.dataMonths, 'down', `/casa?mes=${monthOf(today)}`),
-    ]
-  }, [me.entries, me.dataMonths, house.entries, house.dataMonths, txs.data, meId, today, window])
-
-  if (me.loading || house.loading) return null
-  const day = Number(today.slice(8, 10))
-
+  const houseVs = useMemo(() => monthSeries(costUpTo(house.entries, meId), at, house.dataMonths, window, 6), [house.entries, house.dataMonths, meId, at, window])
+  const month = monthOf(at)
+  const day = Number(at.slice(8, 10))
+  const end = cutoffDate(month, 31)
+  const tile = (label: string, icon: 'up' | 'down', cents: Cents, vs: VsAverage, goodWhen: 'up' | 'down', tone: string) => (
+    <li>
+      <Link to={`/lancamentos?origem=conta&mes=${month}`} className="flex h-full min-w-0 flex-col gap-1 rounded-2xl bg-card2 p-3 transition hover:brightness-105 active:scale-[.99]">
+        <span className="flex items-center gap-1.5 text-sm font-semibold text-muted"><Icon name={icon} size={16} className={tone} />{label}</span>
+        <Money cents={cents} size="md" className={tone} />
+        <Delta vs={vs} goodWhen={goodWhen} compact />
+        {vs.average !== null && <span className="text-xs text-muted">média: <Money cents={vs.average} /></span>}
+      </Link>
+    </li>
+  )
   return (
-    <section aria-labelledby="resumo-mes" className="flex flex-col gap-3">
+    <Card aria-labelledby="resumo-mes" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id="resumo-mes" className="text-lg font-bold">{monthLabel(monthOf(today))} até o dia {day}</h2>
-        <span className="text-sm text-muted">comparado com a média de {window} meses no mesmo dia</span>
+        <h2 id="resumo-mes" className="text-lg font-bold">Fluxo de {monthLabel(month).toLowerCase()}</h2>
+        <span className="text-xs text-muted">dinheiro que entrou e saiu das contas{isCurrent ? `, até o dia ${day}` : ''}</span>
       </div>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {tiles.map((t) => (
-          <li key={t.label}>
-            <Link to={t.to} className="rise flex h-full min-w-0 flex-col gap-1 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] transition hover:bg-card2 active:scale-[.99]">
-              <span className="text-sm font-semibold text-muted">{t.label}</span>
-              <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <Money cents={t.vs.current} size="md" />
-                <Sparkline values={[...t.history.map((h) => h.cents), t.vs.current]}
-                  label={`Tendência dos últimos meses: ${t.history.filter((h) => h.cents !== null).length} meses completos e o mês atual em destaque`} />
-              </span>
-              <Delta vs={t.vs} goodWhen={t.goodWhen} compact />
-              {t.vs.average !== null && <span className="text-xs text-muted">média até o dia {day}: <Money cents={t.vs.average} /></span>}
-            </Link>
-          </li>
-        ))}
+      <ul className="grid grid-cols-2 gap-3">
+        {tile('Entradas', 'up', flow.income, incomeVs.vs, 'up', 'text-ok')}
+        {tile('Saídas', 'down', flow.spending, spendingVs.vs, 'down', 'text-bad')}
       </ul>
-    </section>
+      <div className="flex flex-col gap-1 border-t border-line pt-3">
+        <p className="flex flex-wrap items-baseline gap-x-2 text-sm">
+          <span>{isCurrent ? `Saldo projetado até ${ddmm(end)}:` : 'Resultado do mês:'}</span>
+          <Money cents={flowProjected} className={`font-bold ${flowProjected < 0 ? 'text-bad' : 'text-ok'}`} />
+        </p>
+        <p><Delta vs={flowVs} goodWhen="up" compact /></p>
+        {isCurrent && <p className="text-xs text-muted">Até hoje: <Money cents={flow.income - flow.spending} />. A projeção soma as entradas previstas e tira as contas e faturas que ainda vencem no mês.</p>}
+      </div>
+      {!house.loading && (
+        <Link to={`/casa?mes=${month}`} className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3 text-sm">
+          <span>Gastos da Casa: <Money cents={houseVs.vs.current} className="font-semibold" /></span>
+          <Delta vs={houseVs.vs} goodWhen="down" compact />
+        </Link>
+      )}
+    </Card>
   )
 }

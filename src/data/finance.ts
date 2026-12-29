@@ -449,6 +449,20 @@ export function useSaveRule() {
   })
 }
 
+/** Cria (sem id) ou edita (com id) uma regra pelo editor de Ajustes. */
+export function useEditRule() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...r }: { id?: string; pattern: string; category_id: string; scope: 'personal' | 'household' | null }) => {
+      const { error } = id
+        ? await supabase.from('category_rules').update(r).eq('id', id)
+        : await supabase.from('category_rules').insert(r)
+      fail(error)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['category_rules'] }),
+  })
+}
+
 export function useDeleteRule() {
   const qc = useQueryClient()
   return useMutation({

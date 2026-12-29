@@ -49,13 +49,24 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Importar extrato:** o arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum. Reimportar o
   mesmo arquivo não duplica nada. Na revisão, marque "Fazer sempre assim" para o app aprender.
   Errou? Em Importar → histórico, use **Desfazer**.
+- **Regras de importação (Ajustes):** crie (**Nova regra**) ou edite uma regra: o começo da descrição (ex.: "Farmácia"),
+  a categoria e, se quiser, Pessoal ou Casa. O app mostra quantos lançamentos que você já tem a regra pega e oferece
+  **aplicar também a eles** (muda só a categoria).
 - **Investimentos:** dinheiro que você aplica (CDB, Tesouro, poupança, Pix para a conta de investimento) entra como **gasto** no
   grupo "Investimentos", porque o valor investido é acompanhado em outro app. O resgate entra como entrada.
 
 ## 4. Início
 
-- **Disponível de verdade:** saldo das contas − faturas em aberto − contas a pagar até o fim do mês.
-- **Mês contra a média:** compara com a média de 3, 6 ou 12 meses, sempre até o mesmo dia do mês.
+- **No topo:** o **mês** (setas; vale para o Início inteiro; "Voltar para hoje" volta ao mês atual) e **Média: N meses**
+  (uma barra de 1 a 12: todas as médias do Início usam esses meses anteriores, até o mesmo dia).
+- **Saldo na conta** (ou **nas contas**, com mais de uma) e, ao lado, **Previsto para o fim do mês**. Embaixo do saldo:
+  quanto fica **livre depois de pagar as faturas** (saldo − faturas em aberto − contas a pagar até o fim do mês).
+  Num mês passado aparece o saldo do último dia daquele mês.
+- **Cartões:** cada um mostra só a fatura, a média, o fechamento e o vencimento. **Ver detalhes** abre o resto (pagar,
+  gráfico, faturas fechadas) e **Esconder detalhes** fecha.
+- **Fluxo do mês:** **Entradas** e **Saídas** = todo o dinheiro que entrou e saiu da conta (o pagamento da fatura entra
+  nas saídas), o **saldo projetado** até o fim do mês e os **gastos da Casa**, cada um com a média.
+- **Mês contra a média:** compara com a média dos meses escolhidos no topo, sempre até o mesmo dia do mês.
   Gastos raros (viagem, IPVA) podem ser marcados como **fora da média** no lançamento.
 - Avisos de contas atrasadas, orçamento estourando e a principal sugestão de economia.
 - **Personalizar:** o botão no topo do Início liga e desliga cada parte (saldo previsto, gráficos,

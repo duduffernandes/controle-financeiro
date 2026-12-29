@@ -64,7 +64,7 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
   // Camila: meu custo real de novembro = metade da casa pela regra do acerto
   await page.goto('./#/')
   const media = page.getByRole('region', { name: 'Mês contra a média' })
-  await page.getByRole('region', { name: 'Análise do mês' }).getByRole('button', { name: 'Mês anterior' }).click()
+  await page.getByRole('toolbar', { name: 'Mês e média do Início' }).getByRole('button', { name: 'Mês anterior' }).click()
   await expect(media).toContainText('Meu custo real em Novembro de 2026')
   await expect(media).toContainText('R$ 385,00')
   await page.goto('./#/ajustes')
@@ -80,7 +80,7 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
   await page.goto('./#/')
   const m2 = page.getByRole('region', { name: 'Mês contra a média' })
   const analise = page.getByRole('region', { name: 'Análise do mês' })
-  await analise.getByRole('button', { name: 'Mês anterior' }).click()
+  await page.getByRole('toolbar', { name: 'Mês e média do Início' }).getByRole('button', { name: 'Mês anterior' }).click()
   // 80,00 + 100,00 pessoais + 385,01 da casa = 565,01; média (só outubro) = 1.000,00
   await expect(m2).toContainText('R$ 565,01')
   await expect(m2).toContainText('R$ 434,99 abaixo da sua média (-43%)')

@@ -3,10 +3,10 @@
  * aviso de duas etapas, alertas (atrasada, vence hoje, orçamento) e "Quem vê o quê".
  */
 export const HOME_SECTIONS = [
-  { key: 'saldo', label: 'Saldo em conta corrente' },
+  { key: 'saldo', label: 'Saldo nas contas' },
   { key: 'previsto', label: 'Saldo previsto para o fim do mês' },
   { key: 'faturas', label: 'Faturas dos cartões' },
-  { key: 'resumo', label: 'Resumo do mês' },
+  { key: 'resumo', label: 'Fluxo do mês' },
   { key: 'media', label: 'Mês contra a média' },
   { key: 'custoMes', label: 'Meu custo por mês' },
   { key: 'rosca', label: 'Pra onde foi o dinheiro' },
@@ -29,13 +29,12 @@ export function visibleSections(hidden: readonly string[]): Set<HomeSectionKey> 
  * com as suas 4 partes dentro. Aviso de duas etapas, alertas e "Quem vê o quê" ficam sempre no lugar.
  */
 export const HOME_BLOCKS = [
-  { key: 'saldo', label: 'Saldo em conta corrente' },
-  { key: 'previsto', label: 'Saldo previsto para o fim do mês' },
+  { key: 'saldo', label: 'Saldo nas contas e saldo previsto' },
   { key: 'faturas', label: 'Faturas dos cartões' },
-  { key: 'resumo', label: 'Resumo do mês' },
-  { key: 'meta', label: 'Meta mais próxima' },
+  { key: 'resumo', label: 'Fluxo do mês' },
   { key: 'analise', label: 'Análise do mês' },
   { key: 'dias30', label: 'Próximos 30 dias' },
+  { key: 'meta', label: 'Meta mais próxima' },
   { key: 'sugestao', label: 'Principal sugestão' },
 ] as const
 

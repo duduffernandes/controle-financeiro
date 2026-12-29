@@ -1,3 +1,4 @@
+import { clampWindow } from '../domain/homeView'
 /** Preferências NÃO financeiras que sobrevivem ao "sair" (tema, ocultar valores). */
 export const PREFS_KEY = 'cf-prefs'
 
@@ -5,8 +6,8 @@ export type Theme = 'system' | 'light' | 'dark'
 export interface Prefs {
   theme: Theme
   hideValues: boolean
-  /** Janela da média na tela inicial (meses) */
-  averageWindow: 3 | 6 | 12
+  /** Meses usados nas médias do Início (1 a 12) */
+  averageWindow: number
   /** Visão da média: meu custo real ou custo total da casa */
   averageView: 'me' | 'house'
 }
@@ -21,7 +22,7 @@ export function readPrefs(): Prefs {
     return {
       theme: parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : 'system',
       hideValues: parsed.hideValues === true,
-      averageWindow: parsed.averageWindow === 6 || parsed.averageWindow === 12 ? parsed.averageWindow : 3,
+      averageWindow: clampWindow(parsed.averageWindow),
       averageView: parsed.averageView === 'house' ? 'house' : 'me',
     }
   } catch {

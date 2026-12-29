@@ -45,12 +45,12 @@ test('categorias em grupos', async ({ page }) => {
 test('início personalizável por login', async ({ page }) => {
   await resetFixtures()
   await login(page)
-  const resumo = page.getByRole('region', { name: /até o dia/ })
+  const resumo = page.getByRole('region', { name: /^Fluxo de/ })
   await expect(resumo).toBeVisible()
   await page.getByRole('button', { name: 'Personalizar o Início' }).click()
   const dlg = page.getByRole('dialog', { name: 'Personalizar o Início' })
   await expect(dlg.getByRole('switch', { name: 'Quem vê o quê' })).toHaveCount(0)
-  const sw = dlg.getByRole('switch', { name: 'Resumo do mês' })
+  const sw = dlg.getByRole('switch', { name: 'Fluxo do mês' })
   await expect(sw).toBeChecked()
   await sw.click()
   await expect(sw).not.toBeChecked()
@@ -63,14 +63,14 @@ test('início personalizável por login', async ({ page }) => {
   await page.reload()
   await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Quem vê o quê' })).toBeVisible()
-  await expect(page.getByRole('region', { name: /até o dia/ })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: /^Fluxo de/ })).toHaveCount(0)
 
   // A escolha é do login: a Camila continua vendo
   await page.goto('./#/ajustes')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
   await login(page, 'camila')
-  await expect(page.getByRole('region', { name: /até o dia/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^Fluxo de/ })).toBeVisible()
 
   // Restaurar padrão
   await page.goto('./#/ajustes')
@@ -80,7 +80,7 @@ test('início personalizável por login', async ({ page }) => {
   await page.getByRole('button', { name: 'Personalizar o Início' }).click()
   await page.getByRole('button', { name: 'Restaurar padrão' }).click()
   await page.getByRole('button', { name: 'Pronto' }).click()
-  await expect(page.getByRole('region', { name: /até o dia/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^Fluxo de/ })).toBeVisible()
 })
 
 test('início Céu: gráficos que abrem o grupo, próximos 30 dias e valores ocultos', async ({ page }) => {
@@ -123,7 +123,7 @@ test('início Céu: gráficos que abrem o grupo, próximos 30 dias e valores ocu
   await expect(aluguel).toBeVisible()
   await expect(aluguel.locator('[data-kind="risk"]')).toBeVisible()
 
-  await expect(page.getByRole('region', { name: 'Saldo previsto para o fim do mês' })).toBeVisible()
+  await expect(page.getByRole('region', { name: /^Previsto para/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
   // Ocultar valores: nenhum valor em reais no Início
@@ -206,9 +206,9 @@ test('saldo e saldo previsto resumidos, com botão para ver os detalhes', async 
   if (r.error) throw r.error
 
   await login(page)
-  const saldo = page.getByRole('region', { name: 'Saldo em conta corrente' })
+  const saldo = page.getByRole('region', { name: 'Saldo na conta' })
   await expect(saldo).toContainText('R$ 3.950,00')
-  await expect(saldo.locator('a', { hasText: 'Disponível de verdade' })).toBeVisible()
+  await expect(saldo).toContainText('livres depois de pagar as faturas')
   const abrir = saldo.getByRole('button', { name: /detalhes do saldo$/ })
   await expect(abrir).toHaveAttribute('aria-expanded', 'false')
   await expect(saldo.getByRole('button', { name: /Ver em tabela/ })).toHaveCount(0)
@@ -217,7 +217,7 @@ test('saldo e saldo previsto resumidos, com botão para ver os detalhes', async 
   await expect(saldo.getByRole('button', { name: /Ver em tabela/ })).toBeVisible()
   await expect(saldo).toContainText('Média do saldo')
 
-  const previsto = page.getByRole('region', { name: 'Saldo previsto para o fim do mês' })
+  const previsto = page.getByRole('region', { name: /^Previsto para/ })
   await expect(previsto.getByText('Receita que ainda costuma entrar')).toHaveCount(0)
   await previsto.getByRole('button', { name: 'Ver detalhes do saldo previsto' }).click()
   await expect(previsto.getByText('Receita que ainda costuma entrar')).toBeVisible()

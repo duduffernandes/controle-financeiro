@@ -70,6 +70,7 @@ test.describe('já paguei', () => {
     await login(page)
     const faturas = page.getByRole('region', { name: 'Faturas dos cartões' })
     await expect(faturas.getByText('Fatura fechada a pagar:')).toBeVisible()
+    await faturas.getByRole('button', { name: 'Ver detalhes do cartão Cartão Teste' }).click()
     await faturas.getByRole('button', { name: /^Já paguei a fatura de Cartão Teste/ }).click()
     const dlg = page.getByRole('dialog', { name: 'Registrar pagamento da fatura' })
     await expect(dlg).toContainText('R$ 123,45')
@@ -134,16 +135,16 @@ test('ordem do Início com setas e meta mais próxima', async ({ page }) => {
   await expect(meta.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')
 
   const top = async (name: string | RegExp) => (await page.getByRole('region', { name }).first().boundingBox())?.y ?? 0
-  expect(await top('Faturas dos cartões')).toBeLessThan(await top(/até o dia/))
+  expect(await top('Faturas dos cartões')).toBeLessThan(await top(/^Fluxo de/))
   await page.getByRole('button', { name: 'Personalizar o Início' }).click()
   const dlg = page.getByRole('dialog', { name: 'Personalizar o Início' })
-  await expect(dlg.getByRole('button', { name: 'Subir Saldo em conta corrente' })).toBeDisabled()
+  await expect(dlg.getByRole('button', { name: 'Subir Saldo nas contas e saldo previsto' })).toBeDisabled()
   await dlg.getByRole('button', { name: 'Descer Faturas dos cartões' }).click()
   await dlg.getByRole('button', { name: 'Pronto' }).click()
-  await expect.poll(async () => (await top('Faturas dos cartões')) > (await top(/até o dia/))).toBe(true)
+  await expect.poll(async () => (await top('Faturas dos cartões')) > (await top(/^Fluxo de/))).toBe(true)
   await page.reload()
   await expect(page.getByRole('region', { name: 'Faturas dos cartões' })).toBeVisible()
-  await expect.poll(async () => (await top('Faturas dos cartões')) > (await top(/até o dia/))).toBe(true)
+  await expect.poll(async () => (await top('Faturas dos cartões')) > (await top(/^Fluxo de/))).toBe(true)
 })
 
 test('abrir um grupo em "Categorias contra a média" mostra os 12 meses com a média', async ({ page }) => {
@@ -176,6 +177,7 @@ test('faturas antigas viram uma caixa só e podem ser marcadas como pagas de uma
   const box = page.getByRole('region', { name: 'Faturas dos cartões' })
   await expect(box.getByText(/faturas fechadas a pagar/)).toBeVisible()
   await expect(box.getByRole('button', { name: /^Já paguei/ })).toHaveCount(0)
+  await box.getByRole('button', { name: 'Ver detalhes do cartão Cartão Velho' }).click()
   await box.getByRole('button', { name: 'Ver as faturas' }).click()
   await expect(box.getByRole('button', { name: /^Já paguei/ }).first()).toBeVisible()
   await box.getByRole('button', { name: 'Marcar todas como pagas' }).click()

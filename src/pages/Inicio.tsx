@@ -1,7 +1,7 @@
 import { Fragment, useMemo } from 'react'
 import { useBudgetAlerts, useHomeMoney } from '../data/homeMoney'
 import { labelOf } from '../domain/categoryTree'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
 import { useHousehold } from '../data/household'
 import { whoSeesMyData } from '../lib/accessSummary'
@@ -14,7 +14,11 @@ import { toBill, useMyBills } from '../components/plan/ContasPagar'
 import { openOccurrences } from '../domain/planning'
 import { useSavings } from '../components/save/useSavings'
 import { SavingCard } from './Economizar'
-import { FaturasCartoes, ResumoMes, SaldoContaCorrente } from '../components/home/Painel'
+import { FaturasCartoes, FluxoMes, SaldoContas } from '../components/home/Painel'
+import { MediaTopo } from '../components/home/Topo'
+import { MonthPicker } from '../components/MonthPicker'
+import { homeMonth } from '../domain/homeView'
+import { cutoffDate } from '../domain/average'
 import { Analise } from '../components/home/Analise'
 import { Proximos30 } from '../components/home/Proximos30'
 import { SaldoPrevisto } from '../components/home/SaldoPrevisto'
@@ -35,7 +39,6 @@ export function Inicio() {
   const today = todayInSaoPaulo()
   const { isVisible, order } = useHomePrefs()
 
-  const { money, loading: loadingMoney } = useHomeMoney()
 
   const upcomingBills = useMemo(() => {
     const in7 = new Date(Date.parse(`${today}T12:00:00Z`) + 7 * 86_400_000).toISOString().slice(0, 10)
@@ -45,6 +48,11 @@ export function Inicio() {
       .map((o) => ({ ...o, bill: byId.get(o.billId) }))
   }, [bills.rows, bills.paidKeys, today])
   const overdueCount = upcomingBills.filter((o) => o.state === 'overdue').length
+  // Mês escolhido no topo: vale para todo o Início (mês passado usa o último dia dele)
+  const [params, setParams] = useSearchParams()
+  const sel = homeMonth(params.get('mes'), today)
+  const chooseMonth = (m: string) => setParams(m >= monthOf(today) ? {} : { mes: m }, { replace: true })
+  const { money, loading: loadingMoney } = useHomeMoney(sel.ref)
 
   if (isPending) return <p aria-live="polite">Carregando…</p>
   if (isError)
@@ -65,18 +73,31 @@ export function Inicio() {
   /** Cada bloco do Início, na ordem que a pessoa escolheu em Personalizar. */
   const block = (key: HomeBlockKey, id: string) => {
     switch (key) {
-      case 'saldo': return isVisible('saldo') && (loadingMoney ? <p>Carregando…</p> : (
-        <SaldoContaCorrente meId={id} today={today} available={money.available} billsDue={money.billsDue} saved={money.saved} />
-      ))
-      case 'previsto': return isVisible('previsto') && !loadingMoney && money.hasAccounts && (
-        <SaldoPrevisto balance={money.bank} expectedIncome={money.projection.expectedIncome} bills={money.billsDue}
-          invoices={money.invoicesDue} projected={money.projection.projected} monthName={monthLabel(monthOf(today))} usesPlans={money.usesPlans} />
+      case 'saldo': {
+        const showSaldo = isVisible('saldo')
+        // Em mês passado o saldo do fim do mês é o próprio saldo da conta: um cartão só
+        const showPrev = isVisible('previsto') && money.hasAccounts && (sel.isCurrent || !showSaldo)
+        if (!showSaldo && !showPrev) return null
+        if (loadingMoney) return <p>Carregando…</p>
+        return (
+          <div className={`grid gap-3 ${showSaldo && showPrev ? 'grid-cols-2' : ''}`}>
+            {showSaldo && <SaldoContas meId={id} at={sel.ref} isCurrent={sel.isCurrent} bank={money.bank} available={money.available} billsDue={money.billsDue} saved={money.saved} />}
+            {showPrev && (
+              <SaldoPrevisto balance={money.bank} expectedIncome={money.projection.expectedIncome} bills={money.billsDue}
+                invoices={money.invoicesDue} projected={money.projection.projected} monthName={monthLabel(sel.month)}
+                endDay={formatDateBR(cutoffDate(sel.month, 31)).slice(0, 5)} vs={money.projectedVs} isCurrent={sel.isCurrent} usesPlans={money.usesPlans} />
+            )}
+          </div>
+        )
+      }
+      case 'faturas': return isVisible('faturas') && <FaturasCartoes meId={id} today={today} at={sel.ref} isCurrent={sel.isCurrent} />
+      case 'resumo': return isVisible('resumo') && !loadingMoney && (
+        <FluxoMes meId={id} at={sel.ref} isCurrent={sel.isCurrent} flow={money.flow} incomeVs={money.incomeVs} spendingVs={money.spendingVs}
+          flowProjected={money.flowProjected} flowVs={money.flowVs} />
       )
-      case 'faturas': return isVisible('faturas') && <FaturasCartoes meId={id} today={today} />
-      case 'resumo': return isVisible('resumo') && <ResumoMes meId={id} today={today} />
       case 'meta': return isVisible('meta') && <MetaProxima meId={id} today={today} />
-      case 'analise': return <Analise meId={id} today={today} householdLoading={household.isPending} isVisible={isVisible} />
-      case 'dias30': return isVisible('dias30') && !loadingMoney && <Proximos30 items={money.upcoming} today={today} />
+      case 'analise': return <Analise meId={id} today={today} month={sel.month} householdLoading={household.isPending} isVisible={isVisible} />
+      case 'dias30': return sel.isCurrent && isVisible('dias30') && !loadingMoney && <Proximos30 items={money.upcoming} today={today} />
       case 'sugestao': return isVisible('sugestao') && <TopSaving />
     }
   }
@@ -91,8 +112,20 @@ export function Inicio() {
           <p className="text-sm font-semibold text-muted">{greetingInSaoPaulo()} · {data.household.name}</p>
           <h1 className="text-3xl font-extrabold tracking-tight">Olá, {me?.name ?? 'você'}</h1>
         </div>
-        <Personalizar />
       </header>
+      <div className="-mt-3 flex flex-wrap items-center gap-2" role="toolbar" aria-label="Mês e média do Início">
+        <div className="rounded-full bg-card shadow-[var(--shadow-soft)]">
+          <MonthPicker value={sel.month} onChange={chooseMonth} />
+        </div>
+        <MediaTopo />
+        <Personalizar />
+        {!sel.isCurrent && (
+          <button type="button" onClick={() => chooseMonth(monthOf(today))}
+            className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-brand underline-offset-2 hover:underline">
+            Voltar para hoje
+          </button>
+        )}
+      </div>
 
       {!hasMfa && (
         <Notice tone="warn">

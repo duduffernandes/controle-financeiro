@@ -49,9 +49,9 @@ export function Delta({ vs, goodWhen, what = 'da média', compact = false }: {
 }) {
   const { prefs } = usePrefs()
   const kind = indicatorFor(vs, goodWhen)
-  if (kind === null || vs.diff === null) return <span className="text-sm text-muted">Sem meses anteriores para comparar</span>
+  if (kind === null || vs.diff === null) return <span className="text-sm text-muted">{compact ? 'Sem média ainda' : 'Sem meses anteriores para comparar'}</span>
   const pct = vs.pct === null ? '' : `${vs.pct > 0 ? '+' : ''}${Math.round(vs.pct)}%`
-  if (kind === 'equal') return <Pill kind="equal">Dentro {what}{pct && ` (${pct})`}</Pill>
+  if (kind === 'equal') return <Pill kind="equal">Dentro {what}{!compact && pct && ` (${pct})`}</Pill>
   const up = vs.verdict === 'above'
   const amount = prefs.hideValues ? '' : `${formatCents(Math.abs(vs.diff))} `
   return (

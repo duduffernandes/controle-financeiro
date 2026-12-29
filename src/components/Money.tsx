@@ -5,7 +5,7 @@ import { usePrefs } from '../lib/PrefsContext'
  * Valor em reais. Respeita "ocultar valores". `signed` mostra + / − e cor,
  * sempre acompanhados de texto (nunca só cor).
  */
-const SIZES = { hero: ['text-5xl', 'text-xl'], lg: ['text-3xl', 'text-base'], md: ['text-xl', 'text-sm'] } as const
+const SIZES = { hero: ['text-5xl', 'text-xl'], lg: ['text-3xl', 'text-base'], tile: ['text-2xl sm:text-3xl', 'text-sm'], md: ['text-xl', 'text-sm'] } as const
 
 export function Money({ cents, signed = false, className = '', size }: { cents: Cents; signed?: boolean; className?: string; size?: keyof typeof SIZES }) {
   const { prefs } = usePrefs()

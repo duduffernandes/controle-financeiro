@@ -100,7 +100,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   fechados aparecem separados, sem reescrever o passado).
 - O lançamento "Pix de acerto" na conta é pessoal e opcional (kind `settlement`).
 - Disponível de verdade = saldo (corrente + dinheiro) − faturas em aberto até hoje − contas a pagar até o fim do mês.
-- Preferências da média (`averageWindow`, `averageView`) ficam em `cf-prefs` (não financeiras).
+- Preferências da média (`averageWindow` 1–12, `averageView`) ficam em `cf-prefs` (não financeiras).
 
 ## Planejamento (Fase 5)
 
@@ -163,7 +163,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Início: seções em `src/domain/homeSections.ts` (`HOME_SECTIONS`); a escolha fica em
   `financas.user_preferences.home_hidden` (por login, só a própria pessoa). "Quem vê o quê", aviso de 2FA e
   alertas não podem ser escondidos. Números do Início e do sino em `src/data/homeMoney.ts`.
-- Ordem: alertas → saldo em conta corrente → saldo previsto → faturas → resumo → "Análise do mês"
+- Ordem padrão (rodada 4): alertas → saldo nas contas + previsto → faturas → fluxo do mês → "Análise do mês"
   (Meu/Casa, 3/6/12: Mês contra a média, Meu custo por mês, Pra onde foi o dinheiro, Categorias contra a
   média; os dois últimos abrem o grupo e voltam com "Todos os grupos") → próximos 30 dias → sugestão.
 - Toda seta ↑/↓ compara com a média dos meses anteriores COM DADOS, até o mesmo ponto; ±5% = "dentro da
@@ -239,6 +239,14 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Detalhamento = coluna `transactions.notes` (já existia; ≤ 60 no formulário, ≤ 500 no banco). Não vai para `household_expenses`
   (só o dono vê). Lista: "descrição — detalhamento"; busca inclui (`Searchable.detail`). Conta corrente: saldo no fim do dia ao lado
   do total (`dayBalances`, contas `checking` não arquivadas, com TODOS os lançamentos, não só os filtrados).
+- Rodada 4 — Início novo (`docs/superpowers/specs/2026-12-29-inicio-novo-e-regras-design.md`): topo com mês (`?mes=`,
+  `homeMonth`: até o mês atual; mês passado usa o ÚLTIMO dia dele como referência em tudo) e "Média: N meses" (`Topo.tsx`,
+  barra 1–12, `cf-prefs.averageWindow` via `clampWindow`; o 3/6/12 da Análise saiu). `useHomeMoney(ref)`. Bloco `saldo` =
+  `SaldoContas` + `SaldoPrevisto` lado a lado (mês passado: só o saldo; previsto × média dos fins de mês, `monthEndVsAverage`).
+  Cartões resumidos (`CartaoResumo`; "Ver detalhes" ocupa as 2 colunas). `FluxoMes`: Entradas/Saídas = `accountFlow` (inclui
+  pagamento de fatura), saldo projetado = `flowProjection`, Gastos da Casa. O bloco `previsto` saiu de `HOME_BLOCKS`.
+- Regras de importação editáveis em Ajustes (`RegrasCategoria.tsx`, `useEditRule`, `ruleEditor.ts`): padrão = `merchantKey`,
+  mesma regra do `applyRules`; prévia e "aplicar aos existentes" mudam SÓ a categoria (nunca Pessoal/Casa de lançamento antigo).
 - Lembrete para importar (`importReminders.ts`): cartão depois do fechamento sem importação nova; conta com último lote
   há mais de 7 dias. Só para quem já importou aquela origem. Push no dia seguinte ao fechamento.
 
