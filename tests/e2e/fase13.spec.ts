@@ -127,3 +127,27 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   await page.getByRole('button', { name: 'Voltar para hoje' }).click()
   await expect(page.getByRole('region', { name: /^Previsto para/ })).toBeVisible()
 })
+
+test('celular: o botão + abre "Novo lançamento" e "Importar extrato"', async ({ page }, info) => {
+  test.skip(info.project.name !== 'celular-390', 'só no celular')
+  await resetFixtures()
+  await page.emulateMedia({ reducedMotion: 'reduce' }) // o + pulsa de leve; sem movimento o clique é estável
+  await login(page)
+  const mais = page.getByRole('button', { name: /^Adicionar/ })
+  await expect(mais).toHaveAttribute('aria-expanded', 'false')
+  await mais.click()
+  await expect(page.getByRole('link', { name: 'Importar extrato' })).toBeVisible()
+  await axe(page)
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('link', { name: 'Importar extrato' })).toHaveCount(0)
+  await expect(mais).toBeFocused()
+  await mais.click()
+  await page.getByRole('link', { name: 'Importar extrato' }).click()
+  await expect(page).toHaveURL(/#\/importar/)
+  // Na tela de importar o + some (é um formulário); volta pelo Início da barra de baixo
+  await expect(page.getByRole('button', { name: /^Adicionar/ })).toHaveCount(0)
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Início' }).last().click()
+  await page.getByRole('button', { name: /^Adicionar/ }).click()
+  await page.getByRole('link', { name: 'Novo lançamento' }).click()
+  await expect(page).toHaveURL(/#\/novo/)
+})

@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { HideValuesButton } from './Money'
 import { Icon, type IconName } from './icons'
@@ -60,12 +60,7 @@ export function Layout() {
           <Outlet />
         </Suspense>
       </main>
-      {!onForm && (
-        <Link to="/novo" aria-label="Novo lançamento"
-          className="pop fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-40 flex h-16 w-16 items-center justify-center rounded-full bg-brand text-brand-ink shadow-lg md:hidden">
-          <Icon name="plus" size={28} strokeWidth={2.6} />
-        </Link>
-      )}
+      {!onForm && <MaisMenu key={pathname} />}
       <nav aria-label="Principal"
         className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] left-3 right-[5.25rem] z-40 flex justify-between rounded-full bg-card p-1.5 shadow-[0_10px_30px_rgb(15_27_45/0.16)] md:hidden">
         {mobileItems.map((i) => (
@@ -75,6 +70,37 @@ export function Layout() {
           </NavLink>
         ))}
       </nav>
+    </div>
+  )
+}
+
+/** Botão "+" do celular: abre "Novo lançamento" e "Importar extrato". Esc ou tocar fora fecha. */
+function MaisMenu() {
+  const [open, setOpen] = useState(false)
+  const btn = useRef<HTMLButtonElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { setOpen(false); btn.current?.focus() } }
+    const onDown = (e: PointerEvent) => { if (!box.current?.contains(e.target as Node)) setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onDown)
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDown) }
+  }, [open])
+  const item = 'flex min-h-12 items-center gap-3 rounded-2xl px-4 font-semibold text-ink hover:bg-card2'
+  return (
+    <div ref={box} className="fixed bottom-[calc(0.75rem+env(safe-area-inset-bottom))] right-3 z-40 flex flex-col items-end gap-2 md:hidden">
+      {open && (
+        <ul id="mais-menu" className="flex w-56 flex-col gap-1 rounded-3xl bg-card p-2 shadow-[0_10px_30px_rgb(15_27_45/0.22)]">
+          <li><Link to="/novo" className={item}><Icon name="plus" size={20} className="text-brand" />Novo lançamento</Link></li>
+          <li><Link to="/importar" className={item}><Icon name="upload" size={20} className="text-brand" />Importar extrato</Link></li>
+        </ul>
+      )}
+      <button ref={btn} type="button" aria-expanded={open} aria-controls="mais-menu" aria-label={open ? 'Fechar menu' : 'Adicionar: novo lançamento ou importar extrato'}
+        onClick={() => setOpen((v) => !v)}
+        className={`${open ? '' : 'pop '}flex h-16 w-16 items-center justify-center rounded-full bg-brand text-brand-ink shadow-lg`}>
+        <Icon name={open ? 'x' : 'plus'} size={28} strokeWidth={2.6} />
+      </button>
     </div>
   )
 }

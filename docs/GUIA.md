@@ -46,7 +46,8 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Busca:** acha pela descrição, valor ("150,90"), categoria ou grupo ("transporte"), cartão ou conta ("visa"),
   tipo ("transferência"), "casa" e "sem categoria". Procura no mês aberto; se houver resultados em outros
   meses, aparece o botão **Buscar em todos os meses**.
-- **Importar extrato:** o arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum. Reimportar o
+- **Importar extrato:** no celular, toque no botão **+** (canto de baixo) e escolha "Importar extrato"; no
+  computador, Lançamentos → "Importar extrato". O arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum. Reimportar o
   mesmo arquivo não duplica nada. Na revisão, marque "Fazer sempre assim" para o app aprender.
   Errou? Em Importar → histórico, use **Desfazer**.
 - **Regras de importação (Ajustes):** crie (**Nova regra**) ou edite uma regra: o começo da descrição (ex.: "Farmácia"),

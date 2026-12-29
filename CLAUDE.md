@@ -132,6 +132,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   pessoa (`owner_id = auth.uid()` + `mfa_ok`), com referência mensal e alvo (`target`) para medir.
   Economia realizada = Σ max(0, referência − gasto do alvo) nos meses completos após a decisão.
 - No celular a barra tem Início, Lançamentos, Casa, Planejar, Economizar; Ajustes é a engrenagem no topo.
+  O "+" flutuante (`MaisMenu` em `Layout.tsx`) abre um menu: "Novo lançamento" e "Importar extrato" (Esc fecha).
 
 ## Acabamento (Fase 7)
 
