@@ -23,7 +23,7 @@ export function fakePdf(pages: { x: number; y: number; str: string }[][]): Buffe
 }
 
 /** Fatura de cartão no desenho do Itaú, FICTÍCIA: cabeçalho e duas colunas de lançamentos. */
-export function fakeItauInvoicePdf(last4: string): Buffer {
+export function fakeItauInvoicePdf(last4: string, limit?: string): Buffer {
   const left = (y: number, a: string, v: string) => [{ x: 133, y, str: a }, { x: 300, y, str: v }]
   return fakePdf([
     [
@@ -43,6 +43,7 @@ export function fakeItauInvoicePdf(last4: string): Buffer {
       { x: 351, y: 600, str: 'Total dos lançamentos atuais' }, { x: 520, y: 600, str: '1.055,40' },
       { x: 351, y: 580, str: 'Compras parceladas - próximas faturas' },
       { x: 351, y: 568, str: '08/12 CURSO EXEMPLO 12/12' }, { x: 520, y: 568, str: '100,00' },
+      ...(limit ? [{ x: 60, y: 760, str: 'Limite total de crédito:' }, { x: 60, y: 748, str: `R$ ${limit}` }] : []),
     ],
   ])
 }

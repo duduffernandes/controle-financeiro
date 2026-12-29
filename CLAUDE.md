@@ -221,6 +221,13 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   (`dueMonthOfTx`); em "Conta corrente" Entradas/Saídas = dinheiro que entrou/saiu das contas (`accountFlow`, inclui pagamento de
   fatura; transferência entre correntes não conta). Meta no dia 1º não conta o mês da meta (`goalProgress`). Mercado, combustível e
   IPVA não viram "cobrança recorrente". Fontes nunca embutidas como `data:` (`assetsInlineLimit`; a CSP bloqueava) e entram no cache do app.
+- Parcelas e faturas por cartão (`src/domain/cardView.ts`, `plan/Parcelas.tsx`, `?cartao=`): tudo pela fatura que VENCE
+  (`dueMonthOfTx`); parcelas faltantes projetadas a partir da última importada (+1 mês de vencimento por parcela); "já faturadas"
+  = até a fatura aberta. Comprometido = faturas fechadas/aberta não pagas + parcelas projetadas na aberta + parcelas das próximas.
+  Melhor dia = fechamento + 1 (31 → 1). Simulador: centavos que sobram na 1ª parcela; sem juros. Fatura × média das 3 anteriores com valor.
+- Limites: `cards.credit_limit_cents` e `accounts.overdraft_limit_cents` (nulos = não informado). Lidos dos PDFs do Itaú
+  (`creditLimit` em `itauPdf`; "(+) LIMITE DA CONTA TOTAL"/"CONTRATADO" em `itauExtratoPdf`) e guardados ao importar se a
+  pessoa deixar marcado. Limite da conta NUNCA entra no disponível.
 - Lembrete para importar (`importReminders.ts`): cartão depois do fechamento sem importação nova; conta com último lote
   há mais de 7 dias. Só para quem já importou aquela origem. Push no dia seguinte ao fechamento.
 

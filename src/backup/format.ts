@@ -13,8 +13,8 @@ type Row = Record<string, unknown>
 /** Colunas gravadas por tabela, na ordem em que a restauração precisa inserir. */
 export const TABLES = {
   categories: ['id', 'name', 'kind', 'sort_order', 'archived', 'parent_id', 'icon', 'color'],
-  accounts: ['id', 'owner_id', 'institution', 'nickname', 'type', 'reference_balance_cents', 'reference_date', 'archived'],
-  cards: ['id', 'owner_id', 'institution', 'nickname', 'last4', 'closing_day', 'due_day', 'payment_account_id', 'archived'],
+  accounts: ['id', 'owner_id', 'institution', 'nickname', 'type', 'reference_balance_cents', 'reference_date', 'archived', 'overdraft_limit_cents'],
+  cards: ['id', 'owner_id', 'institution', 'nickname', 'last4', 'closing_day', 'due_day', 'payment_account_id', 'archived', 'credit_limit_cents'],
   income_plans: ['id', 'owner_id', 'description', 'amount_cents', 'varies', 'day', 'account_id', 'archived'],
   import_batches: ['id', 'owner_id', 'account_id', 'card_id', 'format', 'bank', 'period_start', 'period_end', 'row_count'],
   transactions: ['id', 'owner_id', 'kind', 'scope', 'date', 'amount_cents', 'account_id', 'card_id', 'transfer_account_id', 'direction',

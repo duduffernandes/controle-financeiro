@@ -84,10 +84,10 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
   await page.getByRole('button', { name: 'Confirmar' }).click()
   await expect(page.getByText('Pagas neste mês')).toBeVisible()
 
-  // Parcelas: 3/10 importada projeta as 7 que faltam
+  // Parcelas: 3/10 importada (na fatura aberta) projeta as 7 que faltam
   await page.getByRole('button', { name: 'Parcelas e faturas' }).click()
-  await expect(page.getByText(/faltam 7 de 10/)).toBeVisible()
-  await expect(page.getByText('Cartão Teste')).toBeVisible()
+  await expect(page.getByText(/3 de 10 já faturadas/)).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Cartão Teste', level: 3 })).toBeVisible()
   expect(await noHorizontalScroll(page)).toBe(true)
 
   // Meta da Casa

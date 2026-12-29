@@ -21,18 +21,22 @@ function AccountForm({ initial, onDone }: { initial?: AccountRow; onDone: () => 
   const [type, setType] = useState<AccountType>(initial?.type ?? 'checking')
   const [balance, setBalance] = useState(initial ? formatCents(initial.reference_balance_cents).replace('R$ ', '') : '')
   const [refDate, setRefDate] = useState(initial?.reference_date ?? todayInSaoPaulo())
+  const [limit, setLimit] = useState(initial?.overdraft_limit_cents !== null && initial?.overdraft_limit_cents !== undefined ? formatCents(initial?.overdraft_limit_cents).replace('R$ ', '') : '')
   const [error, setError] = useState<string | null>(null)
 
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     const cents = balance.trim() === '' ? 0 : parseBRLToCents(balance)
     if (cents === null) return setError('Saldo inválido. Exemplo: 1.234,56 ou -50,00')
+    const limitCents = limit.trim() === '' ? null : parseBRLToCents(limit)
+    if (limitCents !== null && limitCents < 0) return setError('O limite não pode ser negativo.')
+    if (limit.trim() !== '' && limitCents === null) return setError('Limite inválido. Exemplo: 5.000,00')
     if (!institution.trim() || !nickname.trim()) return setError('Preencha banco e apelido.')
     try {
       await save.mutateAsync({
         ...(initial ? { id: initial.id } : {}),
         institution: institution.trim(), nickname: nickname.trim(), type,
-        reference_balance_cents: cents, reference_date: refDate,
+        reference_balance_cents: cents, reference_date: refDate, overdraft_limit_cents: limitCents,
       })
       toast({ message: initial ? 'Conta atualizada.' : 'Conta cadastrada.' })
       onDone()
@@ -55,6 +59,10 @@ function AccountForm({ initial, onDone }: { initial?: AccountRow; onDone: () => 
         <Field label="Saldo em R$" inputMode="decimal" value={balance} onChange={(e) => setBalance(e.target.value)} placeholder="0,00"
           hint="Saldo no fim do dia informado ao lado" />
         <Field label="Na data" type="date" value={refDate} onChange={(e) => setRefDate(e.target.value)} />
+        {(type === 'checking') && (
+          <Field label="Limite da conta em R$ (opcional)" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="0,00"
+            hint="Cheque especial. Vem sozinho ao importar o extrato do Itaú em PDF." />
+        )}
       </div>
       <p className="text-sm text-muted">Nunca informe senha do banco. Não pedimos número de conta.</p>
       {error && <p role="alert" className="text-sm text-bad">{error}</p>}
@@ -75,6 +83,7 @@ function CardForm({ initial, accounts, onDone }: { initial?: CardRow; accounts: 
   const [closing, setClosing] = useState(String(initial?.closing_day ?? ''))
   const [due, setDue] = useState(String(initial?.due_day ?? ''))
   const [payAccount, setPayAccount] = useState(initial?.payment_account_id ?? accounts[0]?.id ?? '')
+  const [limit, setLimit] = useState(initial?.credit_limit_cents !== null && initial?.credit_limit_cents !== undefined ? formatCents(initial?.credit_limit_cents).replace('R$ ', '') : '')
   const [error, setError] = useState<string | null>(null)
 
   async function onSubmit(e: FormEvent) {
@@ -84,11 +93,13 @@ function CardForm({ initial, accounts, onDone }: { initial?: CardRow; accounts: 
     if (!institution.trim() || !nickname.trim()) return setError('Preencha banco e apelido.')
     if (last4 && !/^\d{4}$/.test(last4)) return setError('Informe só os 4 últimos dígitos, ou deixe em branco.')
     if (!(c >= 1 && c <= 31 && d >= 1 && d <= 31)) return setError('Dias de fechamento e vencimento entre 1 e 31.')
+    const limitCents = limit.trim() === '' ? null : parseBRLToCents(limit)
+    if (limit.trim() !== '' && (limitCents === null || limitCents < 0)) return setError('Limite inválido. Exemplo: 5.000,00')
     try {
       await save.mutateAsync({
         ...(initial ? { id: initial.id } : {}),
         institution: institution.trim(), nickname: nickname.trim(), last4: last4 || null,
-        closing_day: c, due_day: d, payment_account_id: payAccount || null,
+        closing_day: c, due_day: d, payment_account_id: payAccount || null, credit_limit_cents: limitCents,
       })
       toast({ message: initial ? 'Cartão atualizado.' : 'Cartão cadastrado.' })
       onDone()
@@ -113,6 +124,8 @@ function CardForm({ initial, accounts, onDone }: { initial?: CardRow; accounts: 
         </label>
         <Field label="Dia de fechamento" type="number" inputMode="numeric" min={1} max={31} value={closing} onChange={(e) => setClosing(e.target.value)} />
         <Field label="Dia de vencimento" type="number" inputMode="numeric" min={1} max={31} value={due} onChange={(e) => setDue(e.target.value)} />
+        <Field label="Limite total em R$ (opcional)" inputMode="decimal" value={limit} onChange={(e) => setLimit(e.target.value)} placeholder="0,00"
+          hint="Vem sozinho ao importar a fatura do Itaú em PDF." />
       </div>
       {error && <p role="alert" className="text-sm text-bad">{error}</p>}
       <div className="flex gap-2">
@@ -186,6 +199,7 @@ export function Contas() {
                         <p className="truncate text-sm text-muted">
                           {a.institution} · {ACCOUNT_TYPE_LABEL[a.type]} · saldo informado em {formatDateBR(a.reference_date)}
                         </p>
+                        {a.overdraft_limit_cents !== null && <p className="text-sm text-muted">Limite da conta: <Money cents={a.overdraft_limit_cents} /></p>}
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
                         <Money cents={balance} className="font-semibold" />
@@ -237,6 +251,7 @@ export function Contas() {
                       <div className="min-w-0">
                         <p className="truncate font-medium">{c.nickname}{c.last4 ? ` •••• ${c.last4}` : ''}</p>
                         <p className="truncate text-sm text-muted">{c.institution} · fecha dia {c.closing_day} · vence dia {c.due_day}</p>
+                        {c.credit_limit_cents !== null && <p className="text-sm text-muted">Limite: <Money cents={c.credit_limit_cents} /></p>}
                       </div>
                       <div className="flex shrink-0 items-center gap-2 text-right">
                         <span className="flex flex-col text-xs leading-tight text-muted">fatura aberta <Money cents={open} className="text-sm font-semibold text-ink" /></span>

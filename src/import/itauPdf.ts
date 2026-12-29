@@ -23,6 +23,18 @@ function amountAfter(lines: string[], re: RegExp): Cents | null {
   return null
 }
 
+/** "Limite total de crédito 9.999,99" ou "Limite total de crédito:" com "R$ 9.999,99" na linha de baixo. */
+function creditLimit(lines: string[]): Cents | null {
+  const re = new RegExp(String.raw`^Limite total de crédito:?\s*(?:R\$\s*)?(${MONEY})?$`)
+  for (let i = 0; i < lines.length; i++) {
+    const m = re.exec(lines[i] ?? '')
+    if (!m) continue
+    const value = m[1] ?? new RegExp(String.raw`^(?:R\$\s*)?(${MONEY})$`).exec(lines[i + 1] ?? '')?.[1]
+    if (value) return parseAmount(value)
+  }
+  return null
+}
+
 /**
  * Fatura do Itaú já em linhas (`toLines(…, 2)`). Na fatura, compra é positiva e crédito negativo; aqui
  * vira a convenção do app (saída negativa). O pagamento paga a fatura ANTERIOR; o resto, esta.
@@ -76,6 +88,6 @@ export function parseItauPdf(lines: string[]): ParseResult {
   }
   return {
     format: 'pdf', statementType: 'card', bank: 'Itaú', rows, unreadable, ledgerBalance: null, warnings,
-    card: { last4, due, statedTotalCents: stated, sumCents: sum },
+    card: { last4, due, statedTotalCents: stated, sumCents: sum, creditLimitCents: creditLimit(lines) },
   }
 }

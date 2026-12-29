@@ -3,7 +3,7 @@ import { CategoryOptions } from '../components/CategorySelect'
 import { Link } from 'react-router'
 import {
   toTx, useAccounts, useCards, useCategories, useCategoryRules, useImportBatches, useImportTemplates,
-  useRunImport, useSaveRule, useSaveTemplate, useTransactions, useUndoImport, useUpdateAccountReference,
+  useRunImport, useSaveRule, useSaveTemplate, useTransactions, useUndoImport, useUpdateAccountReference, useUpdateLimit,
   type AccountRow, type CardRow, type Category,
 } from '../data/finance'
 import { useViewer } from '../data/viewer'
@@ -458,6 +458,11 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
   const run = useRunImport()
   const saveRule = useSaveRule()
   const updateRef = useUpdateAccountReference()
+  const updateLimit = useUpdateLimit()
+  // Limite que o arquivo informa (fatura: limite total de crédito; extrato: limite da conta)
+  const fileLimit = source.type === 'card' ? parsed.card?.creditLimitCents ?? null : parsed.accountLimitCents ?? null
+  const savedLimit = source.type === 'card' ? cards.find((c) => c.id === source.id)?.credit_limit_cents ?? null : account?.overdraft_limit_cents ?? null
+  const [useLimit, setUseLimit] = useState(true)
   const [rows, setRows] = useState(initialRows)
   const [touched, setTouched] = useState<Set<number>>(() => new Set())
   const [remember, setRemember] = useState<Set<number>>(() => new Set())
@@ -542,6 +547,9 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
       if (account && ledger && useLedger) {
         await updateRef.mutateAsync({ id: account.id, cents: ledger.cents, date: ledger.date }).catch(() => undefined)
       }
+      if (fileLimit !== null && fileLimit !== savedLimit && useLimit) {
+        await updateLimit.mutateAsync({ kind: source.type === 'card' ? 'card' : 'account', id: source.id, cents: fileLimit }).catch(() => undefined)
+      }
       onDone(result)
     } catch {
       setError('Não foi possível salvar a importação. Se algo chegou a ser salvo, aparece em “Importações anteriores” e pode ser desfeito.')
@@ -576,6 +584,18 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
         </Notice>
       )}
       {parsed.warnings.map((w) => <Notice key={w} tone="warn">{w}</Notice>)}
+      {fileLimit !== null && (
+        <Notice>
+          {source.type === 'card' ? 'Limite total de crédito' : 'Limite da conta'} no arquivo: <Money cents={fileLimit} className="font-semibold" />
+          {fileLimit === savedLimit ? ' (igual ao que já está guardado).' : '.'}
+          {fileLimit !== savedLimit && (
+            <label className="mt-2 flex min-h-11 items-center gap-2">
+              <input type="checkbox" className="size-5" checked={useLimit} onChange={(e) => setUseLimit(e.target.checked)} />
+              Guardar este limite {source.type === 'card' ? 'no cartão' : 'na conta'}
+            </label>
+          )}
+        </Notice>
+      )}
 
       {parsed.unreadable.length > 0 && (
         <Notice tone="warn">

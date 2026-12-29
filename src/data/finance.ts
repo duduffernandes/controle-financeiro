@@ -28,6 +28,8 @@ const accountSchema = z.object({
   reference_balance_cents: z.number().int(),
   reference_date: z.string(),
   archived: z.boolean(),
+  /** Limite da conta (cheque especial); nulo = não informado */
+  overdraft_limit_cents: z.number().int().nullable().default(null),
 })
 export type AccountRow = z.infer<typeof accountSchema>
 
@@ -41,6 +43,8 @@ const cardSchema = z.object({
   due_day: z.number().int(),
   payment_account_id: z.uuid().nullable(),
   archived: z.boolean(),
+  /** Limite total de crédito; nulo = não informado */
+  credit_limit_cents: z.number().int().nullable().default(null),
 })
 export type CardRow = z.infer<typeof cardSchema>
 
@@ -246,7 +250,7 @@ function useInvalidate() {
     )
 }
 
-export type AccountInput = Omit<AccountRow, 'id' | 'owner_id' | 'archived'> & { archived?: boolean }
+export type AccountInput = Omit<AccountRow, 'id' | 'owner_id' | 'archived' | 'overdraft_limit_cents'> & { archived?: boolean; overdraft_limit_cents?: number | null }
 export function useSaveAccount() {
   const invalidate = useInvalidate()
   return useMutation({
@@ -260,7 +264,7 @@ export function useSaveAccount() {
   })
 }
 
-export type CardInput = Omit<CardRow, 'id' | 'owner_id' | 'archived'> & { archived?: boolean }
+export type CardInput = Omit<CardRow, 'id' | 'owner_id' | 'archived' | 'credit_limit_cents'> & { archived?: boolean; credit_limit_cents?: number | null }
 export function useSaveCard() {
   const invalidate = useInvalidate()
   return useMutation({
@@ -512,6 +516,20 @@ export function useUpdateAccountReference() {
   return useMutation({
     mutationFn: async (p: { id: string; cents: number; date: string }) => {
       const { error } = await supabase.from('accounts').update({ reference_balance_cents: p.cents, reference_date: p.date }).eq('id', p.id)
+      fail(error)
+    },
+    onSettled: invalidate,
+  })
+}
+
+/** Limite lido da fatura (cartão) ou do extrato (conta). */
+export function useUpdateLimit() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async (p: { kind: 'card' | 'account'; id: string; cents: number }) => {
+      const { error } = p.kind === 'card'
+        ? await supabase.from('cards').update({ credit_limit_cents: p.cents }).eq('id', p.id)
+        : await supabase.from('accounts').update({ overdraft_limit_cents: p.cents }).eq('id', p.id)
       fail(error)
     },
     onSettled: invalidate,

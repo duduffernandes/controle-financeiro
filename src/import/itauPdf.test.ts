@@ -24,8 +24,14 @@ describe('fatura Itaú em PDF', () => {
   it('final, vencimento, total e soma', () => {
     expect(r.format).toBe('pdf')
     expect(r.statementType).toBe('card')
-    expect(r.card).toEqual({ last4: '1234', due: '2026-12-07', statedTotalCents: 105540, sumCents: 105540 })
+    expect(r.card).toEqual({ last4: '1234', due: '2026-12-07', statedTotalCents: 105540, sumCents: 105540, creditLimitCents: null })
     expect(r.warnings).toEqual([])
+  })
+  it('lê o limite total de crédito (sem confundir com o limite do crediário)', () => {
+    const lines = [...ITAU_FATURA_LINHAS, 'Limite total de crédito:', 'R$ 12.345,67', 'Limites de crédito Valor em R$',
+      'Limite total de crédito 12.345,67', 'Limite disponível 9.000,00', 'Limite total utilizado 3.345,67', 'Limite de crédito 1.000,00']
+    expect(parseItauPdf(lines).card?.creditLimitCents).toBe(1234567)
+    expect(parseItauPdf([...ITAU_FATURA_LINHAS, 'Limite total de crédito:', 'R$ 800,00']).card?.creditLimitCents).toBe(80000)
   })
   it('compras viram saídas, com parcela e data de cobrança; próximas faturas ficam de fora', () => {
     const d = r.rows.map((x) => [x.date, x.signedCents, x.description, x.installment ?? null, x.invoiceDue])

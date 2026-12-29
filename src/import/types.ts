@@ -34,5 +34,7 @@ export interface ParseResult {
   ledgerBalance: { cents: Cents; date: IsoDate } | null
   warnings: string[]
   /** Fatura de cartão: final do cartão, vencimento, total informado e soma das compras lidas */
-  card?: { last4: string | null; due: IsoDate; statedTotalCents: Cents | null; sumCents: Cents }
+  card?: { last4: string | null; due: IsoDate; statedTotalCents: Cents | null; sumCents: Cents; creditLimitCents?: Cents | null }
+  /** Extrato da conta: limite da conta (cheque especial) contratado, quando o arquivo diz */
+  accountLimitCents?: Cents | null
 }

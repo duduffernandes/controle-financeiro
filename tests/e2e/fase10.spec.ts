@@ -162,7 +162,7 @@ test('Parcelas: resumo das que terminam nos próximos meses', async ({ page }) =
   ])
   await login(page)
   await page.goto('./#/planejar?aba=parcelas')
-  const resumo = page.getByRole('region', { name: 'Parcelas que terminam nos próximos 6 meses' })
+  const resumo = page.getByRole('region', { name: 'Parcelas que terminam nas próximas 6 faturas' })
   await expect(resumo).toContainText('acabam 2 parcelas')
   await expect(resumo).toContainText('R$ 150,00')
 })

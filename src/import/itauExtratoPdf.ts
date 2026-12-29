@@ -60,5 +60,8 @@ export function parseItauStatement(lines: string[]): ParseResult {
   let ledgerBalance: ParseResult['ledgerBalance'] = null
   if (open && last) ledgerBalance = { cents: open.cents + rows.reduce((s, r) => s + r.signedCents, 0), date: last.date }
   else if (latest) ledgerBalance = { cents: latest.cents + rows.filter((r) => r.date > latest.date).reduce((s, r) => s + r.signedCents, 0), date: last?.date ?? latest.date }
-  return { format: 'pdf', statementType: 'bank', bank: 'Itaú', rows, unreadable, ledgerBalance, warnings }
+  const limitLine = lines.map((l) => /^\(\+\) LIMITE DA CONTA TOTAL\s+(?:R\$\s*)?([\d.]+,\d{2})$/i.exec(l) ?? /^LIMITE DA CONTA CONTRATADO\s+(?:R\$\s*)?([\d.]+,\d{2})$/i.exec(l))
+    .find((m) => m !== null)?.[1]
+  const accountLimitCents = limitLine ? parseAmount(limitLine) : null
+  return { format: 'pdf', statementType: 'bank', bank: 'Itaú', rows, unreadable, ledgerBalance, warnings, accountLimitCents }
 }

@@ -4,6 +4,11 @@ import { isItauStatement, parseItauStatement } from './itauExtratoPdf'
 
 describe('extrato da conta Itaú em PDF', () => {
   const r = parseItauStatement(ITAU_EXTRATO_LINHAS)
+  it('lê o limite da conta (total contratado); sem a linha, fica vazio', () => {
+    expect(r.accountLimitCents).toBeNull()
+    expect(parseItauStatement([...ITAU_EXTRATO_LINHAS, '(+) LIMITE DA CONTA TOTAL 5.000,00', '(-) LIMITE DA CONTA UTILIZADO 0,00']).accountLimitCents).toBe(500000)
+    expect(parseItauStatement([...ITAU_EXTRATO_LINHAS, 'LIMITE DA CONTA CONTRATADO R$ 4.000,00']).accountLimitCents).toBe(400000)
+  })
   it('reconhece o extrato', () => {
     expect(isItauStatement(ITAU_EXTRATO_LINHAS)).toBe(true)
     expect(isItauStatement(ITAU_FATURA_LINHAS)).toBe(false)

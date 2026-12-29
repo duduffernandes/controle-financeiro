@@ -87,7 +87,8 @@ export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: 
       const d = cutoffDate(m, 31)
       return { label: `Fim de ${monthLabel(m).toLowerCase()}`, cents: series.find((p) => p.date === d)?.cents ?? null }
     }).filter((r): r is { label: string; cents: number } => r.cents !== null)
-    return { vs, series, perAccount, cashTotal, hasChecking: checking.length > 0, hasAny: active.length > 0, monthEnds }
+    const overdraft = checking.reduce((s, a) => s + (a.overdraft_limit_cents ?? 0), 0)
+    return { vs, series, perAccount, cashTotal, overdraft, hasChecking: checking.length > 0, hasAny: active.length > 0, monthEnds }
   }, [accounts.data, txs.data, today, window])
 
   if (accounts.isPending || txs.isPending) return <Card><p>Carregando…</p></Card>
@@ -129,12 +130,13 @@ export function SaldoContaCorrente({ meId, today, available, billsDue, saved }: 
         />
       )}
 
-      {(data.perAccount.length > 1 || data.cashTotal !== 0 || saved !== 0) && (
+      {(data.perAccount.length > 1 || data.cashTotal !== 0 || saved !== 0 || data.overdraft > 0) && (
         <ul className="flex flex-col divide-y divide-line border-t border-line text-sm">
           {data.perAccount.length > 1 && data.perAccount.map((a) => (
             <li key={a.id} className="flex justify-between gap-2 py-2"><span className="min-w-0 truncate">{a.nickname} <span className="text-muted">· {a.institution}</span></span><Money cents={a.cents} className="shrink-0 whitespace-nowrap font-medium" /></li>
           ))}
           {data.cashTotal !== 0 && <li className="flex justify-between gap-2 py-2"><span>Dinheiro em espécie</span><Money cents={data.cashTotal} /></li>}
+          {data.overdraft > 0 && <li className="flex justify-between gap-2 py-2"><span className="text-muted">Limite da conta (cheque especial, fora do disponível)</span><Money cents={data.overdraft} className="shrink-0 whitespace-nowrap" /></li>}
           {saved !== 0 && <li className="flex justify-between gap-2 py-2"><span className="text-muted">Guardado (poupança e investimentos)</span><Money cents={saved} className="shrink-0 whitespace-nowrap" /></li>}
         </ul>
       )}

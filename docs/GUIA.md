@@ -83,8 +83,15 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Contas a pagar:** aluguel, luz, escola… O app também sugere contas que saem da sua conta todo mês
   ("Encontramos contas que se repetem"), com o formulário já preenchido. Marque como paga quando pagar. **Exportar para o
   calendário (.ics)** cria lembretes no celular com alerta na véspera.
-- **Parcelas e faturas:** faturas abertas e futuras, quando cada parcelamento acaba e, no topo, quais
-  terminam nos próximos 6 meses e quanto isso libera por mês.
+- **Parcelas e faturas:** escolha "Todos" ou um cartão. Em "Todos", um resumo de cada cartão no topo. Para cada
+  cartão: melhor dia para comprar, limite (disponível = limite − faturas a pagar − parcelas futuras), faturas
+  (toque para ver os lançamentos daquela fatura; seta compara com a média das 3 anteriores), próximas parcelas por
+  fatura, quais terminam nas próximas 6 faturas, cada parcelamento com quantas já vieram, quando termina e quanto
+  falta, e um simulador de compra parcelada (como ficam as faturas e o limite). Parcelas fora do cartão aparecem
+  no fim, em "Outras parcelas".
+- **Limites:** vêm sozinhos ao importar a fatura (limite do cartão) ou o extrato (limite da conta) do Itaú em
+  PDF; você confirma na revisão. Também dá para digitar em Contas e cartões. O limite da conta (cheque
+  especial) aparece nos detalhes do saldo, mas não entra no "disponível".
 - **Metas:** valor, prazo e aportes. Aporte não conta como gasto.
 
 ## 7. Economizar
