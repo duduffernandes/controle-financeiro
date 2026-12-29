@@ -217,6 +217,10 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - **Investimento é gasto** (pedido do Eduardo: o valor investido é acompanhado em outro app). Aplicação/CDB/Tesouro/"INVEST"
   na conta viram `expense` no grupo "Investimentos" (`guessKind`, `autoCategory`); resgate vira `income`; só "TRANSF ENTRE
   CONTAS"/"P/ CONTA"/"MESMA TITULARIDADE" continuam `transfer`. Sugestões de economia ignoram o grupo Investimentos.
+- Revisão geral (dez/26): pagamento de fatura SEM `invoice_due` aparece na fatura que já tinha fechado no dia do pagamento
+  (`dueMonthOfTx`); em "Conta corrente" Entradas/Saídas = dinheiro que entrou/saiu das contas (`accountFlow`, inclui pagamento de
+  fatura; transferência entre correntes não conta). Meta no dia 1º não conta o mês da meta (`goalProgress`). Mercado, combustível e
+  IPVA não viram "cobrança recorrente". Fontes nunca embutidas como `data:` (`assetsInlineLimit`; a CSP bloqueava) e entram no cache do app.
 - Lembrete para importar (`importReminders.ts`): cartão depois do fechamento sem importação nova; conta com último lote
   há mais de 7 dias. Só para quem já importou aquela origem. Push no dia seguinte ao fechamento.
 

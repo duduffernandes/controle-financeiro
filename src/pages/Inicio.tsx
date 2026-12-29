@@ -44,6 +44,7 @@ export function Inicio() {
       .filter((o) => o.due <= in7)
       .map((o) => ({ ...o, bill: byId.get(o.billId) }))
   }, [bills.rows, bills.paidKeys, today])
+  const overdueCount = upcomingBills.filter((o) => o.state === 'overdue').length
 
   if (isPending) return <p aria-live="polite">Carregando…</p>
   if (isError)
@@ -112,7 +113,7 @@ export function Inicio() {
       {upcomingBills.some((o) => o.state === 'overdue' || o.state === 'today') && (
         <Notice tone="warn">
           <strong>Atenção:</strong>{' '}
-          {upcomingBills.filter((o) => o.state === 'overdue').length > 0 && `${upcomingBills.filter((o) => o.state === 'overdue').length} conta(s) atrasada(s). `}
+          {overdueCount > 0 && `${overdueCount} ${overdueCount === 1 ? 'conta atrasada' : 'contas atrasadas'}. `}
           {upcomingBills.filter((o) => o.state === 'today').length > 0 && `${upcomingBills.filter((o) => o.state === 'today').length} vence(m) hoje. `}
           <Link to="/planejar?aba=contas" className="underline">Ver contas</Link>
         </Notice>

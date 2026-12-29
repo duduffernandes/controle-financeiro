@@ -151,6 +151,10 @@ describe('metas', () => {
     })
     expect(goalProgress(1000, [1500], '2026-01-01', '2026-03-01')).toMatchObject({ missing: 0, perMonth: 0, pct: 100, monthsLeft: 1 })
     expect(goalProgress(1000, [], null, '2026-03-01')).toMatchObject({ perMonth: null, monthsLeft: null })
+    // Meta no dia 1º: o mês da meta não dá tempo de guardar (de dez/26 até 01/06/27 são dez–mai = 6 meses)
+    expect(goalProgress(60000, [], '2027-06-01', '2026-12-28')).toMatchObject({ monthsLeft: 6, perMonth: 10000 })
+    expect(goalProgress(60000, [], '2027-06-15', '2026-12-28')).toMatchObject({ monthsLeft: 7 })
+    expect(goalProgress(60000, [], '2027-01-01', '2026-12-28')).toMatchObject({ monthsLeft: 1, perMonth: 60000 })
   })
 })
 
@@ -183,7 +187,7 @@ describe('meta mais próxima', () => {
   })
   it('traz o progresso e quanto guardar por mês', () => {
     const r = nearestGoal([g('viagem', 100000, '2027-06-01')], new Map([['viagem', [40000]]]), '2026-12-28')
-    expect(r?.progress).toMatchObject({ saved: 40000, missing: 60000, monthsLeft: 7, perMonth: 8572 })
+    expect(r?.progress).toMatchObject({ saved: 40000, missing: 60000, monthsLeft: 6, perMonth: 10000 })
   })
 })
 

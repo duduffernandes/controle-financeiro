@@ -4,8 +4,9 @@
  */
 import type { IsoDate } from '../lib/dates'
 import type { Cents } from '../lib/money'
-import { monthOf, type YearMonth } from '../lib/months'
+import { monthOf, shiftMonth, type YearMonth } from '../lib/months'
 import { cardInvoices, invoiceDue, invoiceMonthOf, invoiceMonthOfTx } from './planning'
+import { accountEffect } from './rules'
 import type { Tx } from './types'
 
 export type Origin = 'all' | 'account' | 'cards'
@@ -23,8 +24,23 @@ export function inOrigin(t: Pick<Tx, 'accountId' | 'cardId' | 'kind'>, origin: O
 }
 
 /** Mês de vencimento da fatura em que o lançamento do cartão entra. */
-export function dueMonthOfTx(t: Pick<Tx, 'date' | 'invoiceDue'>, card: CardCycle): YearMonth {
-  return monthOf(invoiceDue(invoiceMonthOfTx(t, card), card.closingDay, card.dueDay))
+export function dueMonthOfTx(t: Pick<Tx, 'date' | 'invoiceDue'> & { kind?: Tx['kind'] }, card: CardCycle): YearMonth {
+  // Pagamento sem vencimento informado paga a última fatura que já tinha fechado no dia do pagamento
+  const cycle = t.kind === 'card_payment' && !t.invoiceDue ? shiftMonth(invoiceMonthOf(t.date, card.closingDay), -1) : invoiceMonthOfTx(t, card)
+  return monthOf(invoiceDue(cycle, card.closingDay, card.dueDay))
+}
+
+/** Entradas e saídas de dinheiro nas contas corrente/dinheiro (o que de fato entrou e saiu delas). */
+export function accountFlow(txs: Tx[], accountTypes: ReadonlyMap<string, string>): { income: Cents; spending: Cents } {
+  const ids = [...accountTypes].filter(([, type]) => type === 'checking' || type === 'cash').map(([id]) => id)
+  let income = 0
+  let spending = 0
+  for (const t of txs) {
+    const net = ids.reduce((s, id) => s + accountEffect(t, id), 0)
+    if (net > 0) income += net
+    else spending -= net
+  }
+  return { income, spending }
 }
 
 export interface InvoiceView { rows: Tx[]; purchases: Cents; credits: Cents; total: Cents; paid: Cents }

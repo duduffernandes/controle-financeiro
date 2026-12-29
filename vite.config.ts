@@ -70,7 +70,7 @@ export default defineConfig(({ mode, command }) => {
         },
         workbox: {
           // Só os arquivos do app. Nenhuma resposta da API é guardada offline.
-          globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+          globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
           navigateFallback: `${BASE}index.html`,
           runtimeCaching: [],
           cleanupOutdatedCaches: true,
@@ -82,6 +82,7 @@ export default defineConfig(({ mode, command }) => {
     server: { host: '127.0.0.1', port: 5173, strictPort: true },
     preview: { host: '127.0.0.1', port: 4173, strictPort: true },
     // Bibliotecas base (React, Supabase, Zod) ≈ 200 KB comprimidos; as telas carregam sob demanda.
-    build: { sourcemap: false, chunkSizeWarningLimit: 750 },
+    // Fontes nunca embutidas como data: (a CSP só aceita fonte do próprio site)
+    build: { sourcemap: false, chunkSizeWarningLimit: 750, assetsInlineLimit: (file: string) => (/\.woff2?$/.test(file) ? false : undefined) },
   }
 })

@@ -56,3 +56,13 @@ test('intruso logado não vê dados de ninguém', async ({ page }) => {
   await page.getByRole('button', { name: 'Entrar' }).click()
   await expect(page.getByText('você ainda não faz parte de uma casa', { exact: false })).toBeVisible()
 })
+
+test('nada é bloqueado pela política de segurança (CSP) ao abrir o app', async ({ page }) => {
+  const blocked: string[] = []
+  page.on('console', (m) => { if (/Content Security Policy/i.test(m.text())) blocked.push(m.text().slice(0, 120)) })
+  await page.goto('./')
+  await expect(page.getByRole('heading', { name: 'Entrar' })).toBeVisible()
+  await page.evaluate(() => document.fonts.ready)
+  await page.waitForTimeout(500)
+  expect(blocked).toEqual([])
+})

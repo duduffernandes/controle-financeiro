@@ -4,7 +4,7 @@ import { buildSavings, findRecurring, measure, realized, type SpendItem } from '
 let n = 0
 const it_ = (date: string, cents: number, description: string, categoryId: string | null = 'outros', extra: Partial<SpendItem> = {}): SpendItem =>
   ({ id: `t${++n}`, date, cents, description, categoryId, installment: false, outsideAverage: false, ...extra })
-const cats: Record<string, string> = { outros: 'Outros', assin: 'Assinaturas', merc: 'Alimentação › Mercado', rest: 'Alimentação › Restaurantes', tar: 'Financeiro › Juros e multas', mor: 'Moradia › Aluguel ou financiamento', casa: 'Moradia', inv: 'Investimentos' }
+const cats: Record<string, string> = { outros: 'Outros', assin: 'Assinaturas', merc: 'Alimentação › Mercado', rest: 'Alimentação › Restaurantes', tar: 'Financeiro › Juros e multas', mor: 'Moradia › Aluguel ou financiamento', casa: 'Moradia', inv: 'Investimentos', comb: 'Transporte › Combustível' }
 const name = (id: string | null) => (id ? cats[id] ?? '—' : 'Sem categoria')
 const months = (...ms: string[]) => new Set(ms)
 const ALL = months('2026-01', '2026-02', '2026-03', '2026-04', '2026-05')
@@ -119,6 +119,10 @@ describe('regras pelo grupo da categoria', () => {
 })
 
 describe('investimentos', () => {
+  it('combustível e mercado com valor fixo não viram "cobrança recorrente: cancele"', () => {
+    const items = ['01', '02', '03', '04', '05'].flatMap((m) => [it_(`2026-${m}-15`, 18000, 'POSTO EXEMPLO', 'comb'), it_(`2026-${m}-12`, 65000, 'SUPERMERCADO EXEMPLO', 'merc')])
+    expect(run(items).filter((s) => s.rule === 1)).toEqual([])
+  })
   it('dinheiro investido nunca vira sugestão de economia', () => {
     const items = ['01', '02', '03', '04', '05'].map((m) => it_(`2026-${m}-05`, m === '05' ? 300000 : 100000, 'PIX INVESTIMENTO', 'inv'))
     expect(run(items)).toEqual([])

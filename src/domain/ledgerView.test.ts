@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { defaultDueMonth, inOrigin, invoiceView } from './ledgerView'
+import { accountFlow, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView } from './ledgerView'
 import type { Tx } from './types'
 
 const tx = (p: Partial<Tx>): Tx => ({
@@ -52,5 +52,32 @@ describe('cartões por fatura', () => {
     expect(defaultDueMonth([visa, master], '2026-12-28')).toBe('2027-01')
     expect(defaultDueMonth([{ id: 'x', closingDay: 3, dueDay: 10 }], '2026-12-28')).toBe('2027-01')
     expect(defaultDueMonth([{ id: 'x', closingDay: 3, dueDay: 10 }], '2026-12-02')).toBe('2026-12')
+  })
+})
+
+describe('pagamento da fatura sem vencimento informado', () => {
+  const visa = { id: 'v', closingDay: 28, dueDay: 6 }
+  it('aparece na fatura que já tinha fechado (a que ele pagou), não na aberta', () => {
+    expect(dueMonthOfTx(tx({ kind: 'card_payment', cardId: 'v', accountId: 'cc', date: '2026-12-06' }), visa)).toBe('2026-12')
+    expect(dueMonthOfTx(tx({ kind: 'card_payment', cardId: 'v', accountId: 'cc', date: '2026-12-30' }), visa)).toBe('2027-01')
+    // Compra continua pelo fechamento
+    expect(dueMonthOfTx(tx({ cardId: 'v', date: '2026-12-06' }), visa)).toBe('2027-01')
+  })
+})
+
+describe('entradas e saídas da conta corrente', () => {
+  it('conta o dinheiro que entrou e saiu da conta: pagamento da fatura sai; transferência entre correntes não conta', () => {
+    const types2 = new Map([['cc', 'checking'], ['cc2', 'checking'], ['inv', 'investment']])
+    const flow = accountFlow([
+      tx({ kind: 'income', accountId: 'cc', amountCents: 800000 }),
+      tx({ kind: 'expense', accountId: 'cc', amountCents: 2000 }),
+      tx({ kind: 'card_payment', accountId: 'cc', cardId: 'v', amountCents: 30000 }),
+      tx({ kind: 'refund', accountId: 'cc', amountCents: 500 }),
+      tx({ kind: 'transfer', accountId: 'cc', transferAccountId: 'cc2', amountCents: 9999 }),
+      tx({ kind: 'transfer', accountId: 'cc', transferAccountId: 'inv', amountCents: 1000 }),
+      tx({ kind: 'settlement', accountId: 'cc', direction: 'in', amountCents: 700 }),
+      tx({ kind: 'expense', cardId: 'v', amountCents: 4000 }),
+    ], types2)
+    expect(flow).toEqual({ income: 801200, spending: 33000 })
   })
 })

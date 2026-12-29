@@ -41,12 +41,12 @@ export function Parcelas() {
                   <tbody className="divide-y divide-line">
                     {[...lastPaid, ...relevant].map((i) => (
                       <tr key={i.month}>
-                        <td className="py-2">{monthLabel(i.month)}</td>
-                        <td>{formatDateBR(i.due)}</td>
-                        <td className={i.state === 'closed' ? 'font-medium text-warn' : ''}>
+                        <td className="py-2 pr-2">{monthLabel(i.month)}</td>
+                        <td className="num whitespace-nowrap pr-2">{formatDateBR(i.due)}</td>
+                        <td className={`pr-2 ${i.state === 'closed' ? 'font-medium text-warn' : ''}`}>
                           {INVOICE_LABEL[i.state]}{i.state === 'closed' && i.paid > 0 ? ' (parcial)' : ''}
                         </td>
-                        <td className="text-right"><Money cents={i.state === 'closed' ? i.total - i.paid : i.total} /></td>
+                        <td className="whitespace-nowrap text-right"><Money cents={i.state === 'closed' ? i.total - i.paid : i.total} /></td>
                       </tr>
                     ))}
                   </tbody>

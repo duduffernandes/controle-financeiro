@@ -291,9 +291,10 @@ export function goalProgress(target: Cents, contributions: Cents[], targetDate: 
   let monthsLeft: number | null = null
   let perMonth: Cents | null = null
   if (targetDate) {
-    const [ty, tm] = targetDate.split('-').map(Number) as [number, number]
+    const [ty, tm, td] = targetDate.split('-').map(Number) as [number, number, number]
     const [y, m] = today.split('-').map(Number) as [number, number]
-    monthsLeft = Math.max(1, (ty - y) * 12 + (tm - m) + 1)
+    // Conta o mês atual; o mês da meta só conta se ela não for no dia 1º (aí não sobra tempo de guardar nele)
+    monthsLeft = Math.max(1, (ty - y) * 12 + (tm - m) + (td > 1 ? 1 : 0))
     perMonth = missing === 0 ? 0 : Math.ceil(missing / monthsLeft)
   }
   return { saved, pct: target > 0 ? Math.min(100, (saved / target) * 100) : 0, missing, monthsLeft, perMonth }

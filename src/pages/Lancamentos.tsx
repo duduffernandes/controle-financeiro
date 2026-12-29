@@ -12,7 +12,7 @@ import { KIND_LABEL } from '../lib/labels'
 import { monthOf, type YearMonth } from '../lib/months'
 import { matchesQuery } from '../domain/search'
 import { RevisarLote } from '../components/lanc/RevisarLote'
-import { defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView, type Origin } from '../domain/ledgerView'
+import { accountFlow, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView, type Origin } from '../domain/ledgerView'
 import { Money } from '../components/Money'
 import { MonthPicker } from '../components/MonthPicker'
 import { Button, Notice } from '../components/ui'
@@ -75,7 +75,7 @@ export function Lancamentos() {
   const inPeriod = (t: TxRow) => {
     if (origin !== 'cards') return monthOf(t.date) === month
     const card = t.card_id ? cycleById.get(t.card_id) : undefined
-    return card !== undefined && dueMonthOfTx({ date: t.date, invoiceDue: t.invoice_due }, card) === dueMonth
+    return card !== undefined && dueMonthOfTx({ date: t.date, invoiceDue: t.invoice_due, kind: t.kind }, card) === dueMonth
   }
 
   const sourceName = (t: TxRow) => {
@@ -124,6 +124,8 @@ export function Lancamentos() {
   }, [txs.data, month, categoryFilter, scopeFilter, kindFilter, query, reviewOnly, categories.data, ranged, from, to, searchAll, accounts.data, cards.data, origin, cardFilter, dueMonth, accountTypes, cycleById])
 
   const totals = useMemo(() => {
+    // Conta corrente: o dinheiro que de fato entrou e saiu (inclui o pagamento da fatura)
+    if (origin === 'account') return accountFlow(filtered.map(toTx), accountTypes)
     let spending = 0
     let income = 0
     for (const r of filtered) {
@@ -132,7 +134,7 @@ export function Lancamentos() {
       income += incomeEffect(t)
     }
     return { spending, income }
-  }, [filtered])
+  }, [filtered, origin, accountTypes])
 
   // Aba Categorias: gasto do mês por categoria (respeita só o filtro Pessoal/Casa)
   const { spentByCat, personalByCat } = useMemo(() => {

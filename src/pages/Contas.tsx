@@ -1,11 +1,12 @@
 import { useMemo, useState, type FormEvent } from 'react'
 import { useAccounts, useCards, useSaveAccount, useSaveCard, useTransactions, toTx, type AccountRow, type CardRow } from '../data/finance'
 import { useViewer } from '../data/viewer'
-import { cardEffect, currentBalance } from '../domain/rules'
+import { currentBalance } from '../domain/rules'
+import { cardInvoices, invoiceMonthOf } from '../domain/planning'
+import { Link } from 'react-router'
 import { formatDateBR, todayInSaoPaulo } from '../lib/dates'
 import { ACCOUNT_TYPE_LABEL } from '../lib/labels'
 import { formatCents, parseBRLToCents } from '../lib/money'
-import { monthOf } from '../lib/months'
 import { Money } from '../components/Money'
 import { Button, Field, Notice, Section } from '../components/ui'
 import { useToast } from '../components/Toast'
@@ -135,7 +136,7 @@ export function Contas() {
   const [editing, setEditing] = useState<string | null>(null) // 'new-account' | 'new-card' | id
 
   const all = useMemo(() => (txs.data ?? []).map(toTx), [txs.data])
-  const month = monthOf(todayInSaoPaulo())
+  const today = todayInSaoPaulo()
   const active = (accounts.data ?? []).filter((a) => !a.archived)
   const archived = (accounts.data ?? []).filter((a) => a.archived)
   const balances = active.map((a) => ({
@@ -224,7 +225,9 @@ export function Contas() {
           )}
           <ul className="divide-y divide-line rounded-3xl bg-card shadow-[var(--shadow-soft)] empty:hidden">
             {(cards.data ?? []).filter((c) => !c.archived).map((c) => {
-              const monthSpend = all.filter((t) => t.date.startsWith(month)).reduce((s, t) => s + cardEffect(t, c.id), 0)
+              // Fatura do ciclo de hoje (pelo vencimento, igual ao Início), não a soma do mês do calendário
+              const cycle = invoiceMonthOf(today, c.closing_day)
+              const open = cardInvoices(all, { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }, today).find((i) => i.month === cycle)?.total ?? 0
               return (
                 <li key={c.id} className="px-4 py-3">
                   {editing === c.id ? (
@@ -236,7 +239,7 @@ export function Contas() {
                         <p className="truncate text-sm text-muted">{c.institution} · fecha dia {c.closing_day} · vence dia {c.due_day}</p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2 text-right">
-                        <span className="text-sm text-muted">no mês <Money cents={monthSpend} className="font-semibold text-ink" /></span>
+                        <span className="flex flex-col text-xs leading-tight text-muted">fatura aberta <Money cents={open} className="text-sm font-semibold text-ink" /></span>
                         {!viewingOther && <Button variant="ghost" onClick={() => setEditing(c.id)} aria-label={`Editar ${c.nickname}`}>Editar</Button>}
                       </div>
                     </div>
@@ -248,7 +251,7 @@ export function Contas() {
           {!viewingOther && (editing === 'new-card'
             ? <CardForm accounts={active} onDone={() => setEditing(null)} />
             : <div><Button variant="secondary" onClick={() => setEditing('new-card')}>+ Novo cartão</Button></div>)}
-          <p className="text-sm text-muted">Faturas abertas, fechadas e futuras chegam na fase de planejamento.</p>
+          <p className="text-sm text-muted">Todas as faturas (abertas, fechadas e futuras) ficam em <Link className="text-brand underline" to="/planejar?aba=parcelas">Planejar → Parcelas e faturas</Link>.</p>
         </div>
       </Section>
 

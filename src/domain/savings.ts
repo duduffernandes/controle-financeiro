@@ -71,7 +71,8 @@ const SERVICES: { group: string; label: string; re: RegExp }[] = [
   { group: 'music', label: 'streaming de música', re: /\b(spotify|deezer|tidal|youtube music|apple music|amazon music)\b/ },
   { group: 'storage', label: 'armazenamento em nuvem', re: /\b(icloud|google one|dropbox|onedrive)\b/ },
 ]
-const ESSENTIAL_CATS = /^(moradia|educacao|saude|impostos)\b/
+// Essenciais ou de valor que varia pelo uso: não faz sentido "cancele a assinatura"
+const ESSENTIAL_CATS = /^(moradia|educacao|saude|impostos)\b|^alimentacao › mercado|^transporte › (combustivel|ipva)/
 
 // O nome da categoria vem como "Grupo › Subcategoria": o grupo Financeiro inteiro conta como tarifa.
 const isFee = (i: SpendItem, cat: string) => FEE_RE.test(norm(i.description)) || /^financeiro\b|tarifas e juros/.test(norm(cat))
