@@ -7,7 +7,8 @@ import type { Cents } from '../lib/money'
 import { monthOf, shiftMonth, type YearMonth } from '../lib/months'
 import { cardInvoices, invoiceDue, invoiceMonthOf, invoiceMonthOfTx } from './planning'
 import { accountEffect } from './rules'
-import type { Tx } from './types'
+import { balanceAt } from './dashboard'
+import type { Account, Tx } from './types'
 
 export type Origin = 'all' | 'account' | 'cards'
 export interface CardCycle { id: string; closingDay: number; dueDay: number }
@@ -85,4 +86,12 @@ export function dayTotal(txs: Pick<Tx, 'kind' | 'amountCents' | 'direction'>[], 
     total += inflow ? t.amountCents : -t.amountCents
   }
   return total
+}
+
+/** Saldo das contas correntes no fim de cada dia pedido (como no extrato do banco). Sem conta, mapa vazio. */
+export function dayBalances(accounts: Account[], txs: Tx[], dates: IsoDate[]): Map<IsoDate, Cents> {
+  const out = new Map<IsoDate, Cents>()
+  if (accounts.length === 0) return out
+  for (const d of dates) out.set(d, accounts.reduce((s, a) => s + balanceAt(a, txs, d), 0))
+  return out
 }

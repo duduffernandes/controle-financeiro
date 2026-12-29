@@ -236,6 +236,9 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   (entradas previstas, ou média das entradas, − custo real médio dos últimos 3 meses completos com dados, sem "fora da média")
   e `splitForGoals` (prazos primeiro; não cabendo, proporcional ao que cada prazo pede; resto igual entre as sem prazo; R$ 10).
   Só na visão Meu (`plan/SugestaoMetas.tsx`).
+- Detalhamento = coluna `transactions.notes` (já existia; ≤ 60 no formulário, ≤ 500 no banco). Não vai para `household_expenses`
+  (só o dono vê). Lista: "descrição — detalhamento"; busca inclui (`Searchable.detail`). Conta corrente: saldo no fim do dia ao lado
+  do total (`dayBalances`, contas `checking` não arquivadas, com TODOS os lançamentos, não só os filtrados).
 - Lembrete para importar (`importReminders.ts`): cartão depois do fechamento sem importação nova; conta com último lote
   há mais de 7 dias. Só para quem já importou aquela origem. Push no dia seguinte ao fechamento.
 

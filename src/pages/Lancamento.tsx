@@ -68,6 +68,8 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
   const [kind, setKind] = useState<TxKind>(existing?.kind ?? 'expense')
   const [amountText, setAmountText] = useState(existing ? formatCents(existing.amount_cents).replace('R$ ', '') : '')
   const [description, setDescription] = useState(existing?.description ?? '')
+  // Detalhamento: o que foi a compra, sem mudar o nome que veio do cartão ou do extrato (campo `notes`)
+  const [detail, setDetail] = useState(existing?.notes ?? '')
   // undefined = a pessoa ainda não escolheu: usa a sugestão do histórico.
   const [scopeChoice, setScope] = useState<Scope | undefined>(existing?.scope)
   const [sourceChoice, setSource] = useState<string | undefined>(
@@ -137,7 +139,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
       direction: kind === 'settlement' ? direction : null,
       category_id: usesCategory ? categoryId : null,
       description: description.trim() || KIND_LABEL[kind],
-      notes: null,
+      notes: detail.trim() || null,
       installment_number: null,
       installment_total: null,
       outside_average: outsideAverage,
@@ -273,8 +275,12 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
           </p>
         )}
 
-        <Field label="Descrição" value={description} maxLength={120} placeholder="Ex.: Mercado, Farmácia"
-          onChange={(e) => setDescription(e.target.value)} />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Descrição" value={description} maxLength={120} placeholder="Ex.: Mercado, Farmácia"
+            onChange={(e) => setDescription(e.target.value)} />
+          <Field label="Detalhamento (opcional)" value={detail} maxLength={60} placeholder="Ex.: presente de aniversário"
+            onChange={(e) => setDetail(e.target.value)} hint="Aparece ao lado da descrição. Só você vê." />
+        </div>
 
         {kind === 'card_payment' ? (
           <div className="grid gap-4 sm:grid-cols-2">

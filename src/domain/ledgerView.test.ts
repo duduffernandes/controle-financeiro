@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { accountFlow, dayTotal, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView } from './ledgerView'
+import { accountFlow, dayBalances, dayTotal, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView } from './ledgerView'
 import type { Tx } from './types'
 
 const tx = (p: Partial<Tx>): Tx => ({
@@ -101,5 +101,26 @@ describe('total do dia', () => {
   })
   it('acerto entra ou sai conforme o sentido', () => {
     expect(dayTotal([tx({ kind: 'settlement', amountCents: 500, direction: 'in' }), tx({ kind: 'settlement', amountCents: 200, direction: 'out' })], 'all')).toBe(300)
+  })
+})
+
+describe('saldo no fim do dia (Conta corrente)', () => {
+  // Conta com R$ 1.000 no fim de 01/12
+  const acc = { id: 'a', ownerId: 'u', referenceBalanceCents: 100000, referenceDate: '2026-12-01' }
+  const txs = [
+    tx({ kind: 'expense', amountCents: 30000, date: '2026-12-05', accountId: 'a' }),
+    tx({ kind: 'expense', amountCents: 9999, date: '2026-12-05', cardId: 'c', accountId: null }), // compra no cartão: não mexe na conta
+    tx({ kind: 'income', amountCents: 50000, date: '2026-12-10', accountId: 'a' }),
+    tx({ kind: 'card_payment', amountCents: 20000, date: '2026-12-10', accountId: 'a', cardId: 'c' }),
+    tx({ kind: 'expense', amountCents: 5000, date: '2026-12-01', accountId: 'a' }),
+  ]
+  it('como no extrato do banco: saldo depois de tudo o que passou na conta naquele dia', () => {
+    const b = dayBalances([acc], txs, ['2026-12-10', '2026-12-05', '2026-12-01', '2026-11-30'])
+    expect(Object.fromEntries(b)).toEqual({ '2026-12-10': 100000, '2026-12-05': 70000, '2026-12-01': 100000, '2026-11-30': 105000 })
+  })
+  it('soma as contas correntes; sem conta, não há saldo', () => {
+    const other = { id: 'b', ownerId: 'u', referenceBalanceCents: 5000, referenceDate: '2026-12-01' }
+    expect(dayBalances([acc, other], txs, ['2026-12-05']).get('2026-12-05')).toBe(75000)
+    expect(dayBalances([], txs, ['2026-12-05']).size).toBe(0)
   })
 })

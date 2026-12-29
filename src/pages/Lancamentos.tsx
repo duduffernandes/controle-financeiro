@@ -12,7 +12,7 @@ import { KIND_LABEL } from '../lib/labels'
 import { monthOf, type YearMonth } from '../lib/months'
 import { matchesQuery } from '../domain/search'
 import { RevisarLote } from '../components/lanc/RevisarLote'
-import { accountFlow, dayTotal, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView, type Origin } from '../domain/ledgerView'
+import { accountFlow, dayBalances, dayTotal, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView, type Origin } from '../domain/ledgerView'
 import { Money } from '../components/Money'
 import { MonthPicker } from '../components/MonthPicker'
 import { Button, Notice } from '../components/ui'
@@ -108,7 +108,7 @@ export function Lancamentos() {
       if (kindFilter === 'other' && !['transfer', 'card_payment', 'settlement'].includes(t.kind)) return false
       const categorized = t.kind === 'expense' || t.kind === 'refund' || t.kind === 'income'
       return matchesQuery({
-        description: t.description, amountCents: t.amount_cents,
+        description: t.description, detail: t.notes, amountCents: t.amount_cents,
         categoryLabel: categorized ? labelOf(cats, t.category_id) : null,
         uncategorized: categorized && t.category_id === null,
         sourceName: sourceName(t), kindLabel: KIND_LABEL[t.kind], household: t.scope === 'household',
@@ -163,6 +163,14 @@ export function Lancamentos() {
     for (const t of filtered) groups.set(t.date, [...(groups.get(t.date) ?? []), t])
     return [...groups.entries()]
   }, [filtered])
+
+  // Conta corrente: saldo no fim de cada dia, como no extrato do banco (com todos os lançamentos, não só os filtrados)
+  const balances = useMemo(() => {
+    if (origin !== 'account') return new Map<string, number>()
+    const checking = (accounts.data ?? []).filter((a) => a.type === 'checking' && !a.archived)
+      .map((a) => ({ id: a.id, ownerId: a.owner_id, referenceBalanceCents: a.reference_balance_cents, referenceDate: a.reference_date }))
+    return dayBalances(checking, (txs.data ?? []).map(toTx), byDate.map(([d]) => d))
+  }, [origin, accounts.data, txs.data, byDate])
 
   const setTab = (t: 'categorias' | 'transacoes') => {
     const next = new URLSearchParams(params)
@@ -435,20 +443,28 @@ export function Lancamentos() {
             <li key={date}>
               <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
                 <h2 className="text-xs font-bold tracking-wide text-muted">{dayHeader(date, today)}</h2>
-                <span className="text-xs font-semibold text-muted"><Money cents={dayTotal(items.map(toTx), origin)} signed /></span>
+                <span className="flex items-baseline gap-2 text-xs font-semibold text-muted">
+                  <span><span className="sr-only">Total do dia: </span><Money cents={dayTotal(items.map(toTx), origin)} signed /></span>
+                  {balances.has(date) && (
+                    <>
+                      <span aria-hidden="true">|</span>
+                      <span className="font-medium">saldo <Money cents={balances.get(date) ?? 0} className="font-semibold" /></span>
+                    </>
+                  )}
+                </span>
               </div>
               <ul className="divide-y divide-line overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]">
                 {items.map((t) => (
                   <li key={t.id} className="flex items-center">
                     {selecting && (
-                      <input type="checkbox" className="ml-4 size-5 shrink-0" aria-label={`Selecionar ${t.description}`}
+                      <input type="checkbox" className="ml-4 size-5 shrink-0" aria-label={`Selecionar ${t.description}${t.notes ? ` — ${t.notes}` : ''}`}
                         checked={selected.has(t.id)} onChange={(e) => toggle(t.id, e.target.checked)} />
                     )}
                     <Link to={`/lancamentos/${t.id}`} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-card2"
                       onClick={(e) => { if (selecting) { e.preventDefault(); toggle(t.id, !selected.has(t.id)) } }}>
                       <CategoryIcon categoryId={t.kind === 'expense' || t.kind === 'refund' || t.kind === 'income' ? t.category_id : null} size={40} />
                       <span className="min-w-0 grow">
-                        <span className="block truncate font-medium">{t.description}</span>
+                        <span className={`font-medium ${t.notes ? 'line-clamp-3 break-words' : 'block truncate'}`}>{t.description}{t.notes && <span className="font-semibold text-brand"> — {t.notes}</span>}</span>
                         <span className="block truncate text-sm text-muted">
                           {t.kind === 'expense' ? catName(t.category_id) : KIND_LABEL[t.kind]}
                           {' · '}{sourceName(t)}

@@ -49,3 +49,12 @@ describe('busca por categoria, origem e tipo', () => {
     expect(matchesQuery({ description: 'Padaria São João', amountCents: 1 }, 'sao joao')).toBe(true)
   })
 })
+
+describe('busca pelo detalhamento', () => {
+  it('acha pelo que a pessoa escreveu no detalhamento, sem mudar a descrição do banco', () => {
+    const t = { description: 'LOJA FICTICIA CIDADEBR', detail: 'Presente de aniversário', amountCents: 100 }
+    expect(matchesQuery(t, 'aniversario')).toBe(true)
+    expect(matchesQuery(t, 'loja')).toBe(true)
+    expect(matchesQuery({ ...t, detail: null }, 'aniversario')).toBe(false)
+  })
+})

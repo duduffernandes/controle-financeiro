@@ -38,7 +38,11 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
   conta, inclusive o pagamento da fatura) ou **Cartões** (por fatura: escolha o cartão e a fatura pelo mês do
   vencimento; o resumo mostra compras, estornos, total e quanto já foi pago). A aba Categorias segue a escolha.
   O total de cada dia só soma o pagamento da fatura em **Conta corrente**; no Consolidado as compras do cartão já
-  aparecem no dia em que foram feitas.
+  aparecem no dia em que foram feitas. Em **Conta corrente**, ao lado do total do dia aparece o **saldo** da conta no
+  fim daquele dia, como no extrato do banco.
+- **Detalhamento:** ao editar um lançamento, escreva o que foi a compra (ex.: "presente de aniversário") sem mudar o
+  nome que veio do banco. Na lista aparece "Nome do banco — detalhamento", e a busca também acha pelo detalhamento.
+  Só você vê; num gasto da Casa, a Camila continua vendo só a descrição.
 - **Busca:** acha pela descrição, valor ("150,90"), categoria ou grupo ("transporte"), cartão ou conta ("visa"),
   tipo ("transferência"), "casa" e "sem categoria". Procura no mês aberto; se houver resultados em outros
   meses, aparece o botão **Buscar em todos os meses**.

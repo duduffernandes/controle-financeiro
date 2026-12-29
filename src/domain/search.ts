@@ -21,6 +21,8 @@ export function normalizeText(s: string): string {
 
 export interface Searchable {
   description: string
+  /** Detalhamento escrito pela pessoa (campo `notes`) */
+  detail?: string | null
   amountCents: Cents
   /** "Grupo › Subcategoria" (labelOf) */
   categoryLabel?: string | null
@@ -44,7 +46,7 @@ export function matchesQuery(t: Searchable, q: string): boolean {
   if (query === 'casa' && t.household) return true
   const key = merchantKey(query)
   if (key !== '' && merchantKey(t.description).includes(key)) return true
-  for (const field of [t.description, t.categoryLabel, t.sourceName, t.kindLabel]) {
+  for (const field of [t.description, t.detail, t.categoryLabel, t.sourceName, t.kindLabel]) {
     if (field && normalizeText(field).includes(query)) return true
   }
   const amount = parseAmountQuery(q)
