@@ -71,8 +71,8 @@ describe('mesma compra com nomes diferentes no PDF e no Excel', () => {
   const txs = [
     tx({ description: 'LOJA*EXEMPLOFIC', amountCents: 5000, installmentNumber: 3, installmentTotal: 10, date: '2026-12-08', invoiceDue: '2027-01-06' }),
     tx({ description: 'Loja*exemploficticia Cidade Bra', amountCents: 5000, installmentNumber: 4, installmentTotal: 10, date: '2027-01-08', invoiceDue: '2027-02-06' }),
-    tx({ description: 'PERSIANA FICT', amountCents: 10002, installmentNumber: 1, installmentTotal: 3, date: '2026-12-24', invoiceDue: '2027-01-06' }),
-    tx({ description: 'Persiana Fictrecifebr', amountCents: 10000, installmentNumber: 2, installmentTotal: 3, date: '2027-01-24', invoiceDue: '2027-02-06' }),
+    tx({ description: 'CORTINA EXEMPLO', amountCents: 10002, installmentNumber: 1, installmentTotal: 3, date: '2026-12-24', invoiceDue: '2027-01-06' }),
+    tx({ description: 'Cortina Exemplocidadebr', amountCents: 10000, installmentNumber: 2, installmentTotal: 3, date: '2027-01-24', invoiceDue: '2027-02-06' }),
   ]
   const o = cardOverview(txs, visa, today)
   it('a fatura aberta não ganha parcela estimada em dobro', () => {
@@ -81,7 +81,7 @@ describe('mesma compra com nomes diferentes no PDF e no Excel', () => {
   })
   it('cada compra aparece uma vez, com o nome inteiro', () => {
     expect(o.plans.map((p) => [p.description, p.billed, p.remaining, p.remainingCents])).toEqual([
-      ['Persiana Fictrecifebr', 2, 1, 10000],
+      ['Cortina Exemplocidadebr', 2, 1, 10000],
       ['Loja*exemploficticia Cidade Bra', 4, 6, 30000],
     ])
   })

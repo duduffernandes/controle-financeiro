@@ -33,8 +33,8 @@ describe('parcelamentos', () => {
 
   it('a 1ª parcela pode ter alguns centavos a mais (sobra da divisão)', () => {
     const cs = installmentChains([
-      tx({ description: 'PERSIANA FICT', amountCents: 10002, installmentNumber: 1, installmentTotal: 3, invoiceDue: '2026-12-06' }),
-      tx({ description: 'Persiana Fictrecifebr', amountCents: 10000, installmentNumber: 2, installmentTotal: 3, invoiceDue: '2027-01-06' }),
+      tx({ description: 'CORTINA EXEMPLO', amountCents: 10002, installmentNumber: 1, installmentTotal: 3, invoiceDue: '2026-12-06' }),
+      tx({ description: 'Cortina Exemplocidadebr', amountCents: 10000, installmentNumber: 2, installmentTotal: 3, invoiceDue: '2027-01-06' }),
     ], due)
     expect(nums(cs)).toEqual([[1, 2]])
     expect(cs[0]?.regularCents).toBe(10000)
