@@ -43,6 +43,8 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Importar extrato:** o arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum. Reimportar o
   mesmo arquivo não duplica nada. Na revisão, marque "Fazer sempre assim" para o app aprender.
   Errou? Em Importar → histórico, use **Desfazer**.
+- **Investimentos:** dinheiro que você aplica (CDB, Tesouro, poupança, Pix para a conta de investimento) entra como **gasto** no
+  grupo "Investimentos", porque o valor investido é acompanhado em outro app. O resgate entra como entrada.
 
 ## 4. Início
 

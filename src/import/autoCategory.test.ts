@@ -63,6 +63,13 @@ describe('sugestão automática: lista ampliada (nomes como o banco escreve)', (
     expect(autoCategory('SORVETERIA EXEMPLO', all)).toBe('pad')
     expect(autoCategory('BAR DO EXEMPLO', all)).toBe('bares')
   })
+  it('aplicação e investimento vão para Investimentos (rendimento continua receita)', () => {
+    const inv = [...all, c('inv', 'Investimentos', null)]
+    expect(autoCategory('APLICACAO CDB EXEMPLO', inv)).toBe('inv')
+    expect(autoCategory('TESOURO DIRETO', inv)).toBe('inv')
+    expect(autoCategory('INVEST FACIL', inv)).toBe('inv')
+    expect(autoCategory('REND PAGO APLIC AUT MAIS', inv, 'income')).toBe('rend')
+  })
   it('mercado continua mercado; receitas só com o tipo receita', () => {
     expect(autoCategory('SUPERMERCADO EXEMPLO', all)).toBe('merc')
     expect(autoCategory('REMUNERACAO/SALARIO', all, 'income')).toBe('sal')

@@ -6,7 +6,9 @@ export type ImportKind = TxKind | 'ignore'
 
 const PAYMENT = /PAGAMENTO\s+(DE\s+)?FATURA|PAG(TO)?\.?\s+FATURA|PGTO\s+FATURA|PAGAMENTO\s+CART|FATURA\s+CART|^FATURA\s/i
 const PAYMENT_RECEIVED = /PAGAMENTO\s+RECEBIDO|PAGAMENTO\s+EFETUADO|PAGTO\s+RECEBIDO|CREDITO\s+DE\s+PAGAMENTO|PAGAMENTO\s+DEB/i
-const TRANSFER = /APLICA[CÇ][AÃ]O|RESGATE|TRANSF(ERENCIA|\.)?\s+(ENTRE|P\/?\s*CONTA|MESMA\s+TITULARIDADE)|CDB|POUPAN[CÇ]A|RDB|INVEST/i
+const TRANSFER = /TRANSF(ERENCIA|\.)?\s+(ENTRE|P\/?\s*CONTA|MESMA\s+TITULARIDADE)/i
+// Investir é gasto (o dinheiro investido é acompanhado em outro app); o resgate volta como entrada.
+const INVESTMENT = /APLICA[CÇ][AÃ]O|\bCDB\b|\bRDB\b|INVEST|POUPAN[CÇ]A|TESOURO/i
 const REFUND = /ESTORNO|DEVOLU[CÇ][AÃ]O|REEMBOLSO|CHARGEBACK|CANCELAMENTO/i
 
 /**
@@ -25,6 +27,7 @@ export function guessKind(row: ParsedRow, source: 'account' | 'card', opts: { ca
   }
   if (PAYMENT.test(d) && row.signedCents < 0) return 'card_payment'
   if (TRANSFER.test(d)) return 'transfer'
+  if (INVESTMENT.test(d) && row.signedCents < 0) return 'expense'
   if (REFUND.test(d) && row.signedCents > 0) return 'refund'
   return row.signedCents < 0 ? 'expense' : 'income'
 }

@@ -157,7 +157,9 @@ export function findRecurring(items: SpendItem[], today: IsoDate, dataMonths: Se
 }
 
 export function buildSavings(input: SavingsInput): Saving[] {
-  const { items, today, dataMonths, categoryName } = input
+  const { today, dataMonths, categoryName } = input
+  // Dinheiro investido não é gasto a cortar
+  const items = input.items.filter((i) => !/^investimento/.test(norm(categoryName(i.categoryId))))
   const out: Saving[] = []
   const complete = completeMonths(today, dataMonths)
   const recurring = findRecurring(items, today, dataMonths)

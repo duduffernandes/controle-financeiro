@@ -35,6 +35,9 @@ describe('categorias em dois níveis', () => {
     const income = all.filter((c) => c.kind === 'income')
     expect(income.map((c) => c.name).sort()).toEqual(['Outras receitas', 'Presentes recebidos', 'Renda extra', 'Rendimentos', 'Salário'])
     expect(income.every((c) => c.parent_id === null)).toBe(true)
+    // Investimento é gasto (acompanhado em outro app)
+    const inv = all.find((c) => c.name === 'Investimentos' && c.parent_id === null)
+    expect([inv?.kind, inv?.icon, inv?.color]).toEqual(['expense', 'trendingUp', 'green'])
   })
 
   it('migração preserva ids', async () => {

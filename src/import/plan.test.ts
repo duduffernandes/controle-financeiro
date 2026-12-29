@@ -47,7 +47,7 @@ describe('plano de importação', () => {
   })
 
   it('transferência sem a outra conta escolhida: erro explicado, nada some', async () => {
-    const row: ParsedRow = { line: 7, date: '2026-03-02', signedCents: -10000, description: 'APLICACAO CDB', externalId: null, original: 'APLICACAO CDB' }
+    const row: ParsedRow = { line: 7, date: '2026-03-02', signedCents: -10000, description: 'TRANSF ENTRE CONTAS', externalId: null, original: 'TRANSF ENTRE CONTAS' }
     const r = await review([row], A)
     expect(buildPlan(r, A).errors).toEqual([{ line: 7, message: 'Escolha a outra conta da transferência.' }])
     const ok = buildPlan([{ ...r[0]!, counterpartId: 'acc-b' }], A) // eslint-disable-line @typescript-eslint/no-non-null-assertion

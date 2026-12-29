@@ -214,6 +214,9 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   fora. A MESMA função roda no app (topo do Início, não pode ser escondido; sino) e no servidor (push a até 3 dias, sem valor).
 - Contas fixas sugeridas (`billSuggest.ts`): gasto da conta (sem cartão/parcela), mesma origem em ≥ 2 dos últimos 4 meses,
   uma por mês, ±35%. Fim das parcelas: `installmentEndings` (próximos 6 meses).
+- **Investimento é gasto** (pedido do Eduardo: o valor investido é acompanhado em outro app). Aplicação/CDB/Tesouro/"INVEST"
+  na conta viram `expense` no grupo "Investimentos" (`guessKind`, `autoCategory`); resgate vira `income`; só "TRANSF ENTRE
+  CONTAS"/"P/ CONTA"/"MESMA TITULARIDADE" continuam `transfer`. Sugestões de economia ignoram o grupo Investimentos.
 - Lembrete para importar (`importReminders.ts`): cartão depois do fechamento sem importação nova; conta com último lote
   há mais de 7 dias. Só para quem já importou aquela origem. Push no dia seguinte ao fechamento.
 

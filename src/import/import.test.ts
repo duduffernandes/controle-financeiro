@@ -182,9 +182,14 @@ describe('tipo sugerido', () => {
     expect(guessKind(row('PADARIA', -100), 'account')).toBe('expense')
     expect(guessKind(row('SALARIO', 100), 'account')).toBe('income')
     expect(guessKind(row('PAGAMENTO FATURA CARTAO', -100), 'account')).toBe('card_payment')
-    expect(guessKind(row('APLICACAO CDB', -100), 'account')).toBe('transfer')
-    expect(guessKind(row('RESGATE POUPANCA', 100), 'account')).toBe('transfer')
+    expect(guessKind(row('TRANSF ENTRE CONTAS', -100), 'account')).toBe('transfer')
     expect(guessKind(row('ESTORNO COMPRA', 100), 'account')).toBe('refund')
+  })
+  it('investimento é gasto (cuidado em outro app); resgate é entrada', () => {
+    expect(guessKind(row('APLICACAO CDB', -100), 'account')).toBe('expense')
+    expect(guessKind(row('INVEST FACIL', -100), 'account')).toBe('expense')
+    expect(guessKind(row('RESGATE POUPANCA', 100), 'account')).toBe('income')
+    expect(guessKind(row('REND PAGO APLIC AUT MAIS', 100), 'account')).toBe('income')
   })
   it('cartão: pagamento recebido é ignorado (já conta pela conta)', () => {
     expect(guessKind(row('Pagamento recebido', 50000), 'card')).toBe('ignore')

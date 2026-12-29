@@ -8,6 +8,7 @@ const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').t
 
 // Ordem importa: o primeiro que casar vence. Só nomes de marcas e palavras genéricas.
 const RULES: [RegExp, string][] = [
+  [/\b(APLICACAO|APLIC|CDB|RDB|LCI|LCA|TESOURO|INVEST\w*|POUPANCA|PREVIDENCIA)\b/, 'Investimentos'],
   [/\b(IFOOD|IFD\*|RAPPI|AIQFOME|ZE DELIVERY)/, 'Delivery'],
   [/\b(UBER|99APP|99 ?TAXI|99 ?POP|CABIFY)\b/, 'App e táxi'],
   [/\b(POSTO|SHELL|IPIRANGA|PETROBRAS|BR MANIA|AUTO ?POSTO)\b/, 'Combustível'],
