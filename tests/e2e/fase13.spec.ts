@@ -127,11 +127,9 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   await toolbar.getByRole('button', { name: 'Mês anterior' }).click()
   await page.getByRole('button', { name: 'Voltar para hoje' }).click()
   await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('Previsto p/')
-  // Os detalhes do saldo ficam na tela Análise: saldo e previsto lado a lado
-  await page.getByRole('link', { name: 'Ver em Análise ›' }).click()
-  await expect(page.getByRole('region', { name: /^Previsto para/ })).toBeVisible()
-  const [b1, b2] = [await page.getByRole('region', { name: 'Saldo na conta' }).boundingBox(), await page.getByRole('region', { name: /^Previsto para/ }).boundingBox()]
-  expect(Math.abs((b1?.y ?? 0) - (b2?.y ?? 1))).toBeLessThan(2)
+  // A linha das contas leva à evolução do dinheiro na Análise
+  await page.getByRole('link', { name: 'Ver evolução em Análise ›' }).click()
+  await expect(page.getByRole('region', { name: 'Saldo da conta no fim de cada mês' })).toBeVisible()
 })
 
 test('celular: o botão + abre "Novo lançamento" e "Importar arquivo"', async ({ page }, info) => {

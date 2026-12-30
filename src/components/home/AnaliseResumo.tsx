@@ -1,3 +1,4 @@
+import { viewName, type CostView } from '../../domain/costView'
 import type { ReactNode } from 'react'
 import type { Driver } from '../../domain/average'
 import { rollupDrivers, type CatLite } from '../../domain/categoryTree'
@@ -23,12 +24,12 @@ function SelPill({ current, average }: { current: number; average: number }) {
   return p ? <Pill kind={p.kind}>{p.text}{p.sr && <span className="sr-only"> ({p.sr})</span>}</Pill> : null
 }
 
-function Box({ id, title, view, children }: { id: string; title: string; view: 'me' | 'house'; children: ReactNode }) {
+function Box({ id, title, view, children }: { id: string; title: string; view: CostView; children: ReactNode }) {
   return (
     <Card aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h2 id={id} className="text-lg font-bold">{title}</h2>
-        <span className="rounded-full bg-card2 px-2.5 py-0.5 text-xs font-semibold text-muted">{view === 'me' ? 'Meu' : 'Casa'}</span>
+        <span className="rounded-full bg-card2 px-2.5 py-0.5 text-xs font-semibold text-muted">{viewName(view)}</span>
       </div>
       {children}
     </Card>
@@ -52,7 +53,7 @@ const groupInfo = (cats: readonly CatLite[], id: string | null) => {
 }
 
 export function MediaResumo({ view, subtitle, shown, current, average, months, top, topName, noHistory }: {
-  view: 'me' | 'house'; subtitle: string
+  view: CostView; subtitle: string
   /** Valor mostrado (com os "fora da média") */
   shown: Cents
   /** Valor comparado (sem os "fora da média") */
@@ -81,7 +82,7 @@ export function MediaResumo({ view, subtitle, shown, current, average, months, t
 }
 
 /** Pra onde foi o dinheiro, curto: os 6 grupos com mais gasto e a % de cada. */
-export function OndeFoiResumo({ view, drivers, cats, subtitle }: { view: 'me' | 'house'; drivers: Driver[]; cats: readonly CatLite[]; subtitle: string }) {
+export function OndeFoiResumo({ view, drivers, cats, subtitle }: { view: CostView; drivers: Driver[]; cats: readonly CatLite[]; subtitle: string }) {
   const groups = rollupDrivers(drivers, cats, null).filter((d) => d.current > 0)
   const total = groups.reduce((s, d) => s + d.current, 0)
   const top = topShares(groups, 6)
@@ -114,7 +115,7 @@ export function OndeFoiResumo({ view, drivers, cats, subtitle }: { view: 'me' | 
 }
 
 /** Categorias contra a média, curto: os 6 grupos que mais variaram em %, para cima ou para baixo, com o selo. */
-export function CategoriasResumo({ view, drivers, cats, subtitle }: { view: 'me' | 'house'; drivers: Driver[]; cats: readonly CatLite[]; subtitle: string }) {
+export function CategoriasResumo({ view, drivers, cats, subtitle }: { view: CostView; drivers: Driver[]; cats: readonly CatLite[]; subtitle: string }) {
   const groups = topVariations(rollupDrivers(drivers, cats, null), 6)
   return (
     <Box id="categorias" title="Categorias contra a média" view={view}>

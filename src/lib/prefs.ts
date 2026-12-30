@@ -1,4 +1,5 @@
 import { clampWindow } from '../domain/homeView'
+import { isCostView, type CostView } from '../domain/costView'
 /** Preferências NÃO financeiras que sobrevivem ao "sair" (tema, ocultar valores). */
 export const PREFS_KEY = 'cf-prefs'
 
@@ -8,8 +9,8 @@ export interface Prefs {
   hideValues: boolean
   /** Meses usados nas médias do Início (1 a 12) */
   averageWindow: number
-  /** Visão da média: meu custo real ou custo total da casa */
-  averageView: 'me' | 'house'
+  /** Visão dos gastos: Meu (só pessoais), Casa ou Tudo (meu custo real) — veja `costView.ts` */
+  averageView: CostView
   /** Tamanho da letra deste aparelho */
   fontScale: FontScale
 }
@@ -32,7 +33,7 @@ export function readPrefs(): Prefs {
       theme: parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : 'system',
       hideValues: parsed.hideValues === true,
       averageWindow: clampWindow(parsed.averageWindow),
-      averageView: parsed.averageView === 'house' ? 'house' : 'me',
+      averageView: isCostView(parsed.averageView) ? parsed.averageView : 'me',
       fontScale: FONT_SCALES.find((f) => f.id === parsed.fontScale)?.id ?? 'normal',
     }
   } catch {

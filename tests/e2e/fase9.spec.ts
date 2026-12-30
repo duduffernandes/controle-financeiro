@@ -157,7 +157,7 @@ test('ordem do Início com setas; meta mais próxima em Planejar › Economizar'
   await expect(meta.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')
 })
 
-test('abrir um grupo em "Categorias contra a média" mostra os 12 meses com a média', async ({ page }) => {
+test('abrir um grupo em Análise › Por categoria mostra os 12 meses com a média', async ({ page }) => {
   await resetFixtures()
   const edu = await signIn('eduardo')
   const acc = await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
@@ -168,13 +168,11 @@ test('abrir um grupo em "Categorias contra a média" mostra os 12 meses com a m�
     kind: 'expense', scope: 'personal', date: `${shiftMonth(m, d)}-01`, amount_cents: 30000, account_id: acc.data?.id, category_id: mercado, description: 'Mercado fictício',
   })))
   await login(page)
-  await page.goto('./#/analise')
-  const sec = page.getByRole('region', { name: 'Categorias contra a média' })
-  await sec.getByRole('button', { name: /Abrir Alimentação/ }).click()
-  await expect(sec.getByRole('heading', { name: 'Últimos 12 meses de Alimentação' })).toBeVisible()
-  await expect(sec.getByText(/Média de 2 meses com dados/).first()).toBeVisible()
-  await sec.getByRole('button', { name: 'Todos os grupos' }).click()
-  await expect(sec.getByRole('heading', { name: 'Últimos 12 meses de Alimentação' })).toHaveCount(0)
+  await page.goto('./#/analise?aba=categorias')
+  await page.getByRole('button', { name: /Alimentação/ }).first().click()
+  const det = page.getByRole('region', { name: 'Detalhe de Alimentação' })
+  await expect(det.getByRole('group', { name: /Gasto em Alimentação nos últimos 12 meses/ })).toBeVisible()
+  await expect(det.getByText(/Média de 2 meses/).first()).toBeVisible()
 })
 
 test('faturas antigas viram uma caixa só e podem ser marcadas como pagas de uma vez', async ({ page }) => {

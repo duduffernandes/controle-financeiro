@@ -257,7 +257,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   Ajustes = engrenagem no topo. Computador: menu lateral com Novo lançamento, Importar arquivo, as 5 telas, Contas e cartões, Ajustes.
 - `Carrossel.tsx`: slides com a largura toda no celular (2 por vez no computador, com setas), nomes clicáveis embaixo,
   altura acompanha o slide visível. Início: Painel 1 = Saldo (+ previsto) e Fluxo; Painel 2 = `Analise variant="painel"`
-  (4 gráficos resumidos, visão de `prefs.averageView`). Tela `/analise` = `Analise variant="pagina"` (Meu/Casa, 2×2).
+  (4 gráficos resumidos, visão de `prefs.averageView`). (A tela `/analise` foi refeita no redesenho; o `variant="pagina"` não é mais usado.)
   (O Início com painéis foi substituído no redesenho: veja "Redesenho computador + celular".)
 - Lançamentos: ícones Transações/Categorias (radiogroup "Ver lançamentos como"), filtros presos no topo (sticky), "…" =
   `lanc/MaisOpcoes.tsx`, aviso "N a revisar", deslizar = `lanc/SwipeRow.tsx` (Casa/Pessoal e Já revisei; ações inertes fechadas).
@@ -289,6 +289,15 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   (`LinhaInicio` + `Caixa`/`Bloco`/`BarraAlvo` em `home/Caixa.tsx`; "Ver detalhes" abre `Sheet` com a visão completa). Escolhas antigas de
   `home_hidden`/`home_order` são convertidas (`visibleSections`, `orderedBlocks`). Texto do saldo: "conta corrente" (sem "+ dinheiro").
 - Barra única com alvo que anda: `src/domain/targetBar.ts` (verde até a média, laranja até o máximo, vermelho = novo máximo).
+- Visão dos gastos (`src/domain/costView.ts`, `cf-prefs.averageView`): **Meu** = `own` (só pessoais), **Casa** = `house`, **Tudo** = `me`
+  (custo real = pessoais + minha metade da Casa; era o "Meu" antigo e continua o padrão). `useCostEntries` aceita os três.
+- Análise (`src/pages/Analise.tsx`, `src/components/analise/`): `?aba=geral|categorias|evolucao|comparar`, `?cat=`, `?periodo=6|12|tudo`,
+  `?a=aaaa-mm|media&b=aaaa-mm`. Contas em `src/domain/analysis.ts` (`flowByMonth`, `monthEndBalances` — em branco antes do 1º mês com
+  dados —, `categoryStats`, `topMerchants`) e `src/domain/compare.ts` (`compareMonths`, `averageOf`); dados em `useAnalise`.
+  Evolução e Sobra usam só as contas corrente/dinheiro (não mudam com a visão; na visão Casa a Sobra não aparece).
+  Por categoria: tabela + detalhe ao lado no computador; lista + `Sheet` no celular (`useMedia`). O saldo completo saiu da Análise:
+  fica no "Ver detalhes" das caixas do Início. `ColumnChart` aceita `href` (barra abre os lançamentos), `tone`, `labels` e valores negativos.
+- **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
 ## Lembretes no celular (Web Push)
 

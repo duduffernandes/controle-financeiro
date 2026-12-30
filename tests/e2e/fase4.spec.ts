@@ -65,7 +65,7 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
   await page.goto('./#/')
   const media = page.getByRole('region', { name: 'Mês contra a média' })
   await page.getByRole('toolbar', { name: 'Mês e média do Início' }).getByRole('button', { name: 'Mês anterior' }).click()
-  await expect(media).toContainText('Meu custo em novembro de 2026')
+  await expect(media).toContainText('Meu custo real em novembro de 2026')
   await expect(media).toContainText('R$ 385,00')
   await page.goto('./#/ajustes')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
@@ -82,16 +82,18 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
   await expect(page.getByRole('region', { name: 'Mês contra a média' })).toContainText('-43% vs média')
   await page.getByRole('link', { name: 'Ver tudo em Análise ›' }).click()
   await expect(page.getByRole('heading', { name: 'Análise', exact: true })).toBeVisible()
-  const m2 = page.getByRole('region', { name: 'Mês contra a média' })
-  const analise = page.getByRole('region', { name: 'Análise do mês' })
-  // 80,00 + 100,00 pessoais + 385,01 da casa = 565,01; média (só outubro) = 1.000,00
+  const m2 = page.getByRole('region', { name: 'Mês × média' })
+  // Tudo (custo real): 80,00 + 100,00 pessoais + 385,01 da casa = 565,01; média (só outubro) = 1.000,00
+  await page.getByRole('radio', { name: 'Tudo' }).click()
   await expect(m2).toContainText('R$ 565,01')
-  await expect(m2).toContainText('R$ 434,99 abaixo da sua média (-43%)')
-  await expect(m2).toContainText('Média de 1 mês (out/26): R$ 1.000,00')
-  await expect(m2).toContainText('Você escolheu 3, mas só há 1 com dados.')
-  // Visão Casa: total 770,01, sem mês anterior para comparar
-  await analise.getByRole('radio', { name: 'Casa' }).click()
-  await expect(m2).toContainText('Custo total da casa em Novembro de 2026')
+  await expect(m2).toContainText('Abaixo da média (R$ 1.000,00 em 1 mês)')
+  // Meu: só os pessoais
+  await page.getByRole('radio', { name: 'Meu' }).click()
+  await expect(m2).toContainText('R$ 180,00')
+  // Casa: total 770,01, sem mês anterior para comparar
+  await page.getByRole('radio', { name: 'Casa' }).click()
+  await expect(m2).toContainText('Custo da Casa em nov')
   await expect(m2).toContainText('R$ 770,01')
+  await page.getByRole('radio', { name: 'Tudo' }).click()
   expect(await noHorizontalScroll(page)).toBe(true)
 })

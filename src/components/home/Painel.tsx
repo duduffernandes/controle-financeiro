@@ -1,3 +1,4 @@
+import type { CostView } from '../../domain/costView'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { toTx, useAccounts, useCards, useHouseholdExpenses, useTransactions, type AccountRow, type CardRow } from '../../data/finance'
@@ -21,15 +22,15 @@ export const shortMonth = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
-/** Gastos para comparação: "me" = pessoais + Casa (minha parte, pela regra do acerto); "house" = tudo da Casa. */
-export function useCostEntries(meId: string, view: 'me' | 'house') {
+/** Gastos para comparação: "me" = pessoais + Casa (minha parte, pela regra do acerto); "own" = só pessoais; "house" = tudo da Casa. */
+export function useCostEntries(meId: string, view: CostView) {
   const txs = useTransactions(meId)
   const household = useHouseholdExpenses()
   return useMemo(() => {
     const hh = household.data ?? []
     if (view === 'house') {
       return {
-        entries: hh.map((h): Entry => ({ date: h.date, cents: h.amount_cents, categoryId: h.category_id, outsideAverage: h.outside_average, paidBy: null })),
+        entries: hh.map((h): Entry => ({ date: h.date, cents: h.amount_cents, categoryId: h.category_id, outsideAverage: h.outside_average, paidBy: null, description: h.description })),
         dataMonths: new Set(hh.map((h) => monthOf(h.date))),
         loading: household.isPending,
       }
@@ -37,9 +38,9 @@ export function useCostEntries(meId: string, view: 'me' | 'house') {
     const mine = (txs.data ?? []).filter((t) => t.scope === 'personal')
       .map((t): Entry | null => {
         const v = spendingEffect(toTx(t))
-        return v === 0 ? null : { date: t.date, cents: v, categoryId: t.category_id, outsideAverage: t.outside_average, paidBy: null }
+        return v === 0 ? null : { date: t.date, cents: v, categoryId: t.category_id, outsideAverage: t.outside_average, paidBy: null, description: t.description }
       }).filter((e): e is Entry => e !== null)
-    const shared = hh.map((h): Entry => ({ date: h.date, cents: h.amount_cents, categoryId: h.category_id, outsideAverage: h.outside_average, paidBy: h.paid_by }))
+    const shared = view === 'own' ? [] : hh.map((h): Entry => ({ date: h.date, cents: h.amount_cents, categoryId: h.category_id, outsideAverage: h.outside_average, paidBy: h.paid_by, description: h.description }))
     return {
       entries: [...mine, ...shared],
       dataMonths: new Set([...(txs.data ?? []).map((t) => monthOf(t.date)), ...hh.map((h) => monthOf(h.date))]),

@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { COST_VIEWS, costLabel, viewName, type CostView } from '../../domain/costView'
 import { Link } from 'react-router'
 import { useCategories, useTransactions } from '../../data/finance'
 import { compareMonth, costByCategory, cutoffDate, type Driver } from '../../domain/average'
@@ -55,8 +56,8 @@ export function Analise({ meId, today, month, householdLoading, isVisible, varia
     end: monthOf(today), dataMonths,
   }), [entries, today, dataMonths])
 
-  const label = view === 'me' ? 'Meu custo real' : 'Custo total da casa'
-  const listLink = (cat: string | null) => view === 'me'
+  const label = costLabel(view)
+  const listLink = (cat: string | null) => view !== 'house'
     ? (cat ? `/lancamentos?mes=${month}&categoria=${cat}` : `/lancamentos?mes=${month}`)
     : `/casa?mes=${month}&categoria=${cat ?? 'none'}#lista-casa`
   const period = `${monthLabel(month)}${month === monthOf(today) ? ' até hoje' : ''}`
@@ -98,9 +99,7 @@ export function Analise({ meId, today, month, householdLoading, isVisible, varia
             <Card aria-labelledby="media" className="flex flex-col gap-3">
               <h2 id="media" className="text-lg font-bold">Mês contra a média</h2>
               {full && <p className="text-sm text-muted">
-                {view === 'me'
-                  ? 'Meu custo real = seus gastos pessoais + sua metade dos gastos da casa (não importa quem pagou).'
-                  : 'Custo total da casa = tudo que foi marcado como Casa, pelos dois.'}
+                {COST_VIEWS.find((v) => v.id === view)?.explain}
               </p>}
               {c.status === 'no-history' ? (
                 <div>
@@ -146,14 +145,14 @@ export function Analise({ meId, today, month, householdLoading, isVisible, varia
                   </div>}
                 </>
               )}
-              <Link to={view === 'me' ? `/lancamentos?mes=${month}` : `/casa?mes=${month}`} className="text-sm font-semibold text-brand underline-offset-2 hover:underline">
+              <Link to={view !== 'house' ? `/lancamentos?mes=${month}` : `/casa?mes=${month}`} className="text-sm font-semibold text-brand underline-offset-2 hover:underline">
                 Ver os lançamentos de {monthLabel(month)}
               </Link>
             </Card>
           )
   const custoCard = (
             <Card aria-labelledby="custo-mes" className="flex flex-col gap-3">
-              <h2 id="custo-mes" className="text-lg font-bold">{view === 'me' ? 'Meu custo por mês' : 'Custo da Casa por mês'}</h2>
+              <h2 id="custo-mes" className="text-lg font-bold">{`${costLabel(view)} por mês`}</h2>
               <ColumnChart
                 caption={`${label} por mês, últimos meses e o mês atual até hoje`}
                 columns={[
@@ -172,7 +171,7 @@ export function Analise({ meId, today, month, householdLoading, isVisible, varia
 
   // Painel do Início: as versões curtas
   if (!full && !loading && c.status !== 'future') {
-    const sub = c.status === 'ok' && c.mode === 'partial' ? `${view === 'me' ? 'Meu custo' : 'Custo da Casa'} até o dia ${c.day}` : `${view === 'me' ? 'Meu custo' : 'Custo da Casa'} em ${monthLabel(month).toLowerCase()}`
+    const sub = c.status === 'ok' && c.mode === 'partial' ? `${costLabel(view)} até o dia ${c.day}` : `${costLabel(view)} em ${monthLabel(month).toLowerCase()}`
     const top = c.status === 'ok' ? c.up[0] : undefined
     const short: Slide[] = ([
       showMedia && { key: 'media', name: 'Média', node: (
@@ -182,7 +181,7 @@ export function Analise({ meId, today, month, householdLoading, isVisible, varia
       ) },
       isVisible('custoMes') && { key: 'custoMes', name: 'Por mês', node: (
         <Card aria-labelledby="custo-mes" className="flex flex-col gap-2">
-          <h2 id="custo-mes" className="text-lg font-bold">{view === 'me' ? 'Meu custo por mês' : 'Custo da Casa por mês'}</h2>
+          <h2 id="custo-mes" className="text-lg font-bold">{`${costLabel(view)} por mês`}</h2>
           <ColumnChart height={110}
             caption={`${label} por mês, últimos meses e o mês atual até hoje`}
             columns={[
@@ -224,7 +223,7 @@ export function Analise({ meId, today, month, householdLoading, isVisible, varia
             Ver tudo em Análise ›
           </Link>
         </div>
-        <p className="-mt-2 text-xs text-muted">{view === 'me' ? 'Visão: Meu (seus gastos + sua metade da Casa)' : 'Visão: Casa (tudo da Casa)'} · troque em Análise</p>
+        <p className="-mt-2 text-xs text-muted">{`Visão: ${viewName(view)}`} · troque em Análise</p>
         {loading ? <Esqueleto linhas={3} /> : <Carrossel label="Gráficos da análise rápida" slides={slides} />}
       </section>
     )
@@ -233,7 +232,7 @@ export function Analise({ meId, today, month, householdLoading, isVisible, varia
   return (
     <section aria-label="Análise do mês" className="flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap gap-2">
-        {radio('Visão', [['me', 'Meu'], ['house', 'Casa']], view, (v) => setPrefs({ averageView: v }))}
+        {radio('Visão', COST_VIEWS.map((v) => [v.id, v.label] as [CostView, string]), view, (v) => setPrefs({ averageView: v }))}
       </div>
       {loading ? <Esqueleto linhas={4} /> : (
         <div className="grid min-w-0 gap-4 md:grid-cols-2 md:items-start">

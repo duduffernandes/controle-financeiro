@@ -26,7 +26,7 @@ export function LinhaContas({ meId, at, isCurrent, money, loading }: { meId: str
   const month = monthOf(at)
   const mes = monthLabel(month).toLowerCase().replace(/ de \d{4}$/, '')
   const endDay = formatDateBR(cutoffDate(month, 31)).slice(0, 5)
-  const link = { to: isCurrent ? '/analise' : `/analise?mes=${month}`, text: 'Ver em Análise' }
+  const link = { to: isCurrent ? '/analise?aba=evolucao' : `/analise?aba=evolucao&mes=${month}`, text: 'Ver evolução em Análise' }
 
   if (loading || saldo.loading) return <LinhaInicio id="linha-contas" title="Detalhes das contas" slides={[{ key: 'x', name: 'Carregando', node: <Esqueleto linhas={1} /> }]} />
   if (!saldo.data.hasAny) {

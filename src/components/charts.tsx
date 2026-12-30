@@ -8,6 +8,7 @@ import { formatCents, type Cents } from '../lib/money'
 import { usePrefs } from '../lib/PrefsContext'
 import type { VsAverage } from '../domain/dashboard'
 import { indicatorFor } from '../domain/indicators'
+import { useNavigate } from 'react-router'
 import { Pill } from './ui'
 
 function useWidth<T extends HTMLElement>() {
@@ -97,59 +98,98 @@ function TableToggle({ children, caption }: { children: ReactNode; caption: stri
 // ----------------------------------------------------------------------------
 // Colunas (meses ou faturas), com média tracejada
 // ----------------------------------------------------------------------------
-export interface Column { key: string; label: string; cents: Cents | null; highlight?: boolean; note?: string }
+export interface Column {
+  key: string; label: string; cents: Cents | null; highlight?: boolean; note?: string
+  /** Tocar/clicar na barra abre esta tela (ex.: os lançamentos do mês) */
+  href?: string
+  /** Cor própria: verde, laranja, vermelho, azul principal ou azul do contexto */
+  tone?: 'ok' | 'warn' | 'bad' | 'brand' | 'chart'
+}
 
-export function ColumnChart({ columns, average, caption, height = 150 }: {
+const TONE = { ok: 'var(--color-ok)', warn: 'var(--color-warn)', bad: 'var(--color-bad)', brand: 'var(--color-brand)', chart: 'var(--color-chart)' }
+
+export function ColumnChart({ columns, average, caption, height = 150, labels = false }: {
   columns: Column[]; average: { cents: Cents; label: string } | null; caption: string; height?: number
+  /** Valor curto em cima de cada barra */
+  labels?: boolean
 }) {
   const { prefs } = usePrefs()
+  const navigate = useNavigate()
   const hide = prefs.hideValues
   const [ref, width] = useWidth<HTMLDivElement>()
   const [active, setActive] = useState<number | null>(null)
   const id = useId()
-  const left = hide ? 8 : 62
-  const top = 18
+  const showLabels = labels && !hide
+  const left = hide || showLabels ? 8 : 62
+  const top = showLabels ? 22 : 18
   const bottom = 24
   const plotW = width - left - 8
   const plotH = height - top - bottom
   const max = niceMax(Math.max(1, ...columns.map((c) => c.cents ?? 0), average?.cents ?? 0))
+  const lowest = Math.min(0, ...columns.map((c) => c.cents ?? 0))
+  const min = lowest < 0 ? -niceMax(-lowest) : 0
   const band = plotW / Math.max(1, columns.length)
   const barW = Math.min(24, band * 0.6)
-  const y = (v: number) => top + plotH - (Math.max(0, v) / max) * plotH
-  const ticks = [0, max]
+  const y = (v: number) => top + plotH - ((Math.min(max, Math.max(min, v)) - min) / (max - min)) * plotH
+  const ticks = min < 0 ? [min, 0, max] : [0, max]
   const fmt = (c: Cents | null) => (c === null ? 'sem dados' : hide ? 'R$ •••' : formatCents(c))
   const act = active !== null ? columns[active] : undefined
+  const fill = (c: Column) => TONE[c.tone ?? (c.highlight ? 'brand' : 'chart')]
 
   return (
     <figure className="flex flex-col gap-1">
       <div ref={ref} className="relative w-full">
         <svg width={width} height={height} role="group" aria-labelledby={`${id}-cap`} className="block select-none">
-          {!hide && ticks.map((t) => (
+          {!hide && !showLabels && ticks.map((t) => (
             <g key={t}>
               <line x1={left} x2={width - 8} y1={y(t)} y2={y(t)} stroke="var(--color-line)" strokeWidth="1" />
               <text x={left - 6} y={y(t) + 4} textAnchor="end" fontSize="11" fill="var(--color-muted)" className="num">{compactBRL(t)}</text>
             </g>
           ))}
-          {hide && <line x1={left} x2={width - 8} y1={y(0)} y2={y(0)} stroke="var(--color-line)" strokeWidth="1" />}
+          {(hide || showLabels) && <line x1={left} x2={width - 8} y1={y(0)} y2={y(0)} stroke="var(--color-line)" strokeWidth="1" />}
           {columns.map((c, i) => {
             const cx = left + band * i + band / 2
-            const h = c.cents === null ? 0 : Math.max(c.cents > 0 ? 2 : 0, y(0) - y(c.cents))
+            const v = c.cents ?? 0
+            const neg = v < 0
+            const h = c.cents === null ? 0 : Math.max(v !== 0 ? 2 : 0, Math.abs(y(0) - y(v)))
             const r = Math.min(4, barW / 2, h)
             const x0 = cx - barW / 2
             const y0 = y(0) - h
-            const path = h <= 0 ? '' : `M${x0},${y(0)} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x0 + barW - r} Q${x0 + barW},${y0} ${x0 + barW},${y0 + r} V${y(0)} Z`
+            const path = h <= 0 ? '' : neg
+              ? `M${x0},${y(0)} V${y(0) + h - r} Q${x0},${y(0) + h} ${x0 + r},${y(0) + h} H${x0 + barW - r} Q${x0 + barW},${y(0) + h} ${x0 + barW},${y(0) + h - r} V${y(0)} Z`
+              : `M${x0},${y(0)} V${y0 + r} Q${x0},${y0} ${x0 + r},${y0} H${x0 + barW - r} Q${x0 + barW},${y0} ${x0 + barW},${y0 + r} V${y(0)} Z`
+            const name = `${c.label}: ${fmt(c.cents)}${c.note ? ` (${c.note})` : ''}`
+            const go = c.href
             return (
-              <g key={c.key} tabIndex={0} role="img" aria-label={`${c.label}: ${fmt(c.cents)}${c.note ? ` (${c.note})` : ''}`}
+              <g key={c.key} tabIndex={0} role={go ? 'link' : 'img'} aria-label={go ? `${name}. Ver os lançamentos` : name}
                 onPointerEnter={() => setActive(i)} onPointerLeave={() => setActive(null)} onFocus={() => setActive(i)} onBlur={() => setActive(null)}
-                className="cursor-default outline-none">
-                <rect x={left + band * i} y={top} width={band} height={plotH + bottom} fill="transparent" />
-                {path && <path d={path} fill={c.highlight ? 'var(--color-brand)' : 'var(--color-chart)'} opacity={active === null || active === i ? 1 : 0.55} />}
-                {c.cents === null && <text x={cx} y={y(0) - 6} textAnchor="middle" fontSize="11" fill="var(--color-muted)">—</text>}
+                onClick={go ? () => { void navigate(go) } : undefined}
+                onKeyDown={go ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); void navigate(go) } } : undefined}
+                className={`${go ? 'cursor-pointer' : 'cursor-default'} outline-none`}>
+                <rect x={left + band * i} y={top - (showLabels ? 18 : 0)} width={band} height={plotH + bottom + (showLabels ? 18 : 0)} fill="transparent" />
+                {path && <path d={path} fill={fill(c)} opacity={active === null || active === i ? 1 : 0.55} />}
                 {active === i && <rect x={left + band * i + 1} y={top - 2} width={band - 2} height={plotH + 4} fill="none" stroke="var(--color-accent)" strokeWidth="2" rx="6" />}
-                <text x={cx} y={height - 6} textAnchor="middle" fontSize="11" fill={c.highlight ? 'var(--color-ink)' : 'var(--color-muted)'} fontWeight={c.highlight ? 600 : 400}>{band < 44 ? c.label.slice(0, 3) : c.label}</text>
               </g>
             )
           })}
+          {/* Textos fora das barras clicáveis: o nome falado de cada barra já tem mês e valor */}
+          <g aria-hidden="true" pointerEvents="none">
+            {columns.map((c, i) => {
+              const cx = left + band * i + band / 2
+              const v = c.cents ?? 0
+              const h = c.cents === null ? 0 : Math.max(v !== 0 ? 2 : 0, Math.abs(y(0) - y(v)))
+              return (
+                <g key={c.key}>
+                  {showLabels && c.cents !== null && (
+                    <text x={cx} y={v < 0 ? y(0) + h + 12 : y(0) - h - 5} textAnchor="middle" fontSize="10.5" fontWeight={c.highlight ? 700 : 500}
+                      fill="var(--color-ink)" className="num">{compactBRL(v).replace('R$ ', '')}</text>
+                  )}
+                  {c.cents === null && <text x={cx} y={y(0) - 6} textAnchor="middle" fontSize="11" fill="var(--color-muted)">—</text>}
+                  <text x={cx} y={height - 6} textAnchor="middle" fontSize="11" fill={c.highlight ? 'var(--color-ink)' : 'var(--color-muted)'} fontWeight={c.highlight ? 600 : 400}>{band < 44 ? c.label.slice(0, 3) : c.label}</text>
+                </g>
+              )
+            })}
+          </g>
           {average && (
             <g pointerEvents="none">
               <line x1={left} x2={width - 8} y1={y(average.cents)} y2={y(average.cents)} stroke="var(--color-muted)" strokeWidth="1.5" strokeDasharray="6 4" />

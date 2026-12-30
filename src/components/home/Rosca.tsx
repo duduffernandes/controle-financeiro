@@ -84,7 +84,7 @@ export function Rosca({ drivers, cats, subtitle }: { drivers: Driver[]; cats: re
                   <>
                     <span data-color={s.color} className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-4 bg-[var(--dot-bg)] text-xs font-bold text-[var(--dot-fg)]"
                       style={{ borderColor: `color-mix(in srgb, var(--dot-fg) ${Math.round(s.shade * 100)}%, transparent)` }} aria-hidden="true">{s.i + 1}</span>
-                    <span className="min-w-0 grow truncate text-sm font-semibold">{canOpen && <span className="sr-only">Abrir </span>}{s.name}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{canOpen && <span className="sr-only">Abrir </span>}{s.name}</span>
                     <span className="whitespace-nowrap text-sm"><Money cents={s.d.current} className="font-bold" /> <span className="text-muted">{pct}%</span></span>
                   </>
                 )

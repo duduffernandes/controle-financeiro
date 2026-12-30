@@ -15,6 +15,8 @@ export interface Entry {
   categoryId: string | null
   outsideAverage: boolean
   paidBy: string | null
+  /** Descrição (só para "onde mais gastou") */
+  description?: string
 }
 
 /** Meses na média: 1 a 12 (`clampWindow`) */
