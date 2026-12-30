@@ -46,8 +46,8 @@ test('importar OFX, reimportar sem duplicar e desfazer', async ({ page }, info) 
   // Chega pela tela de lançamentos
   await page.goto('./#/lancamentos')
   await page.locator('#conteudo').getByRole('button', { name: 'Mais opções' }).click()
-  await page.locator('#conteudo').getByRole('link', { name: 'Importar extrato' }).click()
-  await expect(page.getByRole('heading', { name: 'Importar extrato ou fatura' })).toBeVisible()
+  await page.locator('#conteudo').getByRole('link', { name: 'Importar arquivo' }).click()
+  await expect(page.getByRole('heading', { name: 'Importar arquivo' })).toBeVisible()
   await page.getByLabel('De onde é o arquivo?').selectOption({ label: `${accountName} (Banco Fictício)` })
   await page.getByLabel('Escolher arquivo OFX, CSV, PDF ou Excel').setInputFiles(file)
 

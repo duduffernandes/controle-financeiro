@@ -266,7 +266,7 @@ export function Contas() {
           {!viewingOther && (editing === 'new-card'
             ? <CardForm accounts={active} onDone={() => setEditing(null)} />
             : <div><Button variant="secondary" onClick={() => setEditing('new-card')}>+ Novo cartão</Button></div>)}
-          <p className="text-sm text-muted">Todas as faturas (abertas, fechadas e futuras) ficam em <Link className="text-brand underline" to="/planejar?aba=parcelas">Planejar → Parcelas e faturas</Link>.</p>
+          <p className="text-sm text-muted">Todas as faturas (abertas, fechadas e futuras) ficam em <Link className="text-brand underline" to="/planejar?aba=parcelas">Planejamento → Parcelas e faturas</Link>.</p>
         </div>
       </Section>
 

@@ -34,7 +34,7 @@ export function MaisOpcoes({ filtros, importar, selecionar }: {
       </button>
       {open && (
         <ul id={id} className="absolute right-0 top-full z-30 mt-2 flex w-60 flex-col gap-1 rounded-3xl bg-card p-2 shadow-[0_10px_30px_rgb(15_27_45/0.22)]">
-          {importar && <li><Link to="/importar" className={item}><Icon name="upload" size={20} className="text-brand" />Importar extrato</Link></li>}
+          {importar && <li><Link to="/importar" className={item}><Icon name="upload" size={20} className="text-brand" />Importar arquivo</Link></li>}
           {filtros && (
             <li>
               <button type="button" aria-expanded={filtros.open} aria-controls="filtros-lanc" onClick={pick(filtros.toggle)} className={item}>

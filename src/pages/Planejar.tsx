@@ -32,7 +32,7 @@ export function Planejar() {
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
-      <h1 className="text-3xl font-extrabold tracking-tight">Planejar</h1>
+      <h1 className="text-3xl font-extrabold tracking-tight">Planejamento</h1>
       <nav aria-label="Seções do planejamento" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:px-0">
         {TABS.map(([t, label]) => (
           <button key={t} type="button" aria-current={tab === t ? 'page' : undefined} onClick={() => set('aba', t)}

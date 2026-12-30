@@ -197,7 +197,7 @@ export function Importar() {
   return (
     <div className="flex min-w-0 flex-col gap-6">
       <header className="flex flex-col gap-1">
-        <h1 className="text-3xl font-extrabold tracking-tight">Importar extrato ou fatura</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">Importar arquivo</h1>
         <p className="text-sm text-muted">
           O arquivo é lido só neste aparelho. Ele não é enviado nem guardado: ficam apenas os lançamentos que você confirmar.
         </p>

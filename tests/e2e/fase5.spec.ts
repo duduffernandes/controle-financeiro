@@ -29,8 +29,8 @@ test.beforeEach(async () => {
 
 test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', async ({ page }) => {
   await login(page, 'eduardo')
-  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Planejar' }).first().click()
-  await expect(page.getByRole('heading', { name: 'Planejar' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Principal' }).getByRole('link', { name: 'Planejamento' }).first().click()
+  await expect(page.getByRole('heading', { name: 'Planejamento' })).toBeVisible()
   // Economizar é a primeira aba; o orçamento vem logo depois
   await expect(page.getByRole('navigation', { name: 'Seções do planejamento' }).getByRole('button', { name: 'Economizar' })).toHaveAttribute('aria-current', 'page')
   await page.getByRole('navigation', { name: 'Seções do planejamento' }).getByRole('button', { name: 'Orçamento' }).click()

@@ -340,7 +340,7 @@ export function buildSavings(input: SavingsInput): Saving[] {
           key: `parcelas:${monthOf(today)}`, rule: 9,
           title: 'Parcelas pesando na renda',
           found: `No mês que vem, ${brl(input.installmentsNextMonth)} já estão comprometidos com parcelas: ${Math.round(pct)}% da sua renda média (${brl(avg)}).`,
-          action: 'Evite novas compras parceladas até essa fatia baixar. Veja em Planejar quando cada parcelamento termina.',
+          action: 'Evite novas compras parceladas até essa fatia baixar. Veja em Planejamento quando cada parcelamento termina.',
           monthly: null, yearly: null,
           math: 'Não há como estimar economia: é um alerta para não comprometer mais a renda.',
           evidence: [], target: { type: 'none' }, baseline: null, impact: 0,

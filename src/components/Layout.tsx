@@ -7,12 +7,12 @@ import { Lion } from './Lion'
 import { barHidden } from '../lib/scrollUi'
 
 const inicio = { to: '/', label: 'Início', short: 'Início', icon: 'home' as IconName }
-const lancamentos = { to: '/lancamentos', label: 'Lançamentos', short: 'Lançam.', icon: 'list' as IconName }
-const planejar = { to: '/planejar', label: 'Planejar', short: 'Planejar', icon: 'calendar' as IconName }
+const lancamentos = { to: '/lancamentos', label: 'Lançamentos', short: 'Lançamentos', icon: 'list' as IconName }
+const planejar = { to: '/planejar', label: 'Planejamento', short: 'Planos', icon: 'calendar' as IconName }
 const casa = { to: '/casa', label: 'Casa', short: 'Casa', icon: 'users' as IconName }
 const analise = { to: '/analise', label: 'Análise', short: 'Análise', icon: 'chart' as IconName }
-// Economizar fica dentro de Planejar; Ajustes é a engrenagem no topo do celular
-const mainItems = [inicio, lancamentos, planejar, casa, analise]
+// Economizar fica dentro de Planejamento; Ajustes é a engrenagem no topo do celular
+const mainItems = [inicio, analise, lancamentos, planejar, casa]
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-11 items-center gap-3 rounded-full px-4 font-medium transition ${isActive ? 'bg-brand text-brand-ink shadow-sm' : 'text-ink hover:bg-card'}`
@@ -30,8 +30,9 @@ export function Layout() {
         {({ isActive }) => (
           <>
             <span className={`flex h-8 w-12 items-center justify-center rounded-full ${isActive ? 'bg-brand text-brand-ink' : ''}`}><Icon name={i.icon} size={20} /></span>
-            <span aria-hidden="true" className="max-w-full truncate">{i.short}</span>
-            <span className="sr-only">{i.label}</span>
+            {i.short === i.label ? <span className="max-w-full truncate">{i.label}</span> : (
+              <><span aria-hidden="true" className="max-w-full truncate">{i.short}</span><span className="sr-only">{i.label}</span></>
+            )}
           </>
         )}
       </NavLink>
@@ -52,7 +53,7 @@ export function Layout() {
             <Icon name="plus" size={20} strokeWidth={2.6} /> Novo lançamento
           </Link>
           <Link to="/importar" className="flex min-h-11 items-center justify-center gap-2 rounded-full bg-card font-semibold text-ink shadow-sm hover:bg-card2">
-            <Icon name="upload" size={18} /> Importar extrato
+            <Icon name="upload" size={18} /> Importar arquivo
           </Link>
         </div>
         <nav aria-label="Principal" className="flex flex-col gap-1">
@@ -89,11 +90,11 @@ export function Layout() {
         className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(15_27_45/0.08)] transition-transform duration-200 md:hidden ${hidden && !menuOpen && !focused ? 'translate-y-full' : ''}`}>
         <ul className="mx-auto grid max-w-lg grid-cols-6 items-end px-1 pt-1">
           {tab(inicio)}
-          {tab(lancamentos)}
+          {tab(analise)}
           <li className="flex justify-center">{!onForm && <MaisMenu key={pathname} onOpenChange={setMenuOpen} />}</li>
+          {tab(lancamentos)}
           {tab(planejar)}
           {tab(casa)}
-          {tab(analise)}
         </ul>
       </nav>
     </div>
@@ -125,7 +126,7 @@ function useBarHidden(pathname: string) {
   return state.path === pathname && state.hidden
 }
 
-/** Botão "+" do celular: abre "Novo lançamento" e "Importar extrato". Esc ou tocar fora fecha. */
+/** Botão "+" do celular: abre "Novo lançamento" e "Importar arquivo". Esc ou tocar fora fecha. */
 function MaisMenu({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
   const [open, setOpen] = useState(false)
   useEffect(() => { onOpenChange(open) }, [open, onOpenChange])
@@ -146,10 +147,10 @@ function MaisMenu({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
       {open && (
         <ul id="mais-menu" className="absolute bottom-full mb-2 flex w-56 flex-col gap-1 rounded-3xl bg-card p-2 shadow-[0_10px_30px_rgb(15_27_45/0.22)]">
           <li><Link to="/novo" className={item}><Icon name="plus" size={20} className="text-brand" />Novo lançamento</Link></li>
-          <li><Link to="/importar" className={item}><Icon name="upload" size={20} className="text-brand" />Importar extrato</Link></li>
+          <li><Link to="/importar" className={item}><Icon name="upload" size={20} className="text-brand" />Importar arquivo</Link></li>
         </ul>
       )}
-      <button ref={btn} type="button" aria-expanded={open} aria-controls="mais-menu" aria-label={open ? 'Fechar menu' : 'Adicionar: novo lançamento ou importar extrato'}
+      <button ref={btn} type="button" aria-expanded={open} aria-controls="mais-menu" aria-label={open ? 'Fechar menu' : 'Adicionar: novo lançamento ou importar arquivo'}
         onClick={() => setOpen((v) => !v)}
         className={`${open ? '' : 'pop '}flex h-14 w-14 items-center justify-center rounded-full bg-brand text-brand-ink shadow-lg ring-4 ring-card`}>
         <Icon name={open ? 'x' : 'plus'} size={28} strokeWidth={2.6} />

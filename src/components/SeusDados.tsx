@@ -135,7 +135,7 @@ export function SeusDados({ meId }: { meId: string }) {
           <h3 className="font-semibold">Excluir meus dados</h3>
           <p className="text-sm text-muted">
             Apaga seus lançamentos (inclusive os marcados como Casa, que somem da Casa também), contas, cartões,
-            importações, regras e o seu planejamento pessoal. O que é da Casa no Planejar e os Pix de acerto ficam.
+            importações, regras e o seu planejamento pessoal. O que é da Casa no Planejamento e os Pix de acerto ficam.
             Seu login continua. <strong>Baixe uma cópia antes.</strong>
           </p>
           {!deleting ? (

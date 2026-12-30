@@ -133,7 +133,7 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   expect(Math.abs((b1?.y ?? 0) - (b2?.y ?? 1))).toBeLessThan(2)
 })
 
-test('celular: o botão + abre "Novo lançamento" e "Importar extrato"', async ({ page }, info) => {
+test('celular: o botão + abre "Novo lançamento" e "Importar arquivo"', async ({ page }, info) => {
   test.skip(info.project.name !== 'celular-390', 'só no celular')
   await resetFixtures()
   await page.emulateMedia({ reducedMotion: 'reduce' }) // o + pulsa de leve; sem movimento o clique é estável
@@ -141,13 +141,13 @@ test('celular: o botão + abre "Novo lançamento" e "Importar extrato"', async (
   const mais = page.getByRole('button', { name: /^Adicionar/ })
   await expect(mais).toHaveAttribute('aria-expanded', 'false')
   await mais.click()
-  await expect(page.getByRole('link', { name: 'Importar extrato' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Importar arquivo' })).toBeVisible()
   await axe(page)
   await page.keyboard.press('Escape')
-  await expect(page.getByRole('link', { name: 'Importar extrato' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Importar arquivo' })).toHaveCount(0)
   await expect(mais).toBeFocused()
   await mais.click()
-  await page.getByRole('link', { name: 'Importar extrato' }).click()
+  await page.getByRole('link', { name: 'Importar arquivo' }).click()
   await expect(page).toHaveURL(/#\/importar/)
   // Na tela de importar o + some (é um formulário); volta pelo Início da barra de baixo
   await expect(page.getByRole('button', { name: /^Adicionar/ })).toHaveCount(0)

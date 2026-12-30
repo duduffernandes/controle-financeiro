@@ -33,7 +33,7 @@ test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', 
   await expect(page.getByRole('region', { name: 'Principal sugestão' }).or(page.locator('section', { has: page.getByRole('heading', { name: 'Principal sugestão' }) }))).toContainText('Cobrança recorrente: NETFLIX') // maior impacto anual (R$ 670,80)
 
   // Economizar agora fica em Planejar (primeira aba)
-  await page.getByRole('link', { name: 'Ver todas em Planejar ›' }).click()
+  await page.getByRole('link', { name: 'Ver todas em Planejamento ›' }).click()
   await expect(page.getByRole('navigation', { name: 'Seções do planejamento' }).getByRole('button', { name: 'Economizar' })).toHaveAttribute('aria-current', 'page')
   const list = page.getByRole('list', { name: 'Sugestões' })
   const streaming = list.getByRole('listitem').filter({ hasText: '2 serviços de streaming' })
@@ -70,7 +70,7 @@ test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', 
   await login(page, 'camila')
   // O endereço antigo continua funcionando: vai para Planejar › Economizar
   await page.goto('./#/economizar')
-  await expect(page.getByRole('heading', { name: 'Planejar' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Planejamento' })).toBeVisible()
   await expect(page.getByText(/Nenhuma sugestão agora/)).toBeVisible()
   await expect(page.getByText('NETFLIX')).toHaveCount(0)
   await page.goto('./#/economizar?de=casa')

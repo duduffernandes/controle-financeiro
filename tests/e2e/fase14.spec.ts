@@ -35,9 +35,9 @@ test('barra de baixo com nomes, Análise no lugar de Economizar; some ao rolar p
   await seed()
   await login(page)
   const bar = page.getByRole('navigation', { name: 'Principal' }).filter({ visible: true })
-  for (const name of ['Início', 'Lançamentos', 'Planejar', 'Casa', 'Análise']) await expect(bar.getByRole('link', { name })).toBeVisible()
+  for (const name of ['Início', 'Análise', 'Lançamentos', 'Planejamento', 'Casa']) await expect(bar.getByRole('link', { name })).toBeVisible()
   await expect(bar.getByRole('link', { name: 'Economizar' })).toHaveCount(0)
-  await expect(bar.getByText('Lançam.')).toBeVisible()
+  await expect(bar.getByText('Planos', { exact: true })).toBeVisible()
 
   // Tocar na barra deixa o foco no link (Android): mesmo assim ela some ao rolar
   await bar.getByRole('link', { name: 'Lançamentos' }).click()
