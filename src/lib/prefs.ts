@@ -10,9 +10,18 @@ export interface Prefs {
   averageWindow: number
   /** Visão da média: meu custo real ou custo total da casa */
   averageView: 'me' | 'house'
+  /** Tamanho da letra deste aparelho */
+  fontScale: FontScale
 }
 
-const defaults: Prefs = { theme: 'system', hideValues: false, averageWindow: 3, averageView: 'me' }
+export type FontScale = 'normal' | 'grande' | 'maior'
+export const FONT_SCALES: readonly { id: FontScale; label: string; size: string }[] = [
+  { id: 'normal', label: 'Normal', size: '' },
+  { id: 'grande', label: 'Grande', size: '112.5%' },
+  { id: 'maior', label: 'Maior', size: '125%' },
+]
+
+const defaults: Prefs = { theme: 'system', hideValues: false, averageWindow: 3, averageView: 'me', fontScale: 'normal' }
 
 export function readPrefs(): Prefs {
   try {
@@ -24,6 +33,7 @@ export function readPrefs(): Prefs {
       hideValues: parsed.hideValues === true,
       averageWindow: clampWindow(parsed.averageWindow),
       averageView: parsed.averageView === 'house' ? 'house' : 'me',
+      fontScale: FONT_SCALES.find((f) => f.id === parsed.fontScale)?.id ?? 'normal',
     }
   } catch {
     return defaults
@@ -38,4 +48,9 @@ export function applyTheme(theme: Theme): void {
   const dark =
     theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
   document.documentElement.classList.toggle('dark', dark)
+}
+
+/** Aplica o tamanho da letra na raiz (rem): tudo cresce junto. */
+export function applyFontScale(scale: FontScale): void {
+  document.documentElement.style.fontSize = FONT_SCALES.find((f) => f.id === scale)?.size ?? ''
 }

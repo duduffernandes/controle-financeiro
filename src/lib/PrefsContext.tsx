@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { applyTheme, readPrefs, writePrefs, type Prefs } from './prefs'
+import { applyFontScale, applyTheme, readPrefs, writePrefs, type Prefs } from './prefs'
 
 interface PrefsValue {
   prefs: Prefs
@@ -13,6 +13,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     writePrefs(prefs)
     applyTheme(prefs.theme)
+    applyFontScale(prefs.fontScale)
   }, [prefs])
   const setPrefs = useCallback((patch: Partial<Prefs>) => set((p) => ({ ...p, ...patch })), [])
   const value = useMemo(() => ({ prefs, setPrefs }), [prefs, setPrefs])

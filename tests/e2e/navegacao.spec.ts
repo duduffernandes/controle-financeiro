@@ -30,3 +30,15 @@ test('barra do celular: Início, Análise, +, Lançamentos, Planos, Casa', async
   await bar.getByRole('button', { name: /Novo lançamento|Adicionar/ }).click()
   await expect(page.getByRole('link', { name: 'Importar arquivo' })).toBeVisible()
 })
+
+test('letra "Maior" deste aparelho: telas principais sem rolagem lateral', async ({ page }, info) => {
+  test.skip(info.project.name !== 'celular-390', 'só no celular')
+  await page.addInitScript(() => localStorage.setItem('cf-prefs', JSON.stringify({ fontScale: 'maior' })))
+  await login(page)
+  expect(await page.evaluate(() => document.documentElement.style.fontSize)).toBe('125%')
+  for (const path of ['#/', '#/analise', '#/lancamentos', '#/planejar', '#/casa', '#/contas', '#/ajustes', '#/importar']) {
+    await page.goto(`./${path}`)
+    await page.waitForTimeout(300)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), path).toBe(true)
+  }
+})

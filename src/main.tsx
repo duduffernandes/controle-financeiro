@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AuthProvider } from './auth/AuthProvider'
 import { App } from './App'
-import { applyTheme, readPrefs } from './lib/prefs'
+import { applyFontScale, applyTheme, readPrefs } from './lib/prefs'
 import { PrefsProvider } from './lib/PrefsContext'
 import { ToastProvider } from './components/Toast'
 import '@fontsource-variable/plus-jakarta-sans'
@@ -17,6 +17,7 @@ if (window.top !== window.self) {
   root.textContent = 'Por segurança, este app não pode ser aberto dentro de outra página.'
 } else {
   applyTheme(readPrefs().theme)
+  applyFontScale(readPrefs().fontScale)
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: true, gcTime: 5 * 60_000 } },
   })
