@@ -4,7 +4,6 @@ import { useAuth } from './auth/AuthProvider'
 import { Layout } from './components/Layout'
 import { FullScreenMessage } from './components/ui'
 import { Entrar } from './pages/Entrar'
-import { EsqueciSenha } from './pages/EsqueciSenha'
 import { NovaSenha } from './pages/NovaSenha'
 import { VerificarCodigo } from './pages/VerificarCodigo'
 import { Inicio } from './pages/Inicio'
@@ -36,7 +35,6 @@ function AppRoutes() {
     return (
       <Routes>
         <Route path="/entrar" element={<Entrar />} />
-        <Route path="/esqueci-senha" element={<EsqueciSenha />} />
         <Route path="*" element={<Navigate to="/entrar" replace />} />
       </Routes>
     )

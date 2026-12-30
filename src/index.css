@@ -65,6 +65,21 @@ body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
 .pop { animation: pop 2.4s ease-in-out infinite; }
 @keyframes pop { 50% { transform: scale(1.06); } }
 
+/* Tela de login: fundo escuro com luz dourada, nome em dourado, leão que flutua e as patas no cartão */
+.login-bg { background: radial-gradient(60rem 45rem at 50% 30%, #3a2a10 0%, #1a1408 45%, #0a0805 100%); color: #fff3dc; }
+.login-glow { background: radial-gradient(circle, #ffbf5a55 0%, #ff9a0018 45%, transparent 70%); }
+.login-nome { background: linear-gradient(180deg, #fff3dc, #ffc45e 70%, #f0a63a); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 4px 14px rgb(255 170 60 / 0.25)); }
+.login-card { background: rgb(22 18 12 / 0.86); border: 1px solid rgb(255 200 120 / 0.14); box-shadow: 0 30px 60px rgb(0 0 0 / 0.45); }
+.login-card input { background: #120d07; border-color: #4a3820; color: #fff3dc; }
+.login-card input::placeholder { color: #a8957a; }
+.login-card label { color: #f3e6cf; }
+.login-card [role='alert'] { color: #ffb3bd; }
+.login-card button[type='submit'] { background: linear-gradient(180deg, #ffc55a, #f0941f); color: #2a1504; box-shadow: 0 10px 24px rgb(240 148 31 / 0.35); min-height: 3.25rem; font-weight: 800; }
+.login-card button:not([type='submit']) { color: #f3e6cf; }
+.login-pata { background: radial-gradient(circle at 40% 30%, #ffd88a, #e2952e 70%, #a95c14); box-shadow: 0 8px 14px rgb(0 0 0 / 0.35); border-radius: 2.5rem 2.5rem 1.4rem 1.4rem; }
+.leao-flutua { animation: leao-flutua 5s ease-in-out infinite; }
+@keyframes leao-flutua { 50% { translate: 0 -8px; } }
+
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }

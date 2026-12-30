@@ -1,23 +1,24 @@
 import type { ReactNode } from 'react'
-import { Lion } from './Lion'
+import { LionHero } from './LionHero'
 
+/** Telas de entrada (login, código, nova senha): fundo dourado, nome em destaque e o leão segurando o cartão. */
 export function AuthShell({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-sm flex-col justify-center gap-6 px-6 py-10">
-      <div className="flex flex-col items-center gap-3 text-center">
-        <span className="flex h-24 w-24 items-center justify-center rounded-[2rem] bg-card shadow-[var(--shadow-soft)]">
-          <Lion size={72} decorative />
-        </span>
-        <p className="text-sm leading-tight text-muted">
-          Controle Financeiro
-          <br />
-          <span className="font-bold text-ink">Fernandes Wanderley</span>
-        </p>
+    <main className="login-bg relative flex min-h-dvh w-full flex-col items-center overflow-hidden px-5 pb-10 pt-10 md:justify-center">
+      <div aria-hidden="true" className="login-glow pointer-events-none absolute left-1/2 top-0 h-[42rem] w-[42rem] -translate-x-1/2 rounded-full" />
+      <div className="relative text-center leading-tight">
+        <h1 className="login-nome text-[2.25rem] font-extrabold tracking-tight md:text-5xl">Controle Financeiro</h1>
+        <p className="mt-2 text-[0.8rem] font-bold uppercase tracking-[0.22em] text-[#d9b77a] md:text-sm">Fernandes Wanderley</p>
       </div>
-      <div className="rounded-3xl bg-card p-5 shadow-[var(--shadow-soft)]">
-        <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
-        {subtitle && <p className="mt-1 text-muted">{subtitle}</p>}
-        <div className="mt-5">{children}</div>
+      <div className="relative mt-3 w-full max-w-sm md:max-w-md">
+        <div className="relative z-0 -mb-[5.5rem]"><LionHero size={250} /></div>
+        <div className="login-card relative z-10 rounded-[1.75rem] p-6 pt-9 backdrop-blur-md">
+          <span aria-hidden="true" className="login-pata absolute -top-6 left-8 h-11 w-16" />
+          <span aria-hidden="true" className="login-pata absolute -top-6 right-8 h-11 w-16" />
+          <h2 className="text-3xl font-extrabold tracking-tight text-white">{title}</h2>
+          {subtitle && <p className="mt-1 text-sm text-[#c8b89c]">{subtitle}</p>}
+          <div className="mt-5">{children}</div>
+        </div>
       </div>
     </main>
   )
