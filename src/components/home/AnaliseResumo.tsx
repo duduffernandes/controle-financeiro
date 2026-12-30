@@ -6,6 +6,7 @@ import type { Cents } from '../../lib/money'
 import { CategoryDot } from '../CategoryIcon'
 import { Money } from '../Money'
 import { Card, Pill } from '../ui'
+import { topShares, topVariations } from '../../domain/variations'
 
 // Versões curtas dos 4 gráficos para o painel do Início. A versão completa fica na tela Análise.
 
@@ -79,11 +80,11 @@ export function MediaResumo({ view, subtitle, shown, current, average, months, t
   )
 }
 
-/** Pra onde foi o dinheiro, curto: os 4 grupos com mais gasto e a % de cada. */
+/** Pra onde foi o dinheiro, curto: os 6 grupos com mais gasto e a % de cada. */
 export function OndeFoiResumo({ view, drivers, cats, subtitle }: { view: 'me' | 'house'; drivers: Driver[]; cats: readonly CatLite[]; subtitle: string }) {
-  const groups = rollupDrivers(drivers, cats, null).filter((d) => d.current > 0).sort((a, b) => b.current - a.current)
+  const groups = rollupDrivers(drivers, cats, null).filter((d) => d.current > 0)
   const total = groups.reduce((s, d) => s + d.current, 0)
-  const top = groups.slice(0, 4)
+  const top = topShares(groups, 6)
   const rest = total - top.reduce((s, d) => s + d.current, 0)
   return (
     <Box id="rosca" title="Pra onde foi o dinheiro" view={view}>
@@ -112,13 +113,12 @@ export function OndeFoiResumo({ view, drivers, cats, subtitle }: { view: 'me' | 
   )
 }
 
-/** Categorias contra a média, curto: os 4 grupos que mais mudaram, com o selo. */
+/** Categorias contra a média, curto: os 6 grupos que mais variaram em %, para cima ou para baixo, com o selo. */
 export function CategoriasResumo({ view, drivers, cats, subtitle }: { view: 'me' | 'house'; drivers: Driver[]; cats: readonly CatLite[]; subtitle: string }) {
-  const groups = rollupDrivers(drivers, cats, null).filter((d) => d.current > 0 || d.average > 0)
-    .sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).slice(0, 4)
+  const groups = topVariations(rollupDrivers(drivers, cats, null), 6)
   return (
     <Box id="categorias" title="Categorias contra a média" view={view}>
-      <p className="-mt-2 text-sm text-muted">{subtitle} · os que mais mudaram</p>
+      <p className="-mt-2 text-sm text-muted">{subtitle} · as 6 maiores variações, para cima e para baixo</p>
       {groups.length === 0 ? <p className="text-sm text-muted">Nenhum gasto para comparar.</p> : (
         <ul className="flex flex-col divide-y divide-line">
           {groups.map((d) => {

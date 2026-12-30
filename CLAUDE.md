@@ -262,8 +262,8 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Lançamentos: ícones Transações/Categorias (radiogroup "Ver lançamentos como"), filtros presos no topo (sticky), "…" =
   `lanc/MaisOpcoes.tsx`, aviso "N a revisar", deslizar = `lanc/SwipeRow.tsx` (Casa/Pessoal e Já revisei; ações inertes fechadas).
 - Início só com RESUMOS (pedido do Eduardo): `home/SaldoResumo.tsx` (saldo + selo, "Livre após faturas", "Previsto p/ dd/mm";
-  `useSaldoContas` em `Painel.tsx`) e `home/AnaliseResumo.tsx` (Mês contra a média com barras, custo por mês, top 4 de
-  "Pra onde foi" e os 4 grupos que mais mudaram). A visão completa (saldo com 90 dias, previsto detalhado, gráficos que
+  `useSaldoContas` em `Painel.tsx`) e `home/AnaliseResumo.tsx` (Mês contra a média com barras, custo por mês, 6 maiores de
+  "Pra onde foi" e as 6 maiores variações em %, para cima ou para baixo — `src/domain/variations.ts`). A visão completa (saldo com 90 dias, previsto detalhado, gráficos que
   abrem o grupo) fica SÓ na tela Análise.
 - `Esqueleto` (carregando) e `Info` (ⓘ "Como funciona") em `ui.tsx`. Teste com letra a 125% sem rolagem lateral (`fase14`).
 
