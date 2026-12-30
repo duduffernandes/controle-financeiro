@@ -252,13 +252,13 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 
 ## Layout do celular (rodada 5)
 
-- Barra de baixo fixa, com nomes: Início, Lançamentos, **+** (`MaisMenu`: Novo lançamento / Importar extrato; Esc fecha),
-  Planejar, Casa, Análise. Some ao rolar para baixo e volta ao subir (`barHidden` em `src/lib/scrollUi.ts`). Ajustes =
-  engrenagem no topo. Computador: menu lateral com Novo lançamento, Importar extrato, as 5 telas, Contas e cartões, Ajustes.
+- Barra de baixo fixa, com nomes: Início, Análise, **+** (`MaisMenu`: Novo lançamento / Importar arquivo; Esc fecha),
+  Lançamentos, Planos (= Planejamento), Casa. Some ao rolar para baixo e volta ao subir (`barHidden` em `src/lib/scrollUi.ts`).
+  Ajustes = engrenagem no topo. Computador: menu lateral com Novo lançamento, Importar arquivo, as 5 telas, Contas e cartões, Ajustes.
 - `Carrossel.tsx`: slides com a largura toda no celular (2 por vez no computador, com setas), nomes clicáveis embaixo,
   altura acompanha o slide visível. Início: Painel 1 = Saldo (+ previsto) e Fluxo; Painel 2 = `Analise variant="painel"`
   (4 gráficos resumidos, visão de `prefs.averageView`). Tela `/analise` = `Analise variant="pagina"` (Meu/Casa, 2×2).
-  `HOME_SECTIONS` têm `group` (painel1/painel2/outros); `HOME_BLOCKS` = saldo, faturas, analise, dias30, sugestao.
+  (O Início com painéis foi substituído no redesenho: veja "Redesenho computador + celular".)
 - Lançamentos: ícones Transações/Categorias (radiogroup "Ver lançamentos como"), filtros presos no topo (sticky), "…" =
   `lanc/MaisOpcoes.tsx`, aviso "N a revisar", deslizar = `lanc/SwipeRow.tsx` (Casa/Pessoal e Já revisei; ações inertes fechadas).
 - Início só com RESUMOS (pedido do Eduardo): `home/SaldoResumo.tsx` (saldo + selo, "Livre após faturas", "Previsto p/ dd/mm";
@@ -270,6 +270,25 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   penúltimo slide (`lastStop`) e destaca os dois nomes visíveis. Sem "Saldo nas contas", o cartão do Início mostra só o previsto.
 - Políticas novas: escreva `(select auth.uid())`, não `auth.uid()` direto (o Supabase avisa; é calculado uma vez por consulta).
 - `Esqueleto` (carregando) e `Info` (ⓘ "Como funciona") em `ui.tsx`. Teste com letra a 125% sem rolagem lateral (`fase14`).
+
+## Redesenho computador + celular (dez/26)
+
+- Spec `docs/superpowers/specs/2026-12-30-redesign-computador-celular-design.md`, plano `docs/superpowers/plans/2026-12-30-redesign-computador-celular.md`,
+  telas aprovadas em `docs/superpowers/specs/telas-redesign/`. Trabalho no ramo `redesenho`; vai para `main` tela por tela, só com o ok do Eduardo.
+- Nomes: "Importar arquivo" (não "Importar extrato"), "Planejamento" (curto "Planos"); rota `/planejar` continua. App instalado = "Finanças FW".
+- Peças de layout em `src/components/layout/`: `SectionTabs` (+ `pickTab`), `Sheet` (janela que sobe de baixo no celular; ao lado/centro no
+  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas entram em `WIDE` (`Layout.tsx`, até 1280 px).
+- Letra por aparelho: `cf-prefs.fontScale` (Normal/Grande/Maior = 100/112,5/125% na raiz), em Ajustes → Aparência.
+- `user_preferences`: `weather_city` (clima do Início, Open-Meteo — só o nome da cidade sai do aparelho; CSP libera só os 2 hosts),
+  `muted_notices` (tipos de aviso desligados, `NOTICE_TYPES`), `seen_notices` (vistos: `seenKey` = chave|aaaa-mm, volta no mês seguinte),
+  `last_backup_at`; `dismissed` vai até 500. `category_rules.use_count`/`last_used_at` (o cliente conta ao importar).
+- Login: `AuthShell` dourado com `LionHero` (SVG `src/assets/leao-3d.svg`, flutua; parado com "reduzir movimento") e "mostrar" senha. Sem
+  "Esqueci minha senha" (troca pelo painel do Supabase). Ícones: `scripts/gerar-icones.mjs` (SVG → PNG).
+- Início: `TopoInicio` (saudação "Boa tarde, Nome", data por extenso, clima), caixa `Alertas` (não some; 2 no celular, 4 no computador; clicar =
+  visto; o sino conta os novos — `useNotices` em `Avisos.tsx`), linhas `HOME_BLOCKS` = contas, faturas, analise, planejamento, sugestoes
+  (`LinhaInicio` + `Caixa`/`Bloco`/`BarraAlvo` em `home/Caixa.tsx`; "Ver detalhes" abre `Sheet` com a visão completa). Escolhas antigas de
+  `home_hidden`/`home_order` são convertidas (`visibleSections`, `orderedBlocks`). Texto do saldo: "conta corrente" (sem "+ dinheiro").
+- Barra única com alvo que anda: `src/domain/targetBar.ts` (verde até a média, laranja até o máximo, vermelho = novo máximo).
 
 ## Lembretes no celular (Web Push)
 

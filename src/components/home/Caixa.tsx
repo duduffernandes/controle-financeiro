@@ -23,7 +23,7 @@ export function LinhaInicio({ id, title, link, slides }: { id: string; title: st
           </Link>
         )}
       </div>
-      <Carrossel label={title} slides={slides} cols={3} />
+      <Carrossel label={`Caixas de ${title}`} slides={slides} cols={3} inner />
     </section>
   )
 }

@@ -120,11 +120,11 @@ test('alerta no topo do Início e no sino quando o saldo não cobre uma conta', 
   await edu.from('bills').insert({ scope: 'personal', description: 'Aluguel Exemplo', amount_cents: 50000, first_due: plus(3), recurrence: 'monthly' })
   await edu.from('income_plans').insert({ description: 'Salário', amount_cents: 100000, day: Number(plus(20).slice(8)) })
   await login(page)
-  const alerta = page.getByText(/O saldo pode não cobrir Aluguel Exemplo/)
+  const alerta = page.getByRole('region', { name: /Alertas/ }).getByRole('link', { name: /O saldo pode não cobrir: Aluguel Exemplo/ })
   await expect(alerta).toBeVisible()
-  await expect(page.getByText('faltam R$ 400,00', { exact: false })).toBeVisible()
+  await expect(alerta).toContainText('faltam R$ 400,00')
   await page.getByRole('button', { name: /^Avisos:/ }).click()
-  await expect(page.getByRole('link', { name: /O saldo pode não cobrir: Aluguel Exemplo/ })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Avisos' }).getByRole('link', { name: /O saldo pode não cobrir: Aluguel Exemplo/ })).toBeVisible()
 })
 
 test('contas fixas encontradas no extrato: criar já preenchido ou dispensar', async ({ page }) => {

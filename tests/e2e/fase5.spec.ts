@@ -68,8 +68,8 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
 
   // Início: disponível de verdade = saldo − fatura em aberto − contas até o fim do mês
   await page.goto('./#/')
-  await expect(page.getByText(/1 vence\(m\) hoje/)).toBeVisible()
-  await expect(page.getByText('Orçamento do mês')).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Próximos 30 dias' })).toContainText('vence hoje')
+  await expect(page.getByRole('region', { name: 'Orçamento do mês' })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText(/Livre após faturas\s*R\$ 3\.825,10/) // 5.000 − 85,00 (mercado) − 89,90 (fatura em aberto) − 1.000,00 (aluguel)
   // Painel: saldo da conta corrente em destaque e a fatura aberta de cada cartão
   const saldo = page.getByRole('region', { name: 'Saldo na conta' })

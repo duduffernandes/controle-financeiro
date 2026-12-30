@@ -28,9 +28,9 @@ test.beforeEach(async () => {
 
 test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', async ({ page }) => {
   await login(page, 'eduardo')
-  // Início mostra a principal sugestão
-  await expect(page.getByRole('heading', { name: 'Principal sugestão' })).toBeVisible()
-  await expect(page.getByRole('region', { name: 'Principal sugestão' }).or(page.locator('section', { has: page.getByRole('heading', { name: 'Principal sugestão' }) }))).toContainText('Cobrança recorrente: NETFLIX') // maior impacto anual (R$ 670,80)
+  // Início mostra as principais sugestões; a primeira é a de maior impacto anual (R$ 670,80)
+  const linha = page.getByRole('region', { name: 'Sugestões' })
+  await expect(linha.getByRole('group', { name: /^1 de \d: Sugestão 1/ })).toContainText('Cobrança recorrente: NETFLIX')
 
   // Economizar agora fica em Planejar (primeira aba)
   await page.getByRole('link', { name: 'Ver todas em Planejamento ›' }).click()

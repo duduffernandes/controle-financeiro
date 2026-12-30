@@ -98,10 +98,11 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   await expect(page.getByRole('region', { name: /^Previsto para/ })).toHaveCount(0)
 
   // Fluxo: saídas = tudo o que saiu da conta, inclusive o pagamento da fatura
-  const fluxo = page.getByRole('region', { name: `Fluxo de ${monthLabel(month).toLowerCase()}` })
+  const fluxo = page.getByRole('region', { name: `Fluxo de ${monthLabel(month).toLowerCase().replace(/ de \d{4}$/, '')}` })
   await expect(fluxo.getByRole('link', { name: /Entradas/ })).toContainText('R$ 5.000,00')
   await expect(fluxo.getByRole('link', { name: /Saídas/ })).toContainText('R$ 500,00')
-  await expect(fluxo).toContainText('Até hoje: R$ 4.500,00')
+  await expect(fluxo).toContainText('R$ 4.500,00')
+  await expect(fluxo).toContainText('entrou mais do que saiu')
   await axe(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
@@ -117,9 +118,9 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   await toolbar.getByRole('button', { name: 'Mês anterior' }).click()
   await expect(page).toHaveURL(new RegExp(`mes=${prev}`))
   await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('R$ 2.500,00')
-  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText(`no fim de ${monthLabel(prev).toLowerCase()}`)
+  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText(`no fim de ${monthLabel(prev).toLowerCase().replace(/ de \d{4}$/, '')}`)
   await expect(page.getByRole('region', { name: 'Saldo no fim do mês' })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: `Fluxo de ${monthLabel(prev).toLowerCase()}` })).toContainText(/Resultado do mês:\s*R\$ 1\.500,00/)
+  await expect(page.getByRole('region', { name: `Fluxo de ${monthLabel(prev).toLowerCase().replace(/ de \d{4}$/, '')}` })).toContainText('R$ 1.500,00')
   await expect(page.getByRole('region', { name: 'Próximos 30 dias' })).toHaveCount(0)
   await toolbar.getByRole('button', { name: 'Próximo mês' }).click()
   await expect(page).not.toHaveURL(/mes=/)
@@ -127,7 +128,7 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   await page.getByRole('button', { name: 'Voltar para hoje' }).click()
   await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('Previsto p/')
   // Os detalhes do saldo ficam na tela Análise: saldo e previsto lado a lado
-  await page.getByRole('link', { name: 'Detalhes do saldo em Análise ›' }).click()
+  await page.getByRole('link', { name: 'Ver em Análise ›' }).click()
   await expect(page.getByRole('region', { name: /^Previsto para/ })).toBeVisible()
   const [b1, b2] = [await page.getByRole('region', { name: 'Saldo na conta' }).boundingBox(), await page.getByRole('region', { name: /^Previsto para/ }).boundingBox()]
   expect(Math.abs((b1?.y ?? 0) - (b2?.y ?? 1))).toBeLessThan(2)

@@ -55,39 +55,37 @@ test('barra de baixo com nomes, Análise no lugar de Economizar; some ao rolar p
   expect(await noHorizontalScroll(page)).toBe(true)
 })
 
-test('Início: painéis deslizantes com nomes; cada caixa ocupa a largura toda no celular', async ({ page }, info) => {
+test('Início: linhas de caixas com nomes; cada caixa ocupa a largura toda no celular', async ({ page }, info) => {
   await seed()
   await login(page)
-  const p1 = page.getByRole('region', { name: 'Saldo e fluxo do mês' })
-  await expect(p1.getByRole('group', { name: '1 de 2: Saldo' })).toBeVisible()
+  const p1 = page.getByRole('region', { name: 'Detalhes das contas' })
+  await expect(p1.getByRole('group', { name: '1 de 3: Saldo' })).toBeVisible()
   const chips = p1.getByRole('group', { name: /^Ir para um item/ })
   if (info.project.name === 'celular-390') {
     await expect(chips.getByRole('button', { name: 'Saldo' })).toHaveAttribute('aria-current', 'true')
-    const slide = await p1.getByRole('group', { name: '1 de 2: Saldo' }).boundingBox()
+    const slide = await p1.getByRole('group', { name: '1 de 3: Saldo' }).boundingBox()
     expect(slide?.width).toBeGreaterThan(340) // a caixa ocupa a largura toda: a próxima só aparece ao deslizar
-    await chips.getByRole('button', { name: 'Fluxo do mês' }).click()
-    await expect(chips.getByRole('button', { name: 'Fluxo do mês' })).toHaveAttribute('aria-current', 'true')
-    await expect.poll(async () => (await p1.getByRole('group', { name: '2 de 2: Fluxo do mês' }).boundingBox())?.x ?? 999).toBeLessThan(30)
+    await chips.getByRole('button', { name: 'Fluxo' }).click()
+    await expect(chips.getByRole('button', { name: 'Fluxo' })).toHaveAttribute('aria-current', 'true')
+    await expect.poll(async () => (await p1.getByRole('group', { name: '2 de 3: Fluxo' }).boundingBox())?.x ?? 999).toBeLessThan(30)
   } else {
-    await expect(chips).toBeHidden() // no computador os dois cabem lado a lado
+    await expect(chips).toBeHidden() // no computador as três cabem lado a lado
   }
   const p2 = page.getByRole('region', { name: 'Gráficos da análise rápida' })
   await expect(p2.getByRole('group', { name: /de 4:/ })).toHaveCount(4)
   await expect(p2.getByRole('group', { name: '4 de 4: Categorias' })).toBeAttached()
-  await expect(page.getByRole('region', { name: 'Meta mais próxima' })).toHaveCount(0)
   expect(await noHorizontalScroll(page)).toBe(true)
 })
 
-test('Personalizar: esconder "Saldo nas contas" deixa só o previsto', async ({ page }) => {
+test('Personalizar: esconder "Detalhes das contas" tira a linha inteira', async ({ page }) => {
   await seed()
   await login(page)
   await expect(page.getByRole('region', { name: 'Saldo na conta' })).toBeVisible()
   await page.getByRole('button', { name: 'Personalizar o Início' }).click()
   const dlg = page.getByRole('dialog', { name: 'Personalizar o Início' })
-  await dlg.getByRole('checkbox', { name: 'Saldo nas contas' }).click()
+  await dlg.getByRole('switch', { name: 'Mostrar Detalhes das contas' }).click()
   await dlg.getByRole('button', { name: 'Pronto' }).click()
   await expect(page.getByRole('region', { name: 'Saldo na conta' })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: /^Previsto para \d\d\/\d\d$/ })).toBeVisible()
   await page.getByRole('button', { name: 'Personalizar o Início' }).click()
   await page.getByRole('button', { name: 'Restaurar padrão' }).click()
   await page.getByRole('button', { name: 'Pronto' }).click()

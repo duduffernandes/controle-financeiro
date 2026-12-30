@@ -51,7 +51,7 @@ describe('aviso de saldo que não cobre', () => {
   it('vem primeiro, como perigo, com a data e o nome do que não cobre', () => {
     const n = buildNotices({ upcoming: [up({ key: 'a', state: 'overdue', title: 'Aluguel' })], budgets: [], toReview: 0, closedInvoices: [],
       shortfall: { date: '2027-01-06', title: 'Fatura Visa', missing: 30000 } })
-    expect(n[0]).toEqual({ key: 'shortfall', type: 'shortfall', tone: 'danger', title: 'O saldo pode não cobrir: Fatura Visa em 06/01', href: '/planejar?aba=entradas' })
+    expect(n[0]).toEqual({ key: 'shortfall', type: 'shortfall', tone: 'danger', title: 'O saldo pode não cobrir: Fatura Visa em 06/01', href: '/planejar?aba=entradas', missing: 30000 })
   })
 })
 

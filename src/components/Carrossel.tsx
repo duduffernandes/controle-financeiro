@@ -8,7 +8,13 @@ export interface Slide { key: string; name: string; node: ReactNode }
  * Painel deslizante: cada caixa ocupa a largura toda no celular (a próxima só aparece ao deslizar);
  * no computador, duas por vez com setas. Os nomes embaixo mostram onde você está e levam direto ao slide.
  */
-export function Carrossel({ label, slides, cols = 2 }: { label: string; slides: Slide[]; /** No computador grande (≥ 1024 px) */ cols?: 2 | 3 }) {
+export function Carrossel({ label, slides, cols = 2, inner = false }: {
+  label: string; slides: Slide[]
+  /** No computador grande (≥ 1024 px) */
+  cols?: 2 | 3
+  /** Dentro de uma seção que já tem título: vira um grupo, não outra região */
+  inner?: boolean
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
   const n = slides.length
@@ -54,7 +60,7 @@ export function Carrossel({ label, slides, cols = 2 }: { label: string; slides: 
   const controls = n > 1 ? (n > 2 ? (cols === 3 && n === 3 ? 'lg:hidden' : '') : 'md:hidden') : 'hidden'
 
   return (
-    <section aria-label={label} aria-roledescription="carrossel" className="flex min-w-0 flex-col gap-2">
+    <section aria-label={label} aria-roledescription="carrossel" role={inner ? 'group' : undefined} className="flex min-w-0 flex-col gap-2">
       <div ref={ref} onScroll={onScroll} style={height !== null ? { height } : undefined}
         className="relative flex snap-x overflow-y-hidden snap-mandatory items-start gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {slides.map((s, i) => (

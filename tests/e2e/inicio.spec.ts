@@ -68,7 +68,7 @@ test('linhas, alertas e caixas', async ({ page }, info) => {
   await expect(page.getByRole('dialog', { name: 'Saldo na conta' })).toHaveCount(0)
 
   // Computador grande: as 3 caixas de contas lado a lado; celular: uma por vez
-  const tops = await page.getByRole('region', { name: 'Detalhes das contas' }).getByRole('group').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)))
+  const tops = await page.getByRole('region', { name: 'Detalhes das contas' }).getByRole('group', { name: /de 3:/ }).evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().left)))
   if (info.project.name === 'computador-1440') expect(new Set(tops).size).toBe(3)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/inicio-${info.project.name}.png`, fullPage: true })

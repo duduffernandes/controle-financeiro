@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import type { Notice } from '../../domain/notices'
 import { Icon } from '../icons'
+import { Money } from '../Money'
 import { useNotices } from '../Avisos'
 
 const SHOW = 4
@@ -30,7 +31,7 @@ export function Alertas() {
               <Link to={n.href} onClick={() => markSeen([n])}
                 className={`flex min-h-11 items-center gap-2 rounded-2xl px-3 py-2 text-sm ${n.tone === 'danger' ? 'bg-bad-bg' : 'bg-warn-bg'}`}>
                 <Icon name={n.tone === 'danger' ? 'danger' : 'risk'} size={16} className={`shrink-0 ${n.tone === 'danger' ? 'text-bad' : 'text-warn'}`} />
-                <span className="min-w-0 grow">{label(n)}</span>
+                <span className="min-w-0 grow">{label(n)}{n.missing !== undefined && <> · faltam <Money cents={n.missing} /></>}</span>
                 <span aria-hidden="true" className="shrink-0 font-semibold text-brand">Ver ›</span>
               </Link>
             </li>

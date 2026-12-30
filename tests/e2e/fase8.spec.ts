@@ -45,15 +45,14 @@ test('categorias em grupos', async ({ page }) => {
 test('início personalizável por login', async ({ page }) => {
   await resetFixtures()
   await login(page)
-  const resumo = page.getByRole('region', { name: /^Fluxo de/ })
+  const resumo = page.getByRole('region', { name: 'Detalhes das contas' })
   await expect(resumo).toBeVisible()
   await page.getByRole('button', { name: 'Personalizar o Início' }).click()
   const dlg = page.getByRole('dialog', { name: 'Personalizar o Início' })
-  await expect(dlg.getByRole('checkbox', { name: 'Quem vê o quê' })).toHaveCount(0)
-  // Agrupado por painel
-  await expect(dlg.getByRole('group', { name: 'Painel 1: saldo e fluxo' }).getByRole('checkbox')).toHaveCount(3)
-  await expect(dlg.getByRole('group', { name: 'Painel 2: análise rápida' }).getByRole('checkbox')).toHaveCount(4)
-  const sw = dlg.getByRole('group', { name: 'Painel 1: saldo e fluxo' }).getByRole('checkbox', { name: 'Fluxo do mês' })
+  await expect(dlg.getByRole('switch', { name: 'Mostrar Quem vê o quê' })).toHaveCount(0)
+  // Uma chave por linha do Início
+  await expect(dlg.getByRole('switch')).toHaveCount(5)
+  const sw = dlg.getByRole('switch', { name: 'Mostrar Detalhes das contas' })
   await expect(sw).toBeChecked()
   await sw.click()
   await expect(sw).not.toBeChecked()
@@ -66,14 +65,14 @@ test('início personalizável por login', async ({ page }) => {
   await page.reload()
   await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite),/ })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Quem vê o quê' })).toBeVisible()
-  await expect(page.getByRole('region', { name: /^Fluxo de/ })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Detalhes das contas' })).toHaveCount(0)
 
   // A escolha é do login: a Camila continua vendo
   await page.goto('./#/ajustes')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
   await login(page, 'camila')
-  await expect(page.getByRole('region', { name: /^Fluxo de/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Detalhes das contas' })).toBeVisible()
 
   // Restaurar padrão
   await page.goto('./#/ajustes')
@@ -83,7 +82,7 @@ test('início personalizável por login', async ({ page }) => {
   await page.getByRole('button', { name: 'Personalizar o Início' }).click()
   await page.getByRole('button', { name: 'Restaurar padrão' }).click()
   await page.getByRole('button', { name: 'Pronto' }).click()
-  await expect(page.getByRole('region', { name: /^Fluxo de/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Detalhes das contas' })).toBeVisible()
 })
 
 test('início Céu: gráficos que abrem o grupo, próximos 30 dias e valores ocultos', async ({ page }) => {
@@ -129,7 +128,7 @@ test('início Céu: gráficos que abrem o grupo, próximos 30 dias e valores ocu
   const dias = page.getByRole('region', { name: 'Próximos 30 dias' })
   const aluguel = dias.getByRole('listitem').filter({ hasText: 'Aluguel' })
   await expect(aluguel).toBeVisible()
-  await expect(aluguel.locator('[data-kind="risk"]')).toBeVisible()
+  await expect(aluguel.getByRole('button', { name: 'Paguei Aluguel' })).toBeVisible()
 
   await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('Previsto p/')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)

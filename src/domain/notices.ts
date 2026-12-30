@@ -16,7 +16,11 @@ export const NOTICE_TYPES = [
 ] as const
 export type NoticeType = (typeof NOTICE_TYPES)[number]['key']
 
-export interface Notice { key: string; type: NoticeType; tone: 'danger' | 'risk'; title: string; href: string }
+export interface Notice {
+  key: string; type: NoticeType; tone: 'danger' | 'risk'; title: string; href: string
+  /** Só no aparelho (nunca no push): quanto falta para cobrir */
+  missing?: Cents
+}
 
 /** Chave de "visto": vale só no mês em que a pessoa viu (se o problema continua, volta no mês seguinte). */
 export const seenKey = (n: Notice, today: string) => `${n.key}|${today.slice(0, 7)}`
@@ -40,7 +44,7 @@ export function buildNotices(p: {
   const danger: Notice[] = []
   if (p.shortfall) {
     const [, m, d] = p.shortfall.date.split('-')
-    danger.push({ key: 'shortfall', type: 'shortfall', tone: 'danger', title: `O saldo pode não cobrir: ${p.shortfall.title} em ${d}/${m}`, href: '/planejar?aba=entradas' })
+    danger.push({ key: 'shortfall', type: 'shortfall', tone: 'danger', title: `O saldo pode não cobrir: ${p.shortfall.title} em ${d}/${m}`, href: '/planejar?aba=entradas', missing: p.shortfall.missing })
   }
   const risk: Notice[] = []
   const linkOf = (u: Upcoming) => (u.kind === 'bill' ? '/planejar?aba=contas' : '/contas')
