@@ -18,7 +18,7 @@ estático: tudo abaixo parte do princípio de que qualquer pessoa lê o código 
 | Chave secreta / `service_role` | busca no repositório + regra no ESLint | ✅ só a chave pública (publishable) |
 | E-mails reais no repositório | busca no repositório | ✅ nenhum |
 | Varredura de segredos do GitHub | configurações do repositório | ✅ ativada, com bloqueio de push |
-| CSP (o que o navegador pode carregar) | `<meta>` no `index.html` gerado | ✅ só o próprio site e o Supabase; sem scripts, fontes ou analytics de terceiros |
+| CSP (o que o navegador pode carregar) | `<meta>` no `index.html` gerado | ✅ só o próprio site, o Supabase e o serviço de clima (Open-Meteo, só leitura); sem scripts, fontes ou analytics de terceiros |
 | Cache offline | `sw.js` gerado | ✅ guarda só os arquivos do app, nenhum dado financeiro |
 | Ao sair | teste automático | ✅ sessão e dados locais apagados |
 | Dependências de produção | `npm audit --omit=dev` | ✅ 0 vulnerabilidades |
@@ -28,6 +28,12 @@ estático: tudo abaixo parte do princípio de que qualquer pessoa lê o código 
 | Preferências do Início (`user_preferences`) | RLS só para a própria pessoa (+ duas etapas se ativada); dono forçado por trigger; exige ser da casa; testes automáticos | ✅ guarda só nomes de seções escondidas, nenhum dado financeiro |
 | Categorias com grupo (`parent_id`) | trigger confere mesma casa, mesmo tipo, um nível só | ✅ |
 | Acessibilidade (WCAG 2.1 AA) | axe em 13 telas, tema claro e escuro, celular e computador | ✅ sem problemas encontrados |
+
+## Clima do Início (Open-Meteo)
+
+- Só sai do aparelho o **nome da cidade** escolhida em Ajustes e as coordenadas dela; nenhum valor, conta ou
+  nome de pessoa. Sem chave, sem login, sem cookie. O resultado fica só na memória da tela.
+- A CSP libera apenas `geocoding-api.open-meteo.com` e `api.open-meteo.com` em `connect-src`.
 
 ## Avisos que continuam (e por quê)
 

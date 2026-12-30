@@ -16,7 +16,7 @@ function csp(supabaseUrl: string, dev: boolean): Plugin {
     "style-src 'self'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    `connect-src 'self' ${url.origin} ${ws}${dev ? ' ws://localhost:* ws://127.0.0.1:*' : ''}`,
+    `connect-src 'self' ${url.origin} ${ws} https://geocoding-api.open-meteo.com https://api.open-meteo.com${dev ? ' ws://localhost:* ws://127.0.0.1:*' : ''}`,
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",
