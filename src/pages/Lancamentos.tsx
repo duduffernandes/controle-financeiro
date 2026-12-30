@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { toTx, useAccounts, useBudgets, useBulkUpdate, useCards, useCategories, useTransactions, type TxRow } from '../data/finance'
 import { useViewer } from '../data/viewer'
-import type { Entry } from '../domain/average'
+import { cutoffDate, type Entry } from '../domain/average'
 import { budgetKeys, labelOf } from '../domain/categoryTree'
 import { accountFlow, dayBalances, defaultDueMonth, dueMonthOfTx, inOrigin, invoiceView, type Origin } from '../domain/ledgerView'
 import { incomeEffect, spendingEffect } from '../domain/rules'
@@ -144,14 +144,19 @@ export function Lancamentos() {
     const count = new Map<string | null, number>()
     const dataMonths = new Set<YearMonth>()
     for (const r of txs.data ?? []) {
-      dataMonths.add(monthOf(r.date))
+      // Cartões: cada compra conta no mês em que a FATURA vence (a soma bate com o total da fatura)
+      const card = origin === 'cards' && r.card_id ? cycleById.get(r.card_id) : undefined
+      const due = card ? dueMonthOfTx({ date: r.date, invoiceDue: r.invoice_due, kind: r.kind }, card) : null
+      if (origin !== 'cards') dataMonths.add(monthOf(r.date))
       if (!inOriginRow(r)) continue
+      if (due) dataMonths.add(due)
       const v = spendingEffect(toTx(r))
       if (v === 0) continue
       if (inPeriod(r) && r.scope === 'personal') own.set(r.category_id, (own.get(r.category_id) ?? 0) + v)
       if (f.scope !== 'all' && r.scope !== f.scope) continue
       if (inPeriod(r)) count.set(r.category_id, (count.get(r.category_id) ?? 0) + 1)
-      entries.push({ date: r.date, cents: v, categoryId: r.category_id, outsideAverage: r.outside_average, paidBy: null })
+      if (origin === 'cards' && !due) continue
+      entries.push({ date: due ? `${due}-01` : r.date, cents: v, categoryId: r.category_id, outsideAverage: r.outside_average, paidBy: null })
     }
     return { entries, own, count, dataMonths }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -389,7 +394,9 @@ export function Lancamentos() {
     )
   } else if (tab === 'categorias') {
     body = txs.isPending || categories.isPending ? <Esqueleto linhas={4} /> : (
-      <CategoriasDoMes entries={catData.entries} dataMonths={catData.dataMonths} month={origin === 'cards' ? dueMonth : month} today={today}
+      <CategoriasDoMes entries={catData.entries} dataMonths={catData.dataMonths} month={origin === 'cards' ? dueMonth : month}
+        today={origin === 'cards' ? cutoffDate(dueMonth, 31) : today}
+        invoice={origin === 'cards' ? { label: monthLabel(dueMonth).toLowerCase(), open: dueMonth >= defaultDueMonth(cycles.filter((c) => cardFilter === null || c.id === cardFilter), today) } : null}
         window={prefs.averageWindow} me={ownerId ?? ''} categories={cats} budgets={myBudgets} personalByCat={catData.own} countByCat={catData.count} linkOf={groupLink} />
     )
   } else if (tab === 'revisar') {

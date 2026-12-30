@@ -20,15 +20,18 @@ type Ordem = 'valor' | 'acima'
  * orçamento pessoal e subcategorias; ao lado, "Pra onde foi" e a ordem. Conta só os lançamentos da lista
  * (da pessoa), respeitando origem e Pessoal/Casa.
  */
-export function CategoriasDoMes({ entries, dataMonths, month, today, window, me, categories, budgets, personalByCat, countByCat, linkOf }: {
+export function CategoriasDoMes({ entries, dataMonths, month, today, window, me, categories, budgets, personalByCat, countByCat, linkOf, invoice = null }: {
   entries: Entry[]; dataMonths: Set<YearMonth>; month: YearMonth; today: string; window: number; me: string
+  /** Cartões: as compras contam pela fatura (datas já trocadas pelo mês do vencimento); `open` = fatura ainda pode crescer */
+  invoice?: { label: string; open: boolean } | null
   categories: Category[]; budgets: BudgetRow[]; personalByCat: Map<string | null, Cents>; countByCat: Map<string | null, number>
   linkOf: (groupId: string | null) => string
 }) {
   const [ordem, setOrdem] = useState<Ordem>('valor')
+  const byInvoice = invoice !== null
   const d = useMemo(() => {
     const cats = categories
-    const isCurrent = month === monthOf(today)
+    const isCurrent = !byInvoice && month === monthOf(today)
     const cut = isCurrent ? today : cutoffDate(month, 31)
     const c = compareMonth({ entries, me, month, today, window, dataMonths })
     const spent: Driver[] = [...costByCategory(entries.filter((e) => monthOf(e.date) === month && e.date <= cut))]
@@ -38,7 +41,7 @@ export function CategoriasDoMes({ entries, dataMonths, month, today, window, me,
     const rows = entries.filter((e) => !e.outsideAverage && e.date <= today).map((e) => ({ date: e.date, cents: e.cents, categoryId: groupIdOf(cats, e.categoryId) }))
     const stats = categoryStats(groups, rows, month, dataMonths).filter((s) => s.current > 0)
     return { c, drivers, spentGroups: rollupDrivers(spent, cats, null), stats, isCurrent }
-  }, [entries, dataMonths, month, today, window, me, categories])
+  }, [entries, dataMonths, month, today, window, me, categories, byInvoice])
 
   const sum = (from: Map<string | null, Cents | number>, id: string | null) => {
     if (id === null) return from.get(null) ?? 0
@@ -71,7 +74,13 @@ export function CategoriasDoMes({ entries, dataMonths, month, today, window, me,
     </>
   )
 
-  const main = sorted.length === 0 ? <p className="rounded-3xl bg-card p-4 text-muted shadow-[var(--shadow-soft)]">Nenhum gasto neste período.</p> : (
+  const note = invoice && (
+    <p className="text-sm text-muted">
+      Contando pela fatura que vence em {invoice.label}: a soma bate com o total da fatura, e a média é a das faturas anteriores.
+      {invoice.open && ' Esta fatura ainda está aberta: o valor pode subir até o fechamento.'}
+    </p>
+  )
+  const main = sorted.length === 0 ? <>{note}<p className="rounded-3xl bg-card p-4 text-muted shadow-[var(--shadow-soft)]">{invoice ? 'Nenhum gasto nesta fatura.' : 'Nenhum gasto neste período.'}</p></> : (<>{note}
     <ul className="grid gap-3 md:grid-cols-2 2xl:grid-cols-3">
       {sorted.map((s) => {
         const g = groupInfo(categories, s.id)
@@ -115,7 +124,7 @@ export function CategoriasDoMes({ entries, dataMonths, month, today, window, me,
           </li>
         )
       })}
-    </ul>
+    </ul></>
   )
   return <TwoCol main={main} side={side} sideLabel="Resumo das categorias" />
 }

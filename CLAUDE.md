@@ -301,7 +301,8 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   na coluna ao lado no computador e na janela "Filtros" no celular (chips "Tirar o filtro X" embaixo da busca). Lista (`Lista.tsx`) em
   tabela no computador; tocar num lançamento abre `Sheet` com `LancamentoForm onDone` (a página `/lancamentos/:id` continua).
   Seleção: caixinhas no computador; no celular "Selecionar vários" ou segurar 500 ms (`SwipeRow onLongPress`); barra `BarraSelecao.tsx`.
-  Categorias: cartão por grupo com `BarraAlvo`, orçamento pessoal e subcategorias, + `OndeFoi` (de `analise/parts.tsx`); conta pela data da compra.
+  Categorias: cartão por grupo com `BarraAlvo`, orçamento pessoal e subcategorias, + `OndeFoi` (de `analise/parts.tsx`); conta pela data da compra,
+  exceto em Cartões: aí conta pela FATURA (`dueMonthOfTx`; soma = total da fatura; média = faturas anteriores; aviso se a fatura está aberta).
   A revisar: por loja, 3 chips de categoria + "Outra categoria", Pessoal/Casa, "Lembrar para as próximas compras aqui" (regra), "Salvar os N".
   Recorrentes: `src/domain/recurring.ts` (`detectRecurring`: gasto sem parcela, ≥ 3 meses seguidos nos últimos 6, uma cobrança por mês,
   ±35% da mediana; selos aumentou/varia/parou?/conta fixa/parecido). "Não é recorrente" grava `dismissed` `rec-nao:<loja>`; "Marcar como

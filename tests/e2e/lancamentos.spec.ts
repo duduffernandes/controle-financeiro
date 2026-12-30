@@ -42,6 +42,8 @@ test.beforeAll(async () => {
     if (k >= 2) rows.push({ kind: 'expense', scope: 'personal', date: day(m, 1), amount_cents: 1090, card_id: c, description: 'Clube exemplo', category_id: cat('Streaming') })
     if (k <= 2) rows.push({ kind: 'expense', scope: 'household', date: day(m, 1), amount_cents: [18000, 17200, 16500][k] ?? 0, account_id: a, description: 'Luz exemplo', category_id: cat('Energia') })
   }
+  // Comprado em 28 do mês passado, depois do fechamento (dia 5): entra na fatura que vence neste mês
+  rows.push({ kind: 'expense', scope: 'personal', date: day(shiftMonth(month, -1), 28), amount_cents: 5000, card_id: c, description: 'Livro exemplo', category_id: cat('Livros') })
   rows.push({ kind: 'expense', scope: 'household', date: day(month, 1), amount_cents: 14250, account_id: a, description: 'Feira da casa exemplo', category_id: cat('Mercado') })
   rows.push({ kind: 'expense', scope: 'personal', date: day(month, 1), amount_cents: 8900, card_id: c, description: 'Loja exemplo', category_id: null, needs_review: true })
   rows.push({ kind: 'expense', scope: 'personal', date: day(month, 1), amount_cents: 8900, card_id: c, description: 'Loja exemplo', category_id: null, needs_review: true })
@@ -135,6 +137,17 @@ test('categorias: cartão por grupo com a barra contra a média', async ({ page 
   await ali.getByRole('link', { name: /Ver lançamentos de Alimentação/ }).click()
   await expect(page).toHaveURL(/categoria=/)
   await expect(page.getByRole('link', { name: /Mercado exemplo/ })).toBeVisible()
+})
+
+test('categorias em Cartões contam pela fatura (soma bate com o total da fatura)', async ({ page }) => {
+  await login(page)
+  await page.goto(`./#/lancamentos?aba=categorias&origem=cartoes&fatura=${month}`)
+  const edu = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Educação' }) })
+  await expect(edu).toContainText('R$ 50,00') // comprado no mês passado, mas está nesta fatura
+  // Streaming 39,90 + Musica 24,90 + Livro 50,00 + 2 × Loja 89,00 = 292,80 (= a fatura)
+  await expect(page.getByRole('region', { name: 'Pra onde foi o dinheiro' })).toContainText('R$ 292,80')
+  await expect(page.getByText(/Contando pela fatura que vence em/)).toBeVisible()
+  await shot(page, 'categorias-fatura')
 })
 
 test('a revisar: agrupado por loja, escolher a categoria e salvar', async ({ page }) => {
