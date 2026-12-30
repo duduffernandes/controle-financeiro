@@ -14,11 +14,21 @@ export function Sheet({ open, onClose, title, children, side = 'right' }: {
 }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
+  /** Quem abriu: o foco volta para ele ao fechar (o navegador nem sempre devolve sozinho) */
+  const opener = useRef<HTMLElement | null>(null)
   useEffect(() => {
     const d = ref.current
     if (!d) return
-    if (open && !d.open) d.showModal()
+    if (open && !d.open) {
+      opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+      d.showModal()
+    }
     if (!open && d.open) d.close()
+    if (!open && opener.current) {
+      const el = opener.current
+      opener.current = null
+      if (el.isConnected) el.focus()
+    }
   }, [open])
   const pos = side === 'right'
     ? 'md:m-0 md:ml-auto md:h-dvh md:max-h-dvh md:w-[28rem] md:rounded-none md:rounded-l-3xl'

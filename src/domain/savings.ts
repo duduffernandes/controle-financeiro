@@ -65,8 +65,8 @@ const median = (xs: number[]) => {
 const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 const FEE_RE = /\b(tarifa|tar\b|anuidade|juros|multa|iof|encargo|mora|cesta de servicos|pacote de servicos|rotativo)/
-const UTILITY_RE = /\b(luz|energia|enel|light|cemig|copel|celpe|coelba|cpfl|equatorial|neoenergia|agua|saneamento|sabesp|cedae|copasa|embasa|compesa|sanepar|caesb|gas|comgas|naturgy|ultragaz|internet|fibra|vivo|claro|tim|oi|net)\b/
-const SERVICES: { group: string; label: string; re: RegExp }[] = [
+export const UTILITY_RE = /\b(luz|energia|enel|light|cemig|copel|celpe|coelba|cpfl|equatorial|neoenergia|agua|saneamento|sabesp|cedae|copasa|embasa|compesa|sanepar|caesb|gas|comgas|naturgy|ultragaz|internet|fibra|vivo|claro|tim|oi|net)\b/
+export const SERVICES: { group: string; label: string; re: RegExp }[] = [
   { group: 'video', label: 'streaming de vídeo', re: /\b(netflix|disney|hbo|max|prime video|amazon prime|globoplay|paramount|star|apple tv|crunchyroll|mubi)\b/ },
   { group: 'music', label: 'streaming de música', re: /\b(spotify|deezer|tidal|youtube music|apple music|amazon music)\b/ },
   { group: 'storage', label: 'armazenamento em nuvem', re: /\b(icloud|google one|dropbox|onedrive)\b/ },

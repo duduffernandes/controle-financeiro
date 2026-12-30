@@ -57,7 +57,7 @@ test('seus dados: baixar cópia e planilha, excluir e restaurar', async ({ page 
   await preview.getByRole('button', { name: 'Restaurar' }).click()
   await expect(page.getByText(/itens restaurados/)).toBeVisible()
   await page.goto('./#/lancamentos')
-  await expect(page.getByText('Salário')).toBeVisible()
+  await expect(page.getByRole('link', { name: /^Salário/ }).first()).toBeVisible()
 
   // De novo: nada a fazer
   await page.goto('./#/ajustes')

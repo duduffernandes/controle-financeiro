@@ -43,10 +43,15 @@ test('importar OFX, reimportar sem duplicar e desfazer', async ({ page }, info) 
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByText(accountName)).toBeVisible()
 
-  // Chega pela tela de lançamentos
+  // Chega pela tela de lançamentos (no celular, pelo botão + da barra de baixo)
   await page.goto('./#/lancamentos')
-  await page.locator('#conteudo').getByRole('button', { name: 'Mais opções' }).click()
-  await page.locator('#conteudo').getByRole('link', { name: 'Importar arquivo' }).click()
+  if (tag === 'pc') {
+    await page.locator('#conteudo').getByRole('link', { name: 'Importar arquivo' }).click()
+  } else {
+    await page.emulateMedia({ reducedMotion: 'reduce' }) // o + pulsa de leve; sem movimento o clique é estável
+    await page.getByRole('button', { name: /^Adicionar/ }).click()
+    await page.getByRole('link', { name: 'Importar arquivo' }).click()
+  }
   await expect(page.getByRole('heading', { name: 'Importar arquivo' })).toBeVisible()
   await page.getByLabel('De onde é o arquivo?').selectOption({ label: `${accountName} (Banco Fictício)` })
   await page.getByLabel('Escolher arquivo OFX, CSV, PDF ou Excel').setInputFiles(file)

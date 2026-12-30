@@ -55,9 +55,11 @@ export function Lancamento() {
   return <LancamentoForm key={existing?.id ?? 'novo'} existing={existing} history={mine.data ?? []} />
 }
 
-function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | null; history: TxRow[] }) {
+/** Formulário do lançamento. Na tela própria (`/novo`, `/lancamentos/:id`) ou na janela da lista (`onDone`). */
+export function LancamentoForm({ existing, history: historyRows, onDone }: { existing: TxRow | null; history: TxRow[]; onDone?: () => void }) {
   const editing = existing !== null
   const navigate = useNavigate()
+  const done = () => { if (onDone) onDone(); else void navigate('/lancamentos') }
   const toast = useToast()
   const { meId, canEdit } = useViewer()
   const ownerId = existing?.owner_id ?? meId
@@ -186,7 +188,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
         await insert.mutateAsync([{ ...base, date, amount_cents: amount }])
         toast({ message: 'Lançamento salvo.' })
       }
-      void navigate('/lancamentos')
+      done()
     } catch {
       setError('Não foi possível salvar. Verifique a conexão e tente de novo.')
     }
@@ -204,7 +206,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
         actionLabel: 'Desfazer',
         onAction: () => restore.mutate(removed),
       })
-      void navigate('/lancamentos')
+      done()
     } catch {
       setError('Não foi possível excluir.')
     }
@@ -223,7 +225,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
 
   return (
     <form onSubmit={onSubmit} className="flex min-w-0 flex-col gap-5" noValidate>
-      <h1 className="text-3xl font-extrabold tracking-tight">{editing ? 'Editar lançamento' : 'Novo lançamento'}</h1>
+      {!onDone && <h1 className="text-3xl font-extrabold tracking-tight">{editing ? 'Editar lançamento' : 'Novo lançamento'}</h1>}
       {readOnly && <Notice tone="info">Você pode ver este lançamento, mas não editar.</Notice>}
 
       <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-5">
@@ -355,7 +357,7 @@ function LancamentoForm({ existing, history: historyRows }: { existing: TxRow | 
           <Button type="submit" disabled={insert.isPending || update.isPending}>
             {insert.isPending || update.isPending ? 'Salvando…' : 'Salvar'}
           </Button>
-          <Button type="button" variant="ghost" onClick={() => void navigate(-1)}>Cancelar</Button>
+          <Button type="button" variant="ghost" onClick={() => { if (onDone) onDone(); else void navigate(-1) }}>Cancelar</Button>
           {editing && (
             <>
               <Button type="button" variant="secondary" onClick={() => void onDelete(false)}>Excluir</Button>

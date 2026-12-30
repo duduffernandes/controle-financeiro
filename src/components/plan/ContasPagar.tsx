@@ -229,8 +229,9 @@ function nextOnDay(day: number, today: string): string {
   return here >= today ? here : dayIn(shiftMonth(monthOf(today), 1), day)
 }
 
-function BillForm({ scope, initial, prefill = null, onDone, onSaved }: {
-  scope: PlanScope; initial: BillRow | null; prefill?: BillSuggestion | null; onDone: () => void; onSaved?: () => void
+/** Formulário da conta a pagar (também usado em Lançamentos › Recorrentes, "Virar conta fixa"). */
+export function BillForm({ scope, initial, prefill = null, onDone, onSaved }: {
+  scope: PlanScope; initial: BillRow | null; prefill?: (BillSuggestion & { cardId?: string | null }) | null; onDone: () => void; onSaved?: () => void
 }) {
   const { meId, people } = useViewer()
   const cards = useCards(meId)
@@ -245,7 +246,7 @@ function BillForm({ scope, initial, prefill = null, onDone, onSaved }: {
   const [recurrence, setRecurrence] = useState<BillRow['recurrence']>(initial?.recurrence ?? 'monthly')
   const [endDate, setEndDate] = useState(initial?.end_date ?? '')
   const [category, setCategory] = useState(initial?.category_id ?? prefill?.categoryId ?? '')
-  const [card, setCard] = useState(initial?.card_id ?? '')
+  const [card, setCard] = useState(initial?.card_id ?? prefill?.cardId ?? '')
   const [payer, setPayer] = useState(initial?.payer_id ?? (scope === 'household' ? meId ?? '' : ''))
   const [error, setError] = useState<string | null>(null)
 

@@ -1,3 +1,4 @@
+import { origem } from './lancFiltros'
 import { expect, test, type Page } from '@playwright/test'
 import { PASSWORD, USERS, resetFixtures, signIn } from '../db/helpers'
 import { todayInSaoPaulo } from '../../src/lib/dates'
@@ -52,16 +53,16 @@ test('Lançamentos por origem: conta corrente sem compras do cartão; cartões p
   ])
   await login(page)
   await page.goto('./#/lancamentos')
-  await page.getByRole('radio', { name: 'Conta corrente' }).click()
+  await origem(page, 'Conta corrente')
   await expect(page.getByText('Pix Padaria')).toBeVisible()
   await expect(page.getByText('Compra no Cartão')).toHaveCount(0)
-  await page.getByRole('radio', { name: 'Cartões' }).click()
+  await origem(page, 'Cartões')
   await expect(page.getByText('Compra no Cartão')).toBeVisible()
   await expect(page.getByText('Pix Padaria')).toHaveCount(0)
-  await expect(page.getByText(/Fatura que vence em/)).toBeVisible()
-  const resumo = page.getByRole('region', { name: 'Resumo da fatura' })
+  await expect(page.getByText(/Fatura que vence em/).first()).toBeVisible()
+  const resumo = page.getByRole('region', { name: /^Resumo da fatura/ })
   await expect(resumo.getByText('R$ 200,00')).toBeVisible()
-  await page.getByRole('radio', { name: 'Tudo' }).click()
+  await origem(page, 'Tudo')
   await expect(page.getByText('Pix Padaria')).toBeVisible()
   await expect(page.getByText('Compra no Cartão')).toBeVisible()
 })
@@ -80,9 +81,10 @@ test('A revisar em lote: um toque categoriza o grupo e cria a regra', async ({ p
   await page.goto('./#/lancamentos?revisar=1')
   const grupo = page.getByRole('listitem').filter({ hasText: 'AMAZON BR *A' })
   await expect(grupo).toContainText('2 lançamentos')
-  await expect(grupo.getByLabel(/Categoria/)).toHaveValue(/.+/) // sugestão: Compras online
-  await grupo.getByRole('button', { name: 'Aplicar a 2' }).click()
-  await expect(page.getByText('Categoria aplicada a 2 lançamentos.')).toBeVisible()
+  await expect(grupo.getByRole('radio', { checked: true }).first()).toContainText('Compras online') // sugestão
+  await expect(grupo.getByRole('checkbox', { name: 'Lembrar para as próximas compras aqui' })).toBeChecked()
+  await page.getByRole('button', { name: 'Salvar os 2' }).click()
+  await expect(page.getByText('2 lançamentos revisados.')).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: 'AMAZON BR' })).toHaveCount(0)
   await expect(page.getByRole('listitem').filter({ hasText: 'Loja Desconhecida' })).toBeVisible()
   const rules = await edu.from('category_rules').select('pattern')

@@ -1,3 +1,4 @@
+import { comFiltros } from './lancFiltros'
 import { expect, test, type Page } from '@playwright/test'
 import { PASSWORD, USERS, resetFixtures, signIn } from '../db/helpers'
 import { todayInSaoPaulo } from '../../src/lib/dates'
@@ -101,11 +102,12 @@ test('busca por valor e por período em todos os meses', async ({ page }) => {
   await expect(page.getByText('Loja Recente')).toBeVisible()
   await expect(page.getByText('Outra Coisa')).toHaveCount(0)
   await expect(page.getByText('Mercado Antigo')).toHaveCount(0)
-  await page.getByRole('button', { name: /^Mais opções/ }).click()
-  await page.getByRole('button', { name: /^Filtros/ }).click()
-  await page.getByLabel('De', { exact: true }).fill(old)
+  await comFiltros(page, async (a) => {
+    await a.getByLabel('Período').selectOption('datas')
+    await a.getByLabel('De', { exact: true }).fill(old)
+  })
   await expect(page.getByText('Mercado Antigo')).toBeVisible()
-  await expect(page.getByText('em todos os meses')).toBeVisible()
+  await expect(page.getByText(/em todos os meses\./)).toBeVisible()
   await page.getByRole('button', { name: 'Limpar período' }).click()
   await expect(page.getByText('Mercado Antigo')).toHaveCount(0)
 })

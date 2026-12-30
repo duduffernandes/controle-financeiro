@@ -7,7 +7,7 @@ import { Money } from '../Money'
 import { Notice } from '../ui'
 import { BarraAlvo } from '../home/Caixa'
 import type { Analise } from './useAnalise'
-import { Box, Pct, groupInfo, listLink, mon } from './parts'
+import { Box, OndeFoi, Pct, groupInfo, listLink, mon } from './parts'
 
 /** Visão geral: Mês × média, Pra onde foi, Sobra do mês, custo de 12 meses e o que puxou o mês. */
 export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view: CostView; month: YearMonth; today: string; window: number }) {
@@ -59,7 +59,7 @@ export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view
           )}
         </Box>
 
-        <OndeFoi groups={a.spentGroups} cats={cats} view={view} month={month} subtitle={`${monthLabel(month)}${a.isCurrent ? ' até hoje' : ''}`} />
+        <OndeFoi linkOf={(id) => listLink(view, month, id)} groups={a.spentGroups} cats={cats} subtitle={`${monthLabel(month)}${a.isCurrent ? ' até hoje' : ''}`} />
 
         {flow ? (
           <Box id="an-sobra" title="Sobra do mês" icon="coins" note="das suas contas">
@@ -144,45 +144,3 @@ function Drivers({ title, list, pctOf, cats, view, month }: {
 }
 
 /** Pra onde foi: rosca pequena com os 5 maiores grupos e "Outras"; cada nome abre os lançamentos. */
-function OndeFoi({ groups, cats, view, month, subtitle }: {
-  groups: { categoryId: string | null; current: number }[]; cats: Parameters<typeof groupInfo>[0]; view: CostView; month: YearMonth; subtitle: string
-}) {
-  const items = groups.filter((g) => g.current > 0)
-  const total = items.reduce((t, g) => t + g.current, 0)
-  const top = items.slice(0, 5)
-  const rest = total - top.reduce((t, g) => t + g.current, 0)
-  const slices = [...top.map((g) => ({ ...groupInfo(cats, g.categoryId), id: g.categoryId, cents: g.current })), ...(rest > 0 ? [{ name: 'Outras', icon: 'dots', color: 'slate', id: undefined, cents: rest }] : [])]
-  const R = 42
-  const C = 2 * Math.PI * R
-  let acc = 0
-  return (
-    <Box id="an-onde" title="Pra onde foi o dinheiro" icon="pie" note={subtitle}>
-      {total === 0 ? <p className="text-sm text-muted">Nenhum gasto neste mês ainda.</p> : (
-        <div className="flex min-w-0 items-center gap-4">
-          <svg viewBox="0 0 110 110" width="110" height="110" aria-hidden="true" className="shrink-0 -rotate-90">
-            {slices.map((sl) => {
-              const len = (sl.cents / total) * C
-              const el = <circle key={sl.name} data-color={sl.color} cx="55" cy="55" r={R} fill="none" strokeWidth="16"
-                stroke="var(--dot-fg)" strokeDasharray={`${Math.max(0, len - 2)} ${C}`} strokeDashoffset={-acc} />
-              acc += len
-              return el
-            })}
-          </svg>
-          <ul className="flex min-w-0 flex-1 flex-col text-sm">
-            {slices.map((sl) => (
-              <li key={sl.name}>
-                <Link to={listLink(view, month, sl.id)} className="flex min-h-8 items-center gap-2 rounded-lg px-1 hover:bg-card2">
-                  <span aria-hidden="true" data-color={sl.color} className="size-2.5 shrink-0 rounded-sm bg-[var(--dot-fg)]" />
-                  <span className="min-w-0 flex-1 truncate">{sl.name}</span>
-                  <span className="num font-semibold">{Math.round((sl.cents / total) * 100)}%</span>
-                  <span className="sr-only">: <Money cents={sl.cents} /></span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {total > 0 && <p className="text-xs text-muted">Total <Money cents={total} className="font-semibold text-ink" /></p>}
-    </Box>
-  )
-}

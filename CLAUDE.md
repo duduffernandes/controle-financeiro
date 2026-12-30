@@ -259,8 +259,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   altura acompanha o slide visível. Início: Painel 1 = Saldo (+ previsto) e Fluxo; Painel 2 = `Analise variant="painel"`
   (4 gráficos resumidos, visão de `prefs.averageView`). (A tela `/analise` foi refeita no redesenho; o `variant="pagina"` não é mais usado.)
   (O Início com painéis foi substituído no redesenho: veja "Redesenho computador + celular".)
-- Lançamentos: ícones Transações/Categorias (radiogroup "Ver lançamentos como"), filtros presos no topo (sticky), "…" =
-  `lanc/MaisOpcoes.tsx`, aviso "N a revisar", deslizar = `lanc/SwipeRow.tsx` (Casa/Pessoal e Já revisei; ações inertes fechadas).
+- Lançamentos: deslizar = `lanc/SwipeRow.tsx` (Casa/Pessoal e Já revisei; ações inertes fechadas). O resto foi refeito no redesenho.
 - Início só com RESUMOS (pedido do Eduardo): `home/SaldoResumo.tsx` (saldo + selo, "Livre após faturas", "Previsto p/ dd/mm";
   `useSaldoContas` em `Painel.tsx`) e `home/AnaliseResumo.tsx` (Mês contra a média com barras, custo por mês, 6 maiores de
   "Pra onde foi" e as 6 maiores variações em %, para cima ou para baixo — `src/domain/variations.ts`). A visão completa (saldo com 90 dias, previsto detalhado, gráficos que
@@ -277,7 +276,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   telas aprovadas em `docs/superpowers/specs/telas-redesign/`. Trabalho no ramo `redesenho`; vai para `main` tela por tela, só com o ok do Eduardo.
 - Nomes: "Importar arquivo" (não "Importar extrato"), "Planejamento" (curto "Planos"); rota `/planejar` continua. App instalado = "Finanças FW".
 - Peças de layout em `src/components/layout/`: `SectionTabs` (+ `pickTab`), `Sheet` (janela que sobe de baixo no celular; ao lado/centro no
-  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas entram em `WIDE` (`Layout.tsx`, até 1280 px).
+  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos) entram em `WIDE` (`Layout.tsx`, até 1280 px).
 - Letra por aparelho: `cf-prefs.fontScale` (Normal/Grande/Maior = 100/112,5/125% na raiz), em Ajustes → Aparência.
 - `user_preferences`: `weather_city` (clima do Início, Open-Meteo — só o nome da cidade sai do aparelho; CSP libera só os 2 hosts),
   `muted_notices` (tipos de aviso desligados, `NOTICE_TYPES`), `seen_notices` (vistos: `seenKey` = chave|aaaa-mm, volta no mês seguinte),
@@ -297,6 +296,17 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   Evolução e Sobra usam só as contas corrente/dinheiro (não mudam com a visão; na visão Casa a Sobra não aparece).
   Por categoria: tabela + detalhe ao lado no computador; lista + `Sheet` no celular (`useMedia`). O saldo completo saiu da Análise:
   fica no "Ver detalhes" das caixas do Início. `ColumnChart` aceita `href` (barra abre os lançamentos), `tone`, `labels` e valores negativos.
+- Lançamentos (`src/pages/Lancamentos.tsx`, `src/components/lanc/`): abas `?aba=transacoes|categorias|revisar|recorrentes` (o antigo
+  `?revisar=1` abre A revisar). Filtros (`Filtros.tsx`: Origem, Cartão, Tipo, Pessoal/Casa, Categoria, Só sem categoria, Período) ficam
+  na coluna ao lado no computador e na janela "Filtros" no celular (chips "Tirar o filtro X" embaixo da busca). Lista (`Lista.tsx`) em
+  tabela no computador; tocar num lançamento abre `Sheet` com `LancamentoForm onDone` (a página `/lancamentos/:id` continua).
+  Seleção: caixinhas no computador; no celular "Selecionar vários" ou segurar 500 ms (`SwipeRow onLongPress`); barra `BarraSelecao.tsx`.
+  Categorias: cartão por grupo com `BarraAlvo`, orçamento pessoal e subcategorias, + `OndeFoi` (de `analise/parts.tsx`); conta pela data da compra.
+  A revisar: por loja, 3 chips de categoria + "Outra categoria", Pessoal/Casa, "Lembrar para as próximas compras aqui" (regra), "Salvar os N".
+  Recorrentes: `src/domain/recurring.ts` (`detectRecurring`: gasto sem parcela, ≥ 3 meses seguidos nos últimos 6, uma cobrança por mês,
+  ±35% da mediana; selos aumentou/varia/parou?/conta fixa/parecido). "Não é recorrente" grava `dismissed` `rec-nao:<loja>`; "Marcar como
+  cancelada" grava `rec-cancelada:<aaaa-mm>:<loja>` (volta se cobrar de novo depois); "Virar conta fixa" abre o `BillForm` preenchido.
+  `Sheet` devolve o foco a quem abriu.
 - **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
 ## Lembretes no celular (Web Push)

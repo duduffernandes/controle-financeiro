@@ -111,22 +111,13 @@ test('computador: ir para o último gráfico não corta o que está ao lado', as
   }
 })
 
-test('Lançamentos: ícones Transações/Categorias, aviso "a revisar", filtros fixos e deslizar para o lado', async ({ page }, info) => {
+test('Lançamentos: abas, contagem "a revisar" e deslizar para o lado', async ({ page }, info) => {
   await seed()
   await login(page)
   await page.goto('./#/lancamentos')
-  const como = page.getByRole('radiogroup', { name: 'Ver lançamentos como' })
-  await expect(como.getByRole('radio', { name: 'Transações' })).toHaveAttribute('aria-checked', 'true')
-
-  await page.getByRole('button', { name: /1 lançamento a revisar/ }).click()
-  await expect(page).toHaveURL(/revisar=1/)
-  await page.getByRole('button', { name: /Voltar ao mês/ }).click()
-
-  // Filtros ficam no topo ao rolar
-  await page.mouse.move(380, 500)
-  await page.mouse.wheel(0, 900)
-  await expect.poll(async () => (await page.getByRole('radiogroup', { name: 'Origem' }).boundingBox())?.y ?? -1).toBeGreaterThanOrEqual(0)
-  await expect.poll(async () => (await page.getByRole('radiogroup', { name: 'Origem' }).boundingBox())?.y ?? 999).toBeLessThan(140)
+  const abas = page.getByRole('navigation', { name: 'Seções dos lançamentos' })
+  await expect(abas.getByRole('button', { name: 'Transações' })).toHaveAttribute('aria-current', 'page')
+  await expect(abas.getByRole('button', { name: 'A revisar (1)' })).toBeVisible()
 
   if (info.project.name === 'celular-390') {
     // Deslizar o lançamento para a esquerda mostra "Casa" e "Já revisei"
@@ -144,14 +135,12 @@ test('Lançamentos: ícones Transações/Categorias, aviso "a revisar", filtros 
     await expect(revisei).toBeVisible()
     await revisei.click()
     await expect(page.getByText('Marcado como revisado (1).')).toBeVisible()
-    await expect(page.getByRole('button', { name: /a revisar/ })).toHaveCount(0)
+    await expect(abas.getByRole('button', { name: 'A revisar' })).toBeVisible()
   }
 
-  await como.getByRole('radio', { name: 'Categorias' }).click()
+  await abas.getByRole('button', { name: 'Categorias' }).click()
   await expect(page).toHaveURL(/aba=categorias/)
-  // O "…" fica na mesma linha do mês (não sozinho embaixo)
-  const [mes, mais] = [await page.getByRole('button', { name: 'Mês anterior' }).first().boundingBox(), await page.getByRole('button', { name: /^Mais opções/ }).boundingBox()]
-  expect(Math.abs((mes?.y ?? 0) - (mais?.y ?? 999))).toBeLessThan(12)
+  await expect(abas.getByRole('button', { name: 'Categorias' })).toBeInViewport()
   expect(await noHorizontalScroll(page)).toBe(true)
 })
 
