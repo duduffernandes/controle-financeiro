@@ -279,9 +279,10 @@ export function Lancamentos() {
                 ? <MonthPicker value={dueMonth} onChange={(m) => setParam('fatura', m)} prefix="Fatura que vence em" />
                 : <MonthPicker value={month} onChange={setMonth} />}
             </div>
-            <div className={`flex items-center gap-2 ${tab === 'transacoes' ? 'min-w-[12rem] flex-1' : 'ml-auto'}`}>
+            {/* Celular: mês e "…" na mesma linha; a busca ocupa a linha de baixo */}
+            <div className="contents sm:flex sm:min-w-[12rem] sm:flex-1 sm:items-center sm:gap-2">
               {tab === 'transacoes' ? (
-                <label className="relative flex min-w-0 grow items-center">
+                <label className="relative order-last flex w-full min-w-0 items-center sm:order-none sm:w-auto sm:grow">
                   <span className="sr-only">Buscar</span>
                   <Icon name="search" size={18} className="pointer-events-none absolute left-3 text-muted" />
                   <input type="search" value={query} onChange={(e) => { setQuery(e.target.value); if (e.target.value.trim() === '') setAllMonths(false) }}
@@ -289,9 +290,9 @@ export function Lancamentos() {
                     className="min-h-11 w-full rounded-full border border-line bg-card pl-9 pr-3 text-base" />
                 </label>
               ) : null}
-              <MaisOpcoes filtros={tab === 'transacoes' ? { open: filtersOpen, count: activeFilters, toggle: () => setFiltersOpen((v) => !v) } : null}
+              <div className="ml-auto sm:ml-0"><MaisOpcoes filtros={tab === 'transacoes' ? { open: filtersOpen, count: activeFilters, toggle: () => setFiltersOpen((v) => !v) } : null}
                 importar={!viewingOther}
-                selecionar={editable ? { on: selecting, toggle: () => { setSelecting(!selecting); setSelected(new Set()) } } : null} />
+                selecionar={editable ? { on: selecting, toggle: () => { setSelecting(!selecting); setSelected(new Set()) } } : null} /></div>
             </div>
           </div>
           <div role="radiogroup" aria-label="Origem" className="grid grid-cols-3 rounded-full bg-card p-1 shadow-sm sm:max-w-md">
