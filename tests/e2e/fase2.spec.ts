@@ -6,7 +6,7 @@ async function login(page: Page, who: 'eduardo' | 'camila') {
   await page.getByLabel('E-mail').fill(USERS[who])
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite),/ })).toBeVisible()
 }
 
 test('gasto da Casa aparece para o outro só com os campos permitidos', async ({ page }, info) => {

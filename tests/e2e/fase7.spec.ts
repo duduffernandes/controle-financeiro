@@ -8,7 +8,7 @@ async function login(page: Page) {
   await page.getByLabel('E-mail').fill(USERS.camila)
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite),/ })).toBeVisible()
 }
 
 test.beforeEach(async () => {

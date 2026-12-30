@@ -10,7 +10,7 @@ test('Camila entra, vê o aviso de privacidade, recarrega sem erro e sai limpand
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
 
-  await expect(page.getByRole('heading', { name: 'Olá, Camila' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Camila$/ })).toBeVisible()
   await expect(page.getByText('Eduardo pode ver seus dados pessoais (sem editar).')).toBeVisible()
 
   // Navegação e recarga em rota interna não dão 404.
@@ -32,7 +32,7 @@ test('Eduardo (administrador) vê a seção de permissões, bloqueada até ativa
   await page.getByLabel('E-mail').fill(USERS.eduardo)
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: 'Olá, Eduardo' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Eduardo$/ })).toBeVisible()
   await expect(page.getByText('Camila não vê seus dados pessoais.', { exact: false })).toBeVisible()
 
   await page.goto('./#/ajustes')

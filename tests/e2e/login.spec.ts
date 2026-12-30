@@ -20,7 +20,7 @@ test('login com o nome em destaque, leão e mostrar senha', async ({ page }) => 
   await expect(page.getByRole('button', { name: 'Esconder' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByLabel('E-mail').fill(USERS.eduardo)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite),/ })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
 

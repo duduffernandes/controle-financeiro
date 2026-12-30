@@ -90,11 +90,14 @@ export function useSaldoContas(meId: string, at: string) {
   return { data, loading: accounts.isPending || txs.isPending }
 }
 
-export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, saved }: {
+export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, saved, alwaysOpen = false }: {
   meId: string; at: string; isCurrent: boolean; bank: Cents; available: Cents; billsDue: Cents; saved: Cents
+  /** Dentro da janela "Ver detalhes": já aberto, sem o botão */
+  alwaysOpen?: boolean
 }) {
   const { data, loading } = useSaldoContas(meId, at)
-  const [open, setOpen] = useState(false)
+  const [opened, setOpen] = useState(false)
+  const open = alwaysOpen || opened
 
   if (loading) return <Esqueleto linhas={1} />
   if (!data.hasAny) {
@@ -104,7 +107,7 @@ export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, sa
   const title = data.accounts > 1 ? 'Saldo nas contas' : 'Saldo na conta'
 
   return (
-    <Card aria-labelledby="saldo-cc" className={`flex min-w-0 flex-col gap-2 bg-gradient-to-br from-card to-card2 ${open ? 'col-span-2' : ''}`}>
+    <Card aria-labelledby="saldo-cc" className={`flex min-w-0 flex-col gap-2 bg-gradient-to-br from-card to-card2 ${open && !alwaysOpen ? 'col-span-2' : ''}`}>
       <h2 id="saldo-cc" className="flex items-center gap-2 text-sm font-semibold text-muted"><Icon name="wallet" size={18} className="shrink-0 text-brand" />{title}</h2>
       <p className="leading-none"><Money cents={bank} size="tile" /></p>
       {isCurrent ? (
@@ -113,7 +116,7 @@ export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, sa
         </p>
       ) : <p className="text-sm text-muted">no fim de {monthLabel(monthOf(at)).toLowerCase()}</p>}
       <p><Delta vs={data.vs} goodWhen="up" compact /></p>
-      <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo" controls="saldo-cc-detalhes" />
+      {!alwaysOpen && <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo" controls="saldo-cc-detalhes" />}
       {open && <div id="saldo-cc-detalhes" className="flex flex-col gap-4">
       {data.vs.average !== null && (
         <p className="text-sm text-muted">
@@ -122,7 +125,7 @@ export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, sa
       )}
       {isCurrent && (
         <p className="text-sm text-muted">
-          Livre = saldo{data.cashTotal ? ' + dinheiro' : ''} − faturas em aberto − contas até o fim do mês{billsDue > 0 && <> (<Money cents={billsDue} />)</>}.
+          Livre = saldo da conta corrente − faturas em aberto − contas até o fim do mês{billsDue > 0 && <> (<Money cents={billsDue} />)</>}.
         </p>
       )}
       {data.series.length > 1 && (
@@ -152,7 +155,8 @@ export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, sa
 // ----------------------------------------------------------------------------
 // Faturas de cada cartão: resumidas, com detalhes ao abrir
 // ----------------------------------------------------------------------------
-export function FaturasCartoes({ meId, today, at, isCurrent }: { meId: string; today: string; at: string; isCurrent: boolean }) {
+/** Cada cartão ativo com o resumo da fatura na data escolhida e as faturas fechadas/aberta de hoje. */
+export function useCardList(meId: string, today: string, at: string, isCurrent: boolean) {
   const { prefs } = usePrefs()
   const cards = useCards(meId)
   const accounts = useAccounts(meId)
@@ -171,8 +175,12 @@ export function FaturasCartoes({ meId, today, at, isCurrent }: { meId: string; t
       return { card: c, s, closed, open, chosen }
     })
   }, [cards.data, txs.data, today, at, isCurrent, window])
+  return { list, accounts: accounts.data ?? [], loading: cards.isPending || txs.isPending }
+}
 
-  if (cards.isPending || txs.isPending || list.length === 0) return null
+export function FaturasCartoes({ meId, today, at, isCurrent }: { meId: string; today: string; at: string; isCurrent: boolean }) {
+  const { list, accounts, loading } = useCardList(meId, today, at, isCurrent)
+  if (loading || list.length === 0) return null
   const totalOpen = list.reduce((s, x) => s + x.s.total, 0)
 
   return (
@@ -182,7 +190,7 @@ export function FaturasCartoes({ meId, today, at, isCurrent }: { meId: string; t
         {list.length > 1 && <span className="text-sm text-muted">Total: <Money cents={totalOpen} className="font-medium text-ink" /></span>}
       </div>
       <ul className={`grid gap-3 ${list.length > 1 ? 'md:grid-cols-2' : ''}`}>
-        {list.map((x) => <CartaoResumo key={x.card.id} {...x} accounts={accounts.data ?? []} isCurrent={isCurrent} />)}
+        {list.map((x) => <CartaoResumo key={x.card.id} {...x} accounts={accounts} isCurrent={isCurrent} />)}
       </ul>
     </section>
   )
@@ -192,10 +200,6 @@ function CartaoResumo({ card, s, closed, open, chosen, accounts, isCurrent }: {
   card: CardRow; s: ReturnType<typeof cardSummary>; closed: Invoice[]; open: Invoice | null; chosen: Invoice | null; accounts: AccountRow[]; isCurrent: boolean
 }) {
   const [expanded, setExpanded] = useState(false)
-  const columns: Column[] = [
-    ...s.history.map((h) => ({ key: h.month, label: shortMonth(h.month), cents: h.total })),
-    { key: s.month, label: shortMonth(s.month), cents: s.total, highlight: true, note: isCurrent ? 'aberta, até agora' : 'escolhida' },
-  ]
   const id = `cartao-${card.id}`
   const owed = closed.reduce((t, i) => t + i.total - i.paid, 0)
   const paid = chosen !== null && chosen.total > 0 && chosen.paid >= chosen.total
@@ -222,7 +226,20 @@ function CartaoResumo({ card, s, closed, open, chosen, accounts, isCurrent }: {
         </p>
       )}
       <DetailsToggle open={expanded} onToggle={() => setExpanded(!expanded)} what={`do cartão ${card.nickname}`} controls={id} />
-      {expanded && (
+      {expanded && <CartaoDetalhes id={id} card={card} s={s} closed={closed} open={open} accounts={accounts} isCurrent={isCurrent} />}
+    </li>
+  )
+}
+
+/** O que abre em "Ver detalhes" de um cartão: comparação no mesmo ponto do ciclo, Já paguei, fechadas, gráfico e link. */
+export function CartaoDetalhes({ id, card, s, closed, open, accounts, isCurrent }: {
+  id?: string; card: CardRow; s: ReturnType<typeof cardSummary>; closed: Invoice[]; open: Invoice | null; accounts: AccountRow[]; isCurrent: boolean
+}) {
+  const columns: Column[] = [
+    ...s.history.map((h) => ({ key: h.month, label: shortMonth(h.month), cents: h.total })),
+    { key: s.month, label: shortMonth(s.month), cents: s.total, highlight: true, note: isCurrent ? 'aberta, até agora' : 'escolhida' },
+  ]
+  return (
         <div id={id} className="flex flex-col gap-3">
           <p className="text-sm text-muted">
             Fatura de {monthLabel(s.month).toLowerCase()} · fecha {formatDateBR(s.closing)} · vence {formatDateBR(s.due)}.
@@ -238,8 +255,6 @@ function CartaoResumo({ card, s, closed, open, chosen, accounts, isCurrent }: {
             Parcelas e faturas<span className="sr-only"> do cartão {card.nickname}</span>
           </Link>
         </div>
-      )}
-    </li>
   )
 }
 

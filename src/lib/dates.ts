@@ -50,3 +50,9 @@ export function greetingInSaoPaulo(now: Date = new Date()): string {
   if (hour >= 12 && hour < 18) return 'Boa tarde'
   return 'Boa noite'
 }
+
+/** "terça-feira, 29 de dezembro de 2026" */
+export function longDateBR(date: IsoDate): string {
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    .format(new Date(`${date}T12:00:00Z`))
+}

@@ -1,60 +1,48 @@
-import { useRef } from 'react'
+import { useState } from 'react'
 import { useHomePrefs } from '../../data/homePrefs'
-import { HOME_BLOCKS, HOME_SECTIONS, SECTION_GROUPS, moveBlock } from '../../domain/homeSections'
+import { HOME_BLOCKS, moveBlock, type HomeBlockKey } from '../../domain/homeSections'
 import { Icon } from '../icons'
+import { Sheet } from '../layout/Sheet'
 import { Button } from '../ui'
 
-/** Botão e janela para escolher o que aparece no Início. A escolha segue o login. */
+/** Botão e janela para escolher a ordem e quais linhas aparecem no Início. A escolha segue o login. */
 export function Personalizar() {
-  const ref = useRef<HTMLDialogElement>(null)
-  const { hidden, order, setHidden, setOrder, reset } = useHomePrefs()
+  const [open, setOpen] = useState(false)
+  const { order, isVisible, setHidden, setOrder, reset } = useHomePrefs()
   const label = (k: string) => HOME_BLOCKS.find((b) => b.key === k)?.label ?? k
-  const toggle = (key: string) => setHidden(hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key])
+  // Grava só as linhas novas (as escolhas antigas, de antes do redesenho, são convertidas aqui)
+  const toggle = (key: HomeBlockKey) => setHidden(HOME_BLOCKS.map((b) => b.key).filter((b) => (b === key ? isVisible(b) : !isVisible(b))))
   return (
     <>
-      <button type="button" onClick={() => ref.current?.showModal()} aria-label="Personalizar o Início"
-        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-semibold text-ink shadow-[var(--shadow-soft)] transition hover:bg-card2 active:scale-[.97]">
+      <button type="button" onClick={() => setOpen(true)} aria-label="Personalizar o Início"
+        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-semibold text-ink shadow-[var(--shadow-soft)] transition hover:bg-card2 active:scale-[.97] md:bg-card2">
         <Icon name="sliders" size={18} /> Personalizar
       </button>
-      <dialog ref={ref} aria-labelledby="personalizar-titulo"
-        className="m-auto w-[min(28rem,calc(100vw-2rem))] rounded-3xl bg-card p-5 text-ink shadow-xl backdrop:bg-[rgb(15_27_45/0.45)]">
-        <h2 id="personalizar-titulo" className="text-xl font-bold">Personalizar o Início</h2>
-        <p className="mt-1 text-sm text-muted">
-          Escolha o que aparece. Vale para o seu login, em qualquer aparelho. Avisos importantes e “Quem vê o quê” sempre aparecem.
-        </p>
-        <div className="mt-4 flex flex-col gap-4">
-          {SECTION_GROUPS.map((g) => (
-            <fieldset key={g.key} className="flex flex-col">
-              <legend className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">{g.label}</legend>
-              {HOME_SECTIONS.filter((s) => s.group === g.key).map((s) => (
-                <label key={s.key} className="flex min-h-12 cursor-pointer items-center gap-3 border-b border-line py-1 last:border-0">
-                  <input type="checkbox" checked={!hidden.includes(s.key)} onChange={() => toggle(s.key)} className="size-5 shrink-0 accent-[var(--color-brand)]" />
-                  <span className="font-medium">{s.label}</span>
-                </label>
-              ))}
-            </fieldset>
-          ))}
-        </div>
-        <h3 className="mt-5 font-bold">Ordem</h3>
-        <p className="text-sm text-muted">Use as setas para mudar a posição de cada bloco no Início. Dentro de um painel, deslize para o lado.</p>
-        <ol className="mt-2 flex flex-col divide-y divide-line">
+      <Sheet open={open} onClose={() => setOpen(false)} title="Personalizar o Início" side="center">
+        <p className="text-sm text-muted">Use as setas para mudar a ordem e a chave para mostrar ou esconder. Vale para o seu login. Alertas e “Quem vê o quê” sempre aparecem.</p>
+        <ol className="mt-3 flex flex-col divide-y divide-line">
           {order.map((k, i) => (
-            <li key={k} className="flex min-h-12 items-center justify-between gap-2 py-1">
+            <li key={k} className="flex min-h-14 items-center justify-between gap-2 py-1">
               <span className="font-medium"><span className="num mr-2 text-muted">{i + 1}.</span>{label(k)}</span>
-              <span className="flex shrink-0 gap-1">
+              <span className="flex shrink-0 items-center gap-1">
                 <button type="button" aria-label={`Subir ${label(k)}`} disabled={i === 0} onClick={() => setOrder(moveBlock(order, k, -1))}
                   className="flex h-11 w-11 items-center justify-center rounded-full bg-card2 disabled:opacity-40"><Icon name="up" size={18} /></button>
                 <button type="button" aria-label={`Descer ${label(k)}`} disabled={i === order.length - 1} onClick={() => setOrder(moveBlock(order, k, 1))}
                   className="flex h-11 w-11 items-center justify-center rounded-full bg-card2 disabled:opacity-40"><Icon name="down" size={18} /></button>
+                <label className="relative ml-1 flex h-11 w-14 cursor-pointer items-center justify-center">
+                  <input type="checkbox" role="switch" checked={isVisible(k)} onChange={() => toggle(k)} aria-label={`Mostrar ${label(k)}`} className="peer absolute inset-0 z-10 m-0 cursor-pointer opacity-0" />
+                  <span aria-hidden="true" className="h-7 w-12 rounded-full bg-line transition peer-checked:bg-brand peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-brand" />
+                  <span aria-hidden="true" className="absolute left-2 h-5 w-5 rounded-full bg-white shadow transition peer-checked:translate-x-5" />
+                </label>
               </span>
             </li>
           ))}
         </ol>
         <div className="mt-4 flex flex-wrap justify-between gap-2">
           <Button type="button" variant="ghost" onClick={reset}>Restaurar padrão</Button>
-          <Button type="button" onClick={() => ref.current?.close()}>Pronto</Button>
+          <Button type="button" onClick={() => setOpen(false)}>Pronto</Button>
         </div>
-      </dialog>
+      </Sheet>
     </>
   )
 }

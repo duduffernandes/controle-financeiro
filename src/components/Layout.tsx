@@ -17,6 +17,9 @@ const mainItems = [inicio, analise, lancamentos, planejar, casa]
 const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-11 items-center gap-3 rounded-full px-4 font-medium transition ${isActive ? 'bg-brand text-brand-ink shadow-sm' : 'text-ink hover:bg-card'}`
 
+/** Telas já redesenhadas para o computador: usam a largura toda (até 1280 px). As outras continuam estreitas. */
+const WIDE = new Set(['/'])
+
 export function Layout() {
   const { pathname } = useLocation()
   const onForm = pathname === '/novo' || pathname === '/importar' || pathname.startsWith('/lancamentos/')
@@ -26,7 +29,7 @@ export function Layout() {
   const tab = (i: (typeof mainItems)[number]) => (
     <li key={i.to}>
       <NavLink to={i.to} end={i.to === '/'}
-        className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[0.7rem] font-semibold leading-tight ${isActive ? 'text-brand' : 'text-muted hover:text-ink'}`}>
+        className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-0 text-[0.66rem] font-semibold leading-tight tracking-[-0.01em] ${isActive ? 'text-brand' : 'text-muted hover:text-ink'}`}>
         {({ isActive }) => (
           <>
             <span className={`flex h-8 w-12 items-center justify-center rounded-full ${isActive ? 'bg-brand text-brand-ink' : ''}`}><Icon name={i.icon} size={20} /></span>
@@ -79,7 +82,7 @@ export function Layout() {
           <Icon name="gear" size={20} />
         </NavLink>
       </div>
-      <main id="conteudo" tabIndex={-1} className="mx-auto w-full min-w-0 max-w-4xl px-4 pb-28 pt-2 md:px-8 md:pb-10 md:pt-6">
+      <main id="conteudo" tabIndex={-1} className={`mx-auto w-full min-w-0 px-4 pb-28 pt-2 md:px-8 md:pb-10 md:pt-6 ${WIDE.has(pathname) ? 'max-w-4xl lg:max-w-7xl' : 'max-w-4xl'}`}>
         <Suspense fallback={<p role="status" className="py-8 text-muted">Carregando…</p>}>
           <Outlet />
         </Suspense>

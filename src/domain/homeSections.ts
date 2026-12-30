@@ -1,59 +1,50 @@
 /**
- * Seções do Início que a pessoa pode esconder. Ficam SEMPRE visíveis (não entram aqui):
- * aviso de duas etapas, alertas (atrasada, vence hoje, orçamento) e "Quem vê o quê".
- */
-export const HOME_SECTIONS = [
-  { key: 'saldo', label: 'Saldo nas contas', group: 'painel1' },
-  { key: 'previsto', label: 'Saldo previsto para o fim do mês', group: 'painel1' },
-  { key: 'resumo', label: 'Fluxo do mês', group: 'painel1' },
-  { key: 'media', label: 'Mês contra a média', group: 'painel2' },
-  { key: 'custoMes', label: 'Meu custo por mês', group: 'painel2' },
-  { key: 'rosca', label: 'Pra onde foi o dinheiro', group: 'painel2' },
-  { key: 'categorias', label: 'Categorias contra a média', group: 'painel2' },
-  { key: 'faturas', label: 'Faturas dos cartões', group: 'outros' },
-  { key: 'dias30', label: 'Próximos 30 dias', group: 'outros' },
-  { key: 'sugestao', label: 'Principal sugestão', group: 'outros' },
-] as const
-
-/** Grupos da tela Personalizar: os dois painéis deslizantes e os outros blocos. */
-export const SECTION_GROUPS = [
-  { key: 'painel1', label: 'Painel 1: saldo e fluxo' },
-  { key: 'painel2', label: 'Painel 2: análise rápida' },
-  { key: 'outros', label: 'Outros blocos' },
-] as const
-
-export type HomeSectionKey = (typeof HOME_SECTIONS)[number]['key']
-
-/** Seções a mostrar. Chave desconhecida é ignorada; seção nova aparece por padrão. */
-export function visibleSections(hidden: readonly string[]): Set<HomeSectionKey> {
-  const h = new Set(hidden)
-  return new Set(HOME_SECTIONS.map((s) => s.key).filter((k) => !h.has(k)))
-}
-
-/**
- * Blocos do Início que a pessoa pode reordenar (setas em Personalizar). Cada painel deslizante é um bloco só,
- * com os seus slides dentro. Aviso de duas etapas, alertas e "Quem vê o quê" ficam sempre no lugar.
+ * Linhas do Início (redesenho): a pessoa escolhe a ordem e quais aparecem. Ficam SEMPRE visíveis (não
+ * entram aqui): aviso de duas etapas, a caixa de Alertas e "Quem vê o quê".
  */
 export const HOME_BLOCKS = [
-  { key: 'saldo', label: 'Painel 1: saldo e fluxo do mês' },
+  { key: 'contas', label: 'Detalhes das contas' },
   { key: 'faturas', label: 'Faturas dos cartões' },
-  { key: 'analise', label: 'Painel 2: análise rápida' },
-  { key: 'dias30', label: 'Próximos 30 dias' },
-  { key: 'sugestao', label: 'Principal sugestão' },
+  { key: 'analise', label: 'Análise rápida' },
+  { key: 'planejamento', label: 'Planejamento' },
+  { key: 'sugestoes', label: 'Sugestões' },
 ] as const
 
 export type HomeBlockKey = (typeof HOME_BLOCKS)[number]['key']
+/** Hoje uma seção = uma linha (o nome antigo continua para quem já usa `isVisible`). */
+export type HomeSectionKey = HomeBlockKey
 
-/** Ordem a mostrar: a escolhida (sem repetidas nem desconhecidas) e depois as que faltam, na ordem padrão. */
+/** Escolhas guardadas antes do redesenho: caixas antigas → linha nova. */
+const OLD: Record<string, HomeBlockKey> = {
+  saldo: 'contas', previsto: 'contas', resumo: 'contas',
+  media: 'analise', custoMes: 'analise', rosca: 'analise', categorias: 'analise',
+  dias30: 'planejamento', sugestao: 'sugestoes',
+}
+const KNOWN = new Set<string>(HOME_BLOCKS.map((b) => b.key))
+
+/** Linhas a mostrar. Chave desconhecida é ignorada; uma linha antiga só some se TODAS as caixas dela estavam escondidas. */
+export function visibleSections(hidden: readonly string[]): Set<HomeBlockKey> {
+  const h = new Set(hidden)
+  const off = new Set<HomeBlockKey>(hidden.filter((k) => KNOWN.has(k)) as HomeBlockKey[])
+  for (const row of new Set(Object.values(OLD))) {
+    const olds = Object.keys(OLD).filter((k) => OLD[k] === row)
+    if (olds.every((k) => h.has(k))) off.add(row)
+  }
+  return new Set(HOME_BLOCKS.map((b) => b.key).filter((k) => !off.has(k)))
+}
+
+/** Ordem a mostrar: a escolhida (sem repetidas nem desconhecidas; nomes antigos convertidos) e depois as que faltam. */
 export function orderedBlocks(order: readonly string[]): HomeBlockKey[] {
-  const known = new Set<string>(HOME_BLOCKS.map((b) => b.key))
   const out: HomeBlockKey[] = []
-  for (const k of order) if (known.has(k) && !out.includes(k as HomeBlockKey)) out.push(k as HomeBlockKey)
+  for (const raw of order) {
+    const k = KNOWN.has(raw) ? (raw as HomeBlockKey) : OLD[raw]
+    if (k && !out.includes(k)) out.push(k)
+  }
   for (const b of HOME_BLOCKS) if (!out.includes(b.key)) out.push(b.key)
   return out
 }
 
-/** Sobe (-1) ou desce (+1) um bloco uma posição. */
+/** Sobe (-1) ou desce (+1) uma linha uma posição. */
 export function moveBlock(order: readonly string[], key: HomeBlockKey, dir: -1 | 1): HomeBlockKey[] {
   const list = orderedBlocks(order)
   const i = list.indexOf(key)

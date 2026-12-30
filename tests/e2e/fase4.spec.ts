@@ -7,7 +7,7 @@ async function login(page: Page, who: 'eduardo' | 'camila') {
   await page.getByLabel('E-mail').fill(USERS[who])
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite),/ })).toBeVisible()
 }
 
 async function seed(c: SupabaseClient, rows: Record<string, unknown>[]) {

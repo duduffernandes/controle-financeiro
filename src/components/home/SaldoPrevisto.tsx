@@ -8,7 +8,7 @@ import type { VsAverage } from '../../domain/dashboard'
 import type { Cents } from '../../lib/money'
 
 /** Saldo previsto para o fim do mês (mês atual, estimativa) ou saldo no fim do mês (mês passado, real). */
-export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projected, monthName, endDay, vs, isCurrent, usesPlans = false }: {
+export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projected, monthName, endDay, vs, isCurrent, usesPlans = false, alwaysOpen = false }: {
   balance: Cents; expectedIncome: Cents; bills: Cents; invoices: Cents; projected: Cents; monthName: string
   /** "31/12" */
   endDay: string
@@ -16,8 +16,11 @@ export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projec
   isCurrent: boolean
   /** A receita vem das entradas previstas (Planejar → Entradas), não da média */
   usesPlans?: boolean
+  /** Dentro da janela "Ver detalhes": já aberto, sem o botão */
+  alwaysOpen?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  const [opened, setOpen] = useState(false)
+  const open = alwaysOpen || opened
   const line = (label: string, cents: Cents, sign: '+' | '−' | '') => (
     <li className="flex justify-between gap-2 py-1.5">
       <span className="text-muted">{label}</span>
@@ -25,14 +28,14 @@ export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projec
     </li>
   )
   return (
-    <Card aria-labelledby="saldo-previsto" className={`flex min-w-0 flex-col gap-2 ${open ? 'col-span-2' : ''}`}>
+    <Card aria-labelledby="saldo-previsto" className={`flex min-w-0 flex-col gap-2 ${open && !alwaysOpen ? 'col-span-2' : ''}`}>
       <h2 id="saldo-previsto" className="flex items-center gap-2 text-sm font-semibold text-muted">
         <Icon name="calendar" size={18} className="shrink-0 text-brand" />{isCurrent ? `Previsto para ${endDay}` : 'Saldo no fim do mês'}
       </h2>
       <p className={`leading-none ${projected < 0 ? 'text-bad' : ''}`}><Money cents={projected} size="tile" /></p>
       <p className="text-sm text-muted">{isCurrent ? 'estimativa do saldo no fim do mês' : `saldo real em ${endDay}`}</p>
       <p><Delta vs={vs} goodWhen="up" compact /></p>
-      {isCurrent && <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo previsto" controls="saldo-previsto-detalhes" />}
+      {isCurrent && !alwaysOpen && <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo previsto" controls="saldo-previsto-detalhes" />}
       {isCurrent && open && <div id="saldo-previsto-detalhes" className="flex flex-col gap-2">
       <p className="text-xs text-muted">
         Estimativa para o fim de {monthName.toLowerCase()}, {usesPlans ? 'com as suas entradas previstas.' : 'com base na sua média de receitas.'}{' '}
@@ -40,7 +43,7 @@ export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projec
       </p>
       {vs.average !== null && <p className="text-xs text-muted">Média do saldo no fim dos {vs.periods} {vs.periods === 1 ? 'mês anterior' : 'meses anteriores'} com dados: <Money cents={vs.average} />.</p>}
       <ul className="divide-y divide-line text-sm">
-        {line('Saldo hoje (corrente + dinheiro)', balance, '')}
+        {line('Saldo hoje (conta corrente)', balance, '')}
         {line(usesPlans ? 'Entradas previstas que faltam' : 'Receita que ainda costuma entrar', expectedIncome, '+')}
         {line('Contas até o fim do mês', bills, '−')}
         {line('Faturas que vencem no mês', invoices, '−')}

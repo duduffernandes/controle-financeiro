@@ -4,7 +4,6 @@ import { useCategories, useTransactions } from '../../data/finance'
 import { compareMonth, costByCategory, cutoffDate, type Driver } from '../../domain/average'
 import { labelOf } from '../../domain/categoryTree'
 import { monthSeries } from '../../domain/dashboard'
-import type { HomeSectionKey } from '../../domain/homeSections'
 import { monthLabel, monthOf, type YearMonth } from '../../lib/months'
 import { usePrefs } from '../../lib/PrefsContext'
 import { ColumnChart } from '../charts'
@@ -23,8 +22,11 @@ const short = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${y
  * Análise do mês (Meu/Casa, 3/6/12 meses, mês escolhido) com as quatro seções que a pessoa pode esconder:
  * Mês contra a média, Meu custo por mês, Pra onde foi o dinheiro e Categorias contra a média.
  */
+/** Os quatro gráficos da análise (a tela Análise mostra todos; o Início, a linha inteira ou nada). */
+export type AnaliseKey = 'media' | 'custoMes' | 'rosca' | 'categorias'
+
 export function Analise({ meId, today, month, householdLoading, isVisible, variant = 'pagina' }: {
-  meId: string; today: string; month: YearMonth; householdLoading: boolean; isVisible: (k: HomeSectionKey) => boolean
+  meId: string; today: string; month: YearMonth; householdLoading: boolean; isVisible: (k: AnaliseKey) => boolean
   /** "painel": Início, um gráfico por slide e o essencial; "pagina": tela Análise, tudo e Meu/Casa */
   variant?: 'painel' | 'pagina'
 }) {
@@ -201,7 +203,7 @@ export function Analise({ meId, today, month, householdLoading, isVisible, varia
             Ver tudo em Análise ›
           </Link>
         </div>
-        <Carrossel label="Gráficos da análise rápida" slides={short} />
+        <Carrossel label="Gráficos da análise rápida" slides={short} cols={3} />
       </section>
     )
   }

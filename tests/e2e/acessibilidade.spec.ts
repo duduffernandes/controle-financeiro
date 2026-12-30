@@ -34,7 +34,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.getByLabel('E-mail').fill(USERS.eduardo)
     await page.getByLabel('Senha').fill(PASSWORD)
     await page.getByRole('button', { name: 'Entrar' }).click()
-    await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+    await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite),/ })).toBeVisible()
     for (const p of PAGES) {
       await page.goto(`./#/${p}`)
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible()

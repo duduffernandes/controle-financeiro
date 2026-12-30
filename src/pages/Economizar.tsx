@@ -15,18 +15,15 @@ import { monthOf } from '../lib/months'
 const addDays = (iso: string, d: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10)
 
 /** Aba Economizar de Planejar: meta mais próxima no topo e as sugestões de economia (Meu ou Casa). */
-export function Economizar({ view }: { view: SaveView }) {
-  const { meId } = useViewer()
-  const s = useSavings(view)
+/** Vou fazer / Adiar 30 dias / Ignorar uma sugestão (guarda só a decisão). */
+export function useActOnSaving(view: SaveView, today: string) {
   const decide = useDecideSuggestion()
   const toast = useToast()
-  const [showHidden, setShowHidden] = useState(false)
-
-  function act(sug: Saving, status: 'doing' | 'snoozed' | 'ignored') {
+  const act = (sug: Saving, status: 'doing' | 'snoozed' | 'ignored') => {
     decide.mutate({
       upsert: {
-        view, key: sug.key, status, snoozed_until: status === 'snoozed' ? addDays(s.today, 30) : null, title: sug.title,
-        baseline_cents: sug.baseline, estimate_cents: sug.monthly, target: sug.target, started_on: s.today,
+        view, key: sug.key, status, snoozed_until: status === 'snoozed' ? addDays(today, 30) : null, title: sug.title,
+        baseline_cents: sug.baseline, estimate_cents: sug.monthly, target: sug.target, started_on: today,
       },
     }, {
       onSuccess: () => toast({
@@ -35,6 +32,15 @@ export function Economizar({ view }: { view: SaveView }) {
       onError: () => toast({ message: 'Não foi possível salvar.' }),
     })
   }
+  return Object.assign(act, { busy: decide.isPending, decide })
+}
+
+export function Economizar({ view }: { view: SaveView }) {
+  const { meId } = useViewer()
+  const s = useSavings(view)
+  const [showHidden, setShowHidden] = useState(false)
+
+  const act = useActOnSaving(view, s.today)
 
   return (
     <div className="flex min-w-0 flex-col gap-5">
@@ -56,7 +62,7 @@ export function Economizar({ view }: { view: SaveView }) {
             </Notice>
           ) : (
             <ol className="flex flex-col gap-3" aria-label="Sugestões">
-              {s.top.map((sug) => <SavingCard key={sug.key} sug={sug} view={view} itemsById={s.itemsById} onAct={(st) => act(sug, st)} busy={decide.isPending} />)}
+              {s.top.map((sug) => <SavingCard key={sug.key} sug={sug} view={view} itemsById={s.itemsById} onAct={(st) => act(sug, st)} busy={act.busy} />)}
             </ol>
           )}
           {s.more > 0 && <p className="text-sm text-muted">Mais {s.more} sugest{s.more > 1 ? 'ões' : 'ão'} aparece{s.more > 1 ? 'm' : ''} quando você decidir sobre estas.</p>}
@@ -75,7 +81,7 @@ export function Economizar({ view }: { view: SaveView }) {
                             : <>Ainda não caiu: no último mês foram <Money cents={result.lastMonth ?? 0} />, contra <Money cents={action.baseline_cents ?? 0} /> antes.</>}
                       {action.estimate_cents !== null && <span className="text-muted"> (estimativa era <Money cents={action.estimate_cents} />/mês)</span>}
                     </span>
-                    <Button variant="ghost" className="w-fit" onClick={() => decide.mutate({ remove: action.id })}>Parar de acompanhar</Button>
+                    <Button variant="ghost" className="w-fit" onClick={() => act.decide.mutate({ remove: action.id })}>Parar de acompanhar</Button>
                   </li>
                 ))}
               </ul>
@@ -92,7 +98,7 @@ export function Economizar({ view }: { view: SaveView }) {
                   {s.hidden.map((a) => (
                     <li key={a.id} className="flex flex-wrap items-center justify-between gap-2">
                       <span>{a.title} · {a.status === 'ignored' ? 'ignorada' : `adiada até ${formatDateBR(a.snoozed_until ?? '')}`}</span>
-                      <Button variant="ghost" onClick={() => decide.mutate({ remove: a.id })}>Voltar a mostrar</Button>
+                      <Button variant="ghost" onClick={() => act.decide.mutate({ remove: a.id })}>Voltar a mostrar</Button>
                     </li>
                   ))}
                 </ul>

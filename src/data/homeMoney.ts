@@ -105,6 +105,11 @@ export function useHomeMoney(ref?: string) {
 
 /** Orçamentos do mês em 80% ou mais (meus e da Casa). */
 export function useBudgetAlerts(today: string) {
+  return useMonthBudgets(today).filter((a) => a.st.level !== 'ok')
+}
+
+/** Todos os orçamentos do mês (meus e da Casa) com o quanto já foi usado. */
+export function useMonthBudgets(today: string) {
   const { status } = useAuth()
   const meId = status.kind === 'ready' ? status.session.user.id : null
   const budgets = useBudgets()
@@ -117,5 +122,4 @@ export function useBudgetAlerts(today: string) {
       const src = b.scope === 'household' ? house : personal
       return { b, st: budgetStatus(src.byCategory.get(b.category_id)?.get(month) ?? 0, b.limit_cents, month, today) }
     })
-    .filter((a) => a.st.level !== 'ok')
 }

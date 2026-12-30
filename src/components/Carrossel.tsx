@@ -8,25 +8,25 @@ export interface Slide { key: string; name: string; node: ReactNode }
  * Painel deslizante: cada caixa ocupa a largura toda no celular (a próxima só aparece ao deslizar);
  * no computador, duas por vez com setas. Os nomes embaixo mostram onde você está e levam direto ao slide.
  */
-export function Carrossel({ label, slides }: { label: string; slides: Slide[] }) {
+export function Carrossel({ label, slides, cols = 2 }: { label: string; slides: Slide[]; /** No computador grande (≥ 1024 px) */ cols?: 2 | 3 }) {
   const ref = useRef<HTMLDivElement>(null)
   const [active, setActive] = useState(0)
   const n = slides.length
   const [height, setHeight] = useState<number | null>(null)
+  const perView = () => (cols === 3 && window.matchMedia('(min-width: 1024px)').matches ? 3 : window.matchMedia('(min-width: 768px)').matches ? 2 : 1)
   // A altura do painel acompanha o slide que está na tela (no computador, o mais alto dos dois visíveis)
   useEffect(() => {
     const el = ref.current
     if (!el) return
     const measure = () => {
-      const two = window.matchMedia('(min-width: 768px)').matches
-      const shown = [el.children[active], two ? el.children[active + 1] : undefined].filter((c): c is HTMLElement => c instanceof HTMLElement)
+      const shown = Array.from({ length: perView() }, (_, k) => el.children[active + k]).filter((c): c is HTMLElement => c instanceof HTMLElement)
       setHeight(shown.length ? Math.max(...shown.map((c) => c.offsetHeight)) + 10 : null) // +10: a sombra do cartão não é cortada
     }
     measure()
     const ro = new ResizeObserver(measure)
     for (const c of el.children) ro.observe(c)
     return () => ro.disconnect()
-  }, [active, n])
+  }, [active, n]) // eslint-disable-line react-hooks/exhaustive-deps
   if (n === 0) return null
 
   const step = () => {
@@ -39,8 +39,8 @@ export function Carrossel({ label, slides }: { label: string; slides: Slide[] })
     const el = ref.current
     if (el) setActive(Math.min(lastStop(), activeSlide(el.scrollLeft, step(), n)))
   }
-  // No computador cabem dois: o último ponto de parada é o penúltimo slide (mostra os dois últimos)
-  const lastStop = () => Math.max(0, n - (window.matchMedia('(min-width: 768px)').matches ? 2 : 1))
+  // No computador cabem dois (ou três): o último ponto de parada mostra os últimos lado a lado
+  const lastStop = () => Math.max(0, n - perView())
   const go = (i: number) => {
     const el = ref.current
     const to = Math.max(0, Math.min(lastStop(), i))
@@ -50,8 +50,8 @@ export function Carrossel({ label, slides }: { label: string; slides: Slide[] })
     el.scrollTo({ left: target.offsetLeft, behavior: smooth ? 'smooth' : 'auto' })
     setActive(to)
   }
-  // No computador cabem dois: com dois ou menos, não há para onde deslizar
-  const controls = n > 1 ? (n > 2 ? '' : 'md:hidden') : 'hidden'
+  // Com tudo cabendo na tela, não há para onde deslizar
+  const controls = n > 1 ? (n > 2 ? (cols === 3 && n === 3 ? 'lg:hidden' : '') : 'md:hidden') : 'hidden'
 
   return (
     <section aria-label={label} aria-roledescription="carrossel" className="flex min-w-0 flex-col gap-2">
@@ -59,7 +59,7 @@ export function Carrossel({ label, slides }: { label: string; slides: Slide[] })
         className="relative flex snap-x overflow-y-hidden snap-mandatory items-start gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {slides.map((s, i) => (
           <div key={s.key} role="group" aria-roledescription="slide" aria-label={`${i + 1} de ${n}: ${s.name}`}
-            className="w-full min-w-0 shrink-0 snap-start md:w-[calc(50%-0.375rem)]">
+            className={`w-full min-w-0 shrink-0 snap-start md:w-[calc(50%-0.375rem)] ${cols === 3 ? 'lg:w-[calc((100%-1.5rem)/3)]' : ''}`}>
             {s.node}
           </div>
         ))}
@@ -71,8 +71,8 @@ export function Carrossel({ label, slides }: { label: string; slides: Slide[] })
         </button>
         <div role="group" aria-label={`Ir para um item de ${label}`} className="flex flex-wrap justify-center gap-x-0.5">
           {slides.map((s, i) => {
-            // No computador, os dois slides na tela ficam destacados
-            const on = i === active || (lastStop() < n - 1 && i === active + 1)
+            // No computador, os slides na tela ficam destacados
+            const on = i >= active && i < active + perView()
             return (
               <button key={s.key} type="button" aria-current={on ? 'true' : undefined} onClick={() => go(i)}
                 className="flex min-h-11 items-center gap-1 rounded-full px-1.5 text-xs font-semibold text-muted">

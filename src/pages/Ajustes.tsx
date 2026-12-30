@@ -7,7 +7,8 @@ import { useAuth } from '../auth/AuthProvider'
 import { grantFor, useHousehold, useSetGrant, useUpdateMyName, type Grant, type Person } from '../data/household'
 import { supabase } from '../lib/supabase'
 import { authErrorMessage } from '../lib/authErrors'
-import type { Theme } from '../lib/prefs'
+import { FONT_SCALES, type Theme } from '../lib/prefs'
+import { useHomePrefs } from '../data/homePrefs'
 import { usePrefs } from '../lib/PrefsContext'
 import { CategoriasAjustes } from '../components/CategoriasAjustes'
 import { Button, Field, Notice, Section } from '../components/ui'
@@ -193,20 +194,50 @@ function Aparencia() {
     { value: 'light', label: 'Claro' },
     { value: 'dark', label: 'Escuro' },
   ]
+  const pill = (on: boolean) => `flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-brand ${on ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card'}`
   return (
     <Section title="Aparência" id="aparencia">
-      <fieldset className="flex flex-wrap gap-2">
-        <legend className="sr-only">Tema</legend>
-        {options.map((o) => (
-          <label key={o.value}
-            className={`flex min-h-11 cursor-pointer items-center rounded-lg border px-4 text-sm ${prefs.theme === o.value ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card'}`}>
-            <input type="radio" name="tema" className="sr-only" value={o.value} checked={prefs.theme === o.value}
-              onChange={() => setPrefs({ theme: o.value })} />
-            {o.label}
-          </label>
-        ))}
-      </fieldset>
+      <div className="flex flex-col gap-4">
+        <fieldset className="flex flex-wrap gap-2">
+          <legend className="mb-1 text-sm font-medium">Tema</legend>
+          {options.map((o) => (
+            <label key={o.value} className={pill(prefs.theme === o.value)}>
+              <input type="radio" name="tema" className="sr-only" value={o.value} checked={prefs.theme === o.value}
+                onChange={() => setPrefs({ theme: o.value })} />
+              {o.label}
+            </label>
+          ))}
+        </fieldset>
+        <fieldset className="flex flex-wrap gap-2">
+          <legend className="mb-1 text-sm font-medium">Tamanho da letra <span className="font-normal text-muted">(só neste aparelho)</span></legend>
+          {FONT_SCALES.map((f) => (
+            <label key={f.id} className={pill(prefs.fontScale === f.id)}>
+              <input type="radio" name="letra" className="sr-only" value={f.id} checked={prefs.fontScale === f.id}
+                onChange={() => setPrefs({ fontScale: f.id })} />
+              {f.label}
+            </label>
+          ))}
+        </fieldset>
+        <CidadeClima />
+      </div>
     </Section>
+  )
+}
+
+/** Cidade do clima do Início. Só o nome da cidade sai do aparelho (para o Open-Meteo). */
+function CidadeClima() {
+  const { weatherCity, setWeatherCity } = useHomePrefs()
+  const [city, setCity] = useState(weatherCity ?? '')
+  const [prev, setPrev] = useState(weatherCity)
+  if (prev !== weatherCity) { setPrev(weatherCity); setCity(weatherCity ?? '') }
+  return (
+    <form className="flex flex-col gap-2 sm:flex-row sm:items-end" onSubmit={(e) => { e.preventDefault(); setWeatherCity(city) }}>
+      <div className="grow">
+        <Field label="Cidade do clima no Início" hint="Deixe vazio para não mostrar o clima. Só o nome da cidade é enviado ao serviço de clima." maxLength={80}
+          value={city} onChange={(e) => setCity(e.target.value)} />
+      </div>
+      <Button type="submit" variant="secondary">Salvar cidade</Button>
+    </form>
   )
 }
 

@@ -5,7 +5,27 @@ import type { Upcoming } from './dashboard'
 import type { IsoDate } from '../lib/dates'
 import type { Cents } from '../lib/money'
 
-export interface Notice { key: string; tone: 'danger' | 'risk'; title: string; href: string }
+/** Tipos de aviso (nomeados: a pessoa pode desligar um tipo em Ajustes). */
+export const NOTICE_TYPES = [
+  { key: 'shortfall', label: 'Saldo que pode não cobrir' },
+  { key: 'bill', label: 'Contas atrasadas ou que vencem hoje' },
+  { key: 'invoice', label: 'Faturas atrasadas ou fechadas' },
+  { key: 'budget', label: 'Orçamento perto ou acima do limite' },
+  { key: 'import', label: 'Lembrete de importar arquivo' },
+  { key: 'review', label: 'Lançamentos a revisar' },
+] as const
+export type NoticeType = (typeof NOTICE_TYPES)[number]['key']
+
+export interface Notice { key: string; type: NoticeType; tone: 'danger' | 'risk'; title: string; href: string }
+
+/** Chave de "visto": vale só no mês em que a pessoa viu (se o problema continua, volta no mês seguinte). */
+export const seenKey = (n: Notice, today: string) => `${n.key}|${today.slice(0, 7)}`
+
+/** Avisos a mostrar (sem os tipos desligados) e os novos (ainda não vistos neste mês). */
+export function visibleNotices(all: Notice[], muted: ReadonlySet<string>, seen: ReadonlySet<string>, today: string) {
+  const shown = all.filter((n) => !muted.has(n.type))
+  return { all: shown, fresh: shown.filter((n) => !seen.has(seenKey(n, today))) }
+}
 
 export function buildNotices(p: {
   upcoming: Upcoming[]
@@ -20,33 +40,34 @@ export function buildNotices(p: {
   const danger: Notice[] = []
   if (p.shortfall) {
     const [, m, d] = p.shortfall.date.split('-')
-    danger.push({ key: 'shortfall', tone: 'danger', title: `O saldo pode não cobrir: ${p.shortfall.title} em ${d}/${m}`, href: '/planejar?aba=entradas' })
+    danger.push({ key: 'shortfall', type: 'shortfall', tone: 'danger', title: `O saldo pode não cobrir: ${p.shortfall.title} em ${d}/${m}`, href: '/planejar?aba=entradas' })
   }
   const risk: Notice[] = []
   const linkOf = (u: Upcoming) => (u.kind === 'bill' ? '/planejar?aba=contas' : '/contas')
+  const typeOf = (u: Upcoming): NoticeType => (u.kind === 'bill' ? 'bill' : 'invoice')
   // Faturas atrasadas do mesmo cartão viram um aviso só (com a quantidade)
   const lateInvoices = new Map<string, Upcoming[]>()
   for (const u of p.upcoming) {
     if (u.state === 'overdue' && u.kind !== 'bill') {
       const card = u.title.replace(/^Fatura /, '')
       lateInvoices.set(card, [...(lateInvoices.get(card) ?? []), u])
-    } else if (u.state === 'overdue') danger.push({ key: u.key, tone: 'danger', title: `Conta atrasada: ${u.title}`, href: linkOf(u) })
-    else if (u.state === 'today') risk.push({ key: u.key, tone: 'risk', title: `Vence hoje: ${u.title}`, href: linkOf(u) })
+    } else if (u.state === 'overdue') danger.push({ key: u.key, type: typeOf(u), tone: 'danger', title: `Conta atrasada: ${u.title}`, href: linkOf(u) })
+    else if (u.state === 'today') risk.push({ key: u.key, type: typeOf(u), tone: 'risk', title: `Vence hoje: ${u.title}`, href: linkOf(u) })
   }
   for (const [card, list] of lateInvoices) {
     const first = list[0]
     if (!first) continue
     const n = list.reduce((s, u) => s + (u.count ?? 1), 0)
-    danger.push({ key: first.key, tone: 'danger', title: n === 1 ? `Fatura atrasada: ${card}` : `${n} faturas atrasadas: ${card}`, href: '/contas' })
+    danger.push({ key: first.key, type: 'invoice', tone: 'danger', title: n === 1 ? `Fatura atrasada: ${card}` : `${n} faturas atrasadas: ${card}`, href: '/contas' })
   }
-  for (const b of p.budgets) if (b.level === 'over') danger.push({ key: `budget:${b.id}`, tone: 'danger', title: `Orçamento estourado: ${b.name}`, href: '/planejar?aba=orcamento' })
-  for (const i of p.closedInvoices) risk.push({ key: `closed:${i.cardName}|${i.due}`, tone: 'risk', title: `Fatura fechada para pagar: ${i.cardName}`, href: '/contas' })
-  for (const b of p.budgets) if (b.level === 'warn') risk.push({ key: `budget:${b.id}`, tone: 'risk', title: `Orçamento em ${Math.round(b.pct)}%: ${b.name}`, href: '/planejar?aba=orcamento' })
+  for (const b of p.budgets) if (b.level === 'over') danger.push({ key: `budget:${b.id}`, type: 'budget', tone: 'danger', title: `Orçamento estourado: ${b.name}`, href: '/planejar?aba=orcamento' })
+  for (const i of p.closedInvoices) risk.push({ key: `closed:${i.cardName}|${i.due}`, type: 'invoice', tone: 'risk', title: `Fatura fechada para pagar: ${i.cardName}`, href: '/contas' })
+  for (const b of p.budgets) if (b.level === 'warn') risk.push({ key: `budget:${b.id}`, type: 'budget', tone: 'risk', title: `Orçamento em ${Math.round(b.pct)}%: ${b.name}`, href: '/planejar?aba=orcamento' })
   for (const i of p.imports ?? []) {
     const [, m, d] = i.since.split('-')
-    risk.push({ key: i.key, tone: 'risk', href: '/importar',
+    risk.push({ key: i.key, type: 'import', tone: 'risk', href: '/importar',
       title: i.kind === 'card' ? `A fatura do cartão ${i.name} fechou: hora de importar` : `Hora de importar o extrato: ${i.name} (o último foi em ${d}/${m})` })
   }
-  if (p.toReview > 0) risk.push({ key: 'review', tone: 'risk', title: `${p.toReview} ${p.toReview === 1 ? 'lançamento' : 'lançamentos'} a revisar`, href: '/lancamentos?revisar=1' })
+  if (p.toReview > 0) risk.push({ key: 'review', type: 'review', tone: 'risk', title: `${p.toReview} ${p.toReview === 1 ? 'lançamento' : 'lançamentos'} a revisar`, href: '/lancamentos?revisar=1' })
   return [...danger, ...risk]
 }

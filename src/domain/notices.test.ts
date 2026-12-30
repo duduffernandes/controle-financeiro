@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildNotices } from './notices'
+import { NOTICE_TYPES, buildNotices, seenKey, visibleNotices } from './notices'
 import type { Upcoming } from './dashboard'
 
 const up = (p: Partial<Upcoming>): Upcoming => ({ key: 'k', date: '2026-12-09', title: 'Aluguel', subtitle: '', amount: 1000, kind: 'bill', state: 'upcoming', ...p })
@@ -51,7 +51,7 @@ describe('aviso de saldo que não cobre', () => {
   it('vem primeiro, como perigo, com a data e o nome do que não cobre', () => {
     const n = buildNotices({ upcoming: [up({ key: 'a', state: 'overdue', title: 'Aluguel' })], budgets: [], toReview: 0, closedInvoices: [],
       shortfall: { date: '2027-01-06', title: 'Fatura Visa', missing: 30000 } })
-    expect(n[0]).toEqual({ key: 'shortfall', tone: 'danger', title: 'O saldo pode não cobrir: Fatura Visa em 06/01', href: '/planejar?aba=entradas' })
+    expect(n[0]).toEqual({ key: 'shortfall', type: 'shortfall', tone: 'danger', title: 'O saldo pode não cobrir: Fatura Visa em 06/01', href: '/planejar?aba=entradas' })
   })
 })
 
@@ -62,8 +62,30 @@ describe('lembrete para importar no sino', () => {
       { key: 'import:account:cc', kind: 'account', name: 'Corrente', since: '2026-12-20' },
     ] })
     expect(n).toEqual([
-      { key: 'import:card:v|2026-12-30', tone: 'risk', title: 'A fatura do cartão Visa fechou: hora de importar', href: '/importar' },
-      { key: 'import:account:cc', tone: 'risk', title: 'Hora de importar o extrato: Corrente (o último foi em 20/12)', href: '/importar' },
+      { key: 'import:card:v|2026-12-30', type: 'import', tone: 'risk', title: 'A fatura do cartão Visa fechou: hora de importar', href: '/importar' },
+      { key: 'import:account:cc', type: 'import', tone: 'risk', title: 'Hora de importar o extrato: Corrente (o último foi em 20/12)', href: '/importar' },
     ])
+  })
+})
+
+describe('avisos vistos e desligados', () => {
+  const all = buildNotices({
+    upcoming: [up({ key: 'bill:a|2026-12-09', state: 'overdue', title: 'Aluguel' })],
+    budgets: [{ id: 'b1', name: 'Lazer', level: 'warn', pct: 85 }],
+    toReview: 2, closedInvoices: [],
+  })
+  it('cada aviso tem um tipo nomeado', () => {
+    expect(all.map((n) => n.type)).toEqual(['bill', 'budget', 'review'])
+    expect(NOTICE_TYPES.map((t) => t.key)).toEqual(['shortfall', 'bill', 'invoice', 'budget', 'import', 'review'])
+  })
+  it('desligados somem; vistos neste mês saem dos "novos"; no mês seguinte voltam', () => {
+    const first = all[0]
+    if (!first) throw new Error('sem aviso')
+    const v = visibleNotices(all, new Set(['review']), new Set([seenKey(first, '2026-12-20')]), '2026-12-20')
+    expect(v.all.map((n) => n.type)).toEqual(['bill', 'budget'])
+    expect(v.fresh.map((n) => n.type)).toEqual(['budget'])
+    const jan = visibleNotices(all, new Set(), new Set([seenKey(first, '2026-12-20')]), '2027-01-02')
+    expect(jan.fresh.map((n) => n.type)).toEqual(['bill', 'budget', 'review'])
+    expect(seenKey(first, '2026-12-20')).toBe('bill:a|2026-12-09|2026-12')
   })
 })

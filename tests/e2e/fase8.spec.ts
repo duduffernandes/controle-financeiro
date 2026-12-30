@@ -8,7 +8,7 @@ async function login(page: Page, who: 'eduardo' | 'camila' = 'eduardo') {
   await page.getByLabel('E-mail').fill(USERS[who])
   await page.getByLabel('Senha').fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite),/ })).toBeVisible()
 }
 
 test.describe.configure({ mode: 'serial' })
@@ -64,7 +64,7 @@ test('início personalizável por login', async ({ page }) => {
 
   // Continua escondido depois de recarregar (está no banco, não no aparelho)
   await page.reload()
-  await expect(page.getByRole('heading', { name: /Olá/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite),/ })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Quem vê o quê' })).toBeVisible()
   await expect(page.getByRole('region', { name: /^Fluxo de/ })).toHaveCount(0)
 

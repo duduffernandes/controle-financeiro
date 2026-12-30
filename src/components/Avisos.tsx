@@ -5,12 +5,16 @@ import { useAccounts, useCards, useCategories, useImportBatches, useTransactions
 import { importReminders } from '../domain/importReminders'
 import { useBudgetAlerts, useHomeMoney } from '../data/homeMoney'
 import { labelOf } from '../domain/categoryTree'
-import { buildNotices } from '../domain/notices'
+import { buildNotices, seenKey, visibleNotices, type Notice } from '../domain/notices'
+import { useHomePrefs } from '../data/homePrefs'
 import { todayInSaoPaulo } from '../lib/dates'
 import { Icon } from './icons'
 
-/** Sino com a central de avisos: calculada no aparelho com os dados que a pessoa já carrega. */
-export function AvisosButton() {
+/**
+ * Avisos calculados no aparelho com os dados que a pessoa já carrega, sem os tipos desligados em Ajustes.
+ * `fresh` = ainda não vistos neste mês (clicar num aviso marca como visto).
+ */
+export function useNotices() {
   const { status } = useAuth()
   const meId = status.kind === 'ready' ? status.session.user.id : null
   const today = todayInSaoPaulo()
@@ -21,7 +25,7 @@ export function AvisosButton() {
   const accounts = useAccounts(meId)
   const cards = useCards(meId)
   const batches = useImportBatches(meId)
-  const dialog = useRef<HTMLDialogElement>(null)
+  const prefs = useHomePrefs()
 
   const notices = useMemo(() => buildNotices({
     upcoming: money.upcoming,
@@ -39,14 +43,24 @@ export function AvisosButton() {
       today,
     }),
   }), [money.upcoming, budgets, txs.data, categories.data, money.shortfall, cards.data, accounts.data, batches.data, today])
+  const v = visibleNotices(notices, prefs.muted, prefs.seen, today)
+  return {
+    ...v, loading: loading || prefs.loading,
+    markSeen: (list: Notice[]) => prefs.markSeen(list.map((x) => seenKey(x, today))),
+  }
+}
 
-  const n = loading ? 0 : notices.length
-  const danger = notices.some((x) => x.tone === 'danger')
+/** Sino com a central de avisos. O número é o de avisos novos (não vistos neste mês). */
+export function AvisosButton() {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const { all: notices, fresh, loading, markSeen } = useNotices()
+  const n = loading ? 0 : fresh.length
+  const danger = fresh.some((x) => x.tone === 'danger')
   const close = () => dialog.current?.close()
 
   return (
     <>
-      <button type="button" aria-label={`Avisos: ${n === 0 ? 'nenhum' : n}`} aria-haspopup="dialog"
+      <button type="button" aria-label={`Avisos: ${n === 0 ? 'nenhum novo' : `${n} ${n === 1 ? 'novo' : 'novos'}`}`} aria-haspopup="dialog"
         onClick={() => dialog.current?.showModal()}
         className="relative flex h-11 w-11 items-center justify-center rounded-2xl bg-card text-ink transition hover:bg-card2 active:scale-[.95]">
         <Icon name="bell" size={20} />
@@ -68,10 +82,11 @@ export function AvisosButton() {
           <ul className="flex flex-col gap-2">
             {notices.map((x) => (
               <li key={x.key}>
-                <Link to={x.href} onClick={close}
+                <Link to={x.href} onClick={() => { markSeen([x]); close() }}
                   className={`flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2 font-semibold ${x.tone === 'danger' ? 'bg-bad-bg' : 'bg-warn-bg'}`}>
                   <Icon name={x.tone === 'danger' ? 'danger' : 'risk'} size={20} className={`shrink-0 ${x.tone === 'danger' ? 'text-bad' : 'text-warn'}`} />
-                  <span>{x.title}</span>
+                  <span className="grow">{x.title}</span>
+                  {!fresh.includes(x) && <span className="shrink-0 text-xs font-normal text-muted">visto</span>}
                 </Link>
               </li>
             ))}
