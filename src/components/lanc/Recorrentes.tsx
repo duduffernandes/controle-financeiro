@@ -170,5 +170,5 @@ export function Recorrentes({ txs, categories, cards, accounts, own, today }: {
       </Sheet>
     </div>
   )
-  return <TwoCol main={main} side={side} sideLabel="Resumo dos recorrentes" />
+  return <TwoCol main={main} side={side} sideLabel="Resumo dos recorrentes" sideAfter />
 }
