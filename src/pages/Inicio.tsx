@@ -9,19 +9,19 @@ import { Notice } from '../components/ui'
 import { Money } from '../components/Money'
 import { useCategories, useHouseholdExpenses } from '../data/finance'
 import { formatDateBR, greetingInSaoPaulo, todayInSaoPaulo } from '../lib/dates'
-import { monthLabel, monthOf } from '../lib/months'
+import { monthOf } from '../lib/months'
 import { toBill, useMyBills } from '../components/plan/ContasPagar'
 import { openOccurrences } from '../domain/planning'
 import { useSavings } from '../components/save/useSavings'
 import { SavingCard } from './Economizar'
-import { FaturasCartoes, FluxoMes, SaldoContas } from '../components/home/Painel'
+import { FaturasCartoes, FluxoMes } from '../components/home/Painel'
+import { SaldoResumo } from '../components/home/SaldoResumo'
 import { MediaTopo } from '../components/home/Topo'
 import { MonthPicker } from '../components/MonthPicker'
 import { homeMonth } from '../domain/homeView'
 import { cutoffDate } from '../domain/average'
 import { Analise } from '../components/home/Analise'
 import { Proximos30 } from '../components/home/Proximos30'
-import { SaldoPrevisto } from '../components/home/SaldoPrevisto'
 import { Card, Esqueleto } from '../components/ui'
 import { Carrossel, type Slide } from '../components/Carrossel'
 import { useHomePrefs } from '../data/homePrefs'
@@ -83,14 +83,9 @@ export function Inicio() {
         const slides: Slide[] = []
         if (showSaldo || showPrev) slides.push({
           key: 'saldo', name: 'Saldo', node: (
-            <div className={`grid gap-3 ${showSaldo && showPrev ? 'grid-cols-2' : ''}`}>
-              {showSaldo && <SaldoContas meId={id} at={sel.ref} isCurrent={sel.isCurrent} bank={money.bank} available={money.available} billsDue={money.billsDue} saved={money.saved} />}
-              {showPrev && (
-                <SaldoPrevisto balance={money.bank} expectedIncome={money.projection.expectedIncome} bills={money.billsDue}
-                  invoices={money.invoicesDue} projected={money.projection.projected} monthName={monthLabel(sel.month)}
-                  endDay={formatDateBR(cutoffDate(sel.month, 31)).slice(0, 5)} vs={money.projectedVs} isCurrent={sel.isCurrent} usesPlans={money.usesPlans} />
-              )}
-            </div>
+            <SaldoResumo meId={id} at={sel.ref} isCurrent={sel.isCurrent} bank={money.bank} available={money.available}
+              projected={money.projection.projected} endDay={formatDateBR(cutoffDate(sel.month, 31)).slice(0, 5)}
+              showPrev={showPrev} month={sel.isCurrent ? '' : sel.month} />
           ),
         })
         if (showFlow) slides.push({

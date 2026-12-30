@@ -90,12 +90,12 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   if (r.error) throw r.error
   await login(page)
 
-  // Saldo na conta e previsto, lado a lado também no celular
+  // Saldo resumido no Início: valor, livre após faturas e previsto no mesmo cartão
   const saldo = page.getByRole('region', { name: 'Saldo na conta' })
-  const previsto = page.getByRole('region', { name: /^Previsto para/ })
   await expect(saldo).toContainText('R$ 7.000,00') // 1.000 + 2.000 − 500 + 5.000 − 300 − 200
-  const [b1, b2] = [await saldo.boundingBox(), await previsto.boundingBox()]
-  expect(Math.abs((b1?.y ?? 0) - (b2?.y ?? 1))).toBeLessThan(2)
+  await expect(saldo).toContainText('Livre após faturas')
+  await expect(saldo).toContainText(/Previsto p\/ \d\d\/\d\d/)
+  await expect(page.getByRole('region', { name: /^Previsto para/ })).toHaveCount(0)
 
   // Fluxo: saídas = tudo o que saiu da conta, inclusive o pagamento da fatura
   const fluxo = page.getByRole('region', { name: `Fluxo de ${monthLabel(month).toLowerCase()}` })
@@ -125,7 +125,12 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   await expect(page).not.toHaveURL(/mes=/)
   await toolbar.getByRole('button', { name: 'Mês anterior' }).click()
   await page.getByRole('button', { name: 'Voltar para hoje' }).click()
+  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('Previsto p/')
+  // Os detalhes do saldo ficam na tela Análise: saldo e previsto lado a lado
+  await page.getByRole('link', { name: 'Detalhes do saldo em Análise ›' }).click()
   await expect(page.getByRole('region', { name: /^Previsto para/ })).toBeVisible()
+  const [b1, b2] = [await page.getByRole('region', { name: 'Saldo na conta' }).boundingBox(), await page.getByRole('region', { name: /^Previsto para/ }).boundingBox()]
+  expect(Math.abs((b1?.y ?? 0) - (b2?.y ?? 1))).toBeLessThan(2)
 })
 
 test('celular: o botão + abre "Novo lançamento" e "Importar extrato"', async ({ page }, info) => {

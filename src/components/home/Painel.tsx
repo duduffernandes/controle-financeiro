@@ -61,15 +61,12 @@ export function costUpTo(entries: Entry[], me: string) {
 // ----------------------------------------------------------------------------
 // Saldo nas contas (corrente + dinheiro) na data de referência
 // ----------------------------------------------------------------------------
-export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, saved }: {
-  meId: string; at: string; isCurrent: boolean; bank: Cents; available: Cents; billsDue: Cents; saved: Cents
-}) {
+/** Saldo (corrente + dinheiro) na data, a média do saldo no mesmo dia e a série de 90 dias. */
+export function useSaldoContas(meId: string, at: string) {
   const { prefs } = usePrefs()
   const accounts = useAccounts(meId)
   const txs = useTransactions(meId)
   const window = prefs.averageWindow
-  const [open, setOpen] = useState(false)
-
   const data = useMemo(() => {
     const all = (txs.data ?? []).map(toTx)
     const active = (accounts.data ?? []).filter((a) => !a.archived)
@@ -90,8 +87,16 @@ export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, sa
     const overdraft = checking.reduce((s, a) => s + (a.overdraft_limit_cents ?? 0), 0)
     return { vs, series, perAccount, cashTotal, overdraft, accounts: checking.length + cash.length, hasAny: active.length > 0, monthEnds }
   }, [accounts.data, txs.data, at, window])
+  return { data, loading: accounts.isPending || txs.isPending }
+}
 
-  if (accounts.isPending || txs.isPending) return <Esqueleto linhas={1} />
+export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, saved }: {
+  meId: string; at: string; isCurrent: boolean; bank: Cents; available: Cents; billsDue: Cents; saved: Cents
+}) {
+  const { data, loading } = useSaldoContas(meId, at)
+  const [open, setOpen] = useState(false)
+
+  if (loading) return <Esqueleto linhas={1} />
   if (!data.hasAny) {
     return <div className="col-span-2"><Notice>Cadastre suas contas para ver saldo e disponível. <Link to="/contas" className="underline">Cadastrar</Link></Notice></div>
   }

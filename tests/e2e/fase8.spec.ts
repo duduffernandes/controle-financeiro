@@ -107,6 +107,9 @@ test('início Céu: gráficos que abrem o grupo, próximos 30 dias e valores ocu
   if (b.error) throw b.error
 
   await login(page)
+  // Resumo no Início; os gráficos que abrem o grupo ficam na tela Análise
+  await expect(page.getByRole('region', { name: 'Categorias contra a média' })).toContainText('Alimentação')
+  await page.goto('./#/analise')
   const cat = page.getByRole('region', { name: 'Categorias contra a média' })
   await expect(cat.getByText('Alimentação')).toBeVisible()
   await cat.getByRole('button', { name: 'Abrir Alimentação' }).click()
@@ -121,12 +124,14 @@ test('início Céu: gráficos que abrem o grupo, próximos 30 dias e valores ocu
   await rosca.getByRole('button', { name: 'Todos os grupos' }).click()
   await expect(rosca.getByRole('button', { name: 'Abrir Transporte' })).toBeVisible()
 
+  await expect(page.getByRole('region', { name: /^Previsto para/ })).toBeVisible()
+  await page.goto('./#/')
   const dias = page.getByRole('region', { name: 'Próximos 30 dias' })
   const aluguel = dias.getByRole('listitem').filter({ hasText: 'Aluguel' })
   await expect(aluguel).toBeVisible()
   await expect(aluguel.locator('[data-kind="risk"]')).toBeVisible()
 
-  await expect(page.getByRole('region', { name: /^Previsto para/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('Previsto p/')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
   // Ocultar valores: nenhum valor em reais no Início
@@ -209,6 +214,8 @@ test('saldo e saldo previsto resumidos, com botão para ver os detalhes', async 
   if (r.error) throw r.error
 
   await login(page)
+  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('R$ 3.950,00')
+  await page.goto('./#/analise')
   const saldo = page.getByRole('region', { name: 'Saldo na conta' })
   await expect(saldo).toContainText('R$ 3.950,00')
   await expect(saldo).toContainText('livres depois de pagar as faturas')

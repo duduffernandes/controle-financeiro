@@ -165,6 +165,7 @@ test('abrir um grupo em "Categorias contra a média" mostra os 12 meses com a m�
     kind: 'expense', scope: 'personal', date: `${shiftMonth(m, d)}-01`, amount_cents: 30000, account_id: acc.data?.id, category_id: mercado, description: 'Mercado fictício',
   })))
   await login(page)
+  await page.goto('./#/analise')
   const sec = page.getByRole('region', { name: 'Categorias contra a média' })
   await sec.getByRole('button', { name: /Abrir Alimentação/ }).click()
   await expect(sec.getByRole('heading', { name: 'Últimos 12 meses de Alimentação' })).toBeVisible()

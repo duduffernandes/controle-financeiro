@@ -73,8 +73,10 @@ topo. A barra some quando você rola para baixo e volta quando rola para cima.
   (uma barra de 1 a 12: todas as médias do Início usam esses meses anteriores, até o mesmo dia).
 - **Painel 1 (deslize para o lado):** **Saldo** e **Fluxo do mês**. Cada caixa ocupa a tela toda; os nomes embaixo mostram
   onde você está e, tocando num nome, vai direto para ele. No computador aparecem lado a lado.
-- **Painel 2, Análise rápida:** Mês contra a média, Meu custo por mês, Pra onde foi o dinheiro e Categorias contra a
-  média, um por vez. Segue a visão Meu/Casa escolhida na tela **Análise**, que tem tudo completo (**Ver tudo em Análise**).
+- **Painel 1, Saldo:** um cartão só com o saldo, a comparação com a média, **Livre após faturas** e **Previsto** para o
+  fim do mês. Os detalhes (gráfico de 90 dias, cada conta, a conta do previsto) ficam na tela **Análise**.
+- **Painel 2, Análise rápida:** versões curtas de Mês contra a média, Meu custo por mês, Pra onde foi o dinheiro (os 4
+  maiores grupos) e Categorias contra a média (os 4 que mais mudaram), um por vez. A versão completa fica na tela Análise. Segue a visão Meu/Casa escolhida na tela **Análise**, que tem tudo completo (**Ver tudo em Análise**).
 - **Saldo na conta** (ou **nas contas**, com mais de uma) e, ao lado, **Previsto para o fim do mês**. Embaixo do saldo:
   quanto fica **livre depois de pagar as faturas** (saldo − faturas em aberto − contas a pagar até o fim do mês).
   Num mês passado aparece o saldo do último dia daquele mês.

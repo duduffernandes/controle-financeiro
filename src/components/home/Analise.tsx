@@ -14,6 +14,7 @@ import { Carrossel, type Slide } from '../Carrossel'
 import { CategoriasDrill } from './CategoriasDrill'
 import { costUpTo, shortMonth, useCostEntries } from './Painel'
 import { Rosca } from './Rosca'
+import { CategoriasResumo, MediaResumo, OndeFoiResumo } from './AnaliseResumo'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const short = (ym: YearMonth) => `${SHORT[Number(ym.slice(5, 7)) - 1] ?? ''}/${ym.slice(2, 4)}`
@@ -166,6 +167,44 @@ export function Analise({ meId, today, month, householdLoading, isVisible, varia
             <CategoriasDrill drivers={c.status === 'ok' ? c.all : spent} cats={cats} linkOf={listLink} history={history}
               subtitle={c.status === 'ok' && c.mode === 'partial' ? `${monthLabel(month)} até o dia ${c.day}` : monthLabel(month)} />
           )
+
+  // Painel do Início: as versões curtas
+  if (!full && !loading && c.status !== 'future') {
+    const sub = c.status === 'ok' && c.mode === 'partial' ? `${view === 'me' ? 'Meu custo' : 'Custo da Casa'} até o dia ${c.day}` : `${view === 'me' ? 'Meu custo' : 'Custo da Casa'} em ${monthLabel(month).toLowerCase()}`
+    const top = c.status === 'ok' ? c.up[0] : undefined
+    const short: Slide[] = ([
+      showMedia && { key: 'media', name: 'Média', node: (
+        <MediaResumo view={view} subtitle={sub} shown={c.status === 'ok' ? c.currentWithOutside : c.current} current={c.current}
+          average={c.status === 'ok' ? c.average : null} months={c.status === 'ok' ? c.monthsUsed.length : 0}
+          top={top} topName={top ? catName(top.categoryId) : ''} noHistory={c.status !== 'ok'} />
+      ) },
+      isVisible('custoMes') && { key: 'custoMes', name: 'Por mês', node: (
+        <Card aria-labelledby="custo-mes" className="flex flex-col gap-2">
+          <h2 id="custo-mes" className="text-lg font-bold">{view === 'me' ? 'Meu custo por mês' : 'Custo da Casa por mês'}</h2>
+          <ColumnChart height={110}
+            caption={`${label} por mês, últimos meses e o mês atual até hoje`}
+            columns={[
+              ...series.history.map((h) => ({ key: h.month, label: shortMonth(h.month), cents: h.cents, highlight: h.month === month })),
+              { key: monthOf(today), label: shortMonth(monthOf(today)), cents: series.vs.current, highlight: month === monthOf(today), note: 'até hoje' },
+            ]}
+            average={series.fullAverage !== null ? { cents: series.fullAverage, label: `Média de ${window} meses` } : null} />
+        </Card>
+      ) },
+      isVisible('rosca') && { key: 'rosca', name: 'Pra onde foi', node: <OndeFoiResumo view={view} drivers={spent} cats={cats} subtitle={period} /> },
+      isVisible('categorias') && { key: 'categorias', name: 'Categorias', node: <CategoriasResumo view={view} drivers={c.status === 'ok' ? c.all : spent} cats={cats} subtitle={monthLabel(month)} /> },
+    ] as (Slide | false)[]).filter((x): x is Slide => x !== false)
+    return (
+      <section aria-labelledby="analise" className="flex min-w-0 flex-col gap-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="analise" className="text-lg font-bold">Análise rápida</h2>
+          <Link to={month === monthOf(today) ? '/analise' : `/analise?mes=${month}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline">
+            Ver tudo em Análise ›
+          </Link>
+        </div>
+        <Carrossel label="Gráficos da análise rápida" slides={short} />
+      </section>
+    )
+  }
 
   const slides: Slide[] = loading || c.status === 'future' ? [] : ([
     showMedia && { key: 'media', name: 'Média', node: mediaCard },

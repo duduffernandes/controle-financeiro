@@ -65,7 +65,7 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
   await page.goto('./#/')
   const media = page.getByRole('region', { name: 'Mês contra a média' })
   await page.getByRole('toolbar', { name: 'Mês e média do Início' }).getByRole('button', { name: 'Mês anterior' }).click()
-  await expect(media).toContainText('Meu custo real em Novembro de 2026')
+  await expect(media).toContainText('Meu custo em novembro de 2026')
   await expect(media).toContainText('R$ 385,00')
   await page.goto('./#/ajustes')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
@@ -79,7 +79,7 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
 
   // Início: o resumo no painel 2; o detalhe completo fica na tela Análise
   await page.goto('./#/?mes=2026-11')
-  await expect(page.getByRole('region', { name: 'Mês contra a média' })).toContainText('R$ 434,99 abaixo da sua média (-43%)')
+  await expect(page.getByRole('region', { name: 'Mês contra a média' })).toContainText('-43% vs média')
   await page.getByRole('link', { name: 'Ver tudo em Análise ›' }).click()
   await expect(page.getByRole('heading', { name: 'Análise', exact: true })).toBeVisible()
   const m2 = page.getByRole('region', { name: 'Mês contra a média' })
