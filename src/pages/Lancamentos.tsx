@@ -279,7 +279,7 @@ export function Lancamentos() {
                 ? <MonthPicker value={dueMonth} onChange={(m) => setParam('fatura', m)} prefix="Fatura que vence em" />
                 : <MonthPicker value={month} onChange={setMonth} />}
             </div>
-            <div className="flex min-w-[12rem] flex-1 items-center gap-2">
+            <div className={`flex items-center gap-2 ${tab === 'transacoes' ? 'min-w-[12rem] flex-1' : 'ml-auto'}`}>
               {tab === 'transacoes' ? (
                 <label className="relative flex min-w-0 grow items-center">
                   <span className="sr-only">Buscar</span>
@@ -288,7 +288,7 @@ export function Lancamentos() {
                     placeholder="Buscar descrição, categoria, valor"
                     className="min-h-11 w-full rounded-full border border-line bg-card pl-9 pr-3 text-base" />
                 </label>
-              ) : <span className="grow" />}
+              ) : null}
               <MaisOpcoes filtros={tab === 'transacoes' ? { open: filtersOpen, count: activeFilters, toggle: () => setFiltersOpen((v) => !v) } : null}
                 importar={!viewingOther}
                 selecionar={editable ? { on: selecting, toggle: () => { setSelecting(!selecting); setSelected(new Set()) } } : null} />

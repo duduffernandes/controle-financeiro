@@ -265,6 +265,10 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   `useSaldoContas` em `Painel.tsx`) e `home/AnaliseResumo.tsx` (Mês contra a média com barras, custo por mês, 6 maiores de
   "Pra onde foi" e as 6 maiores variações em %, para cima ou para baixo — `src/domain/variations.ts`). A visão completa (saldo com 90 dias, previsto detalhado, gráficos que
   abrem o grupo) fica SÓ na tela Análise.
+- Revisão (30/12): links de orçamento usam `/planejar?aba=orcamento` (a 1ª aba é Economizar). A barra só fica presa na
+  tela por foco de TECLADO (`:focus-visible`; o toque no Android deixa o foco no link). No computador o carrossel para no
+  penúltimo slide (`lastStop`) e destaca os dois nomes visíveis. Sem "Saldo nas contas", o cartão do Início mostra só o previsto.
+- Políticas novas: escreva `(select auth.uid())`, não `auth.uid()` direto (o Supabase avisa; é calculado uma vez por consulta).
 - `Esqueleto` (carregando) e `Info` (ⓘ "Como funciona") em `ui.tsx`. Teste com letra a 125% sem rolagem lateral (`fase14`).
 
 ## Lembretes no celular (Web Push)

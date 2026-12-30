@@ -39,7 +39,8 @@ test('barra de baixo com nomes, Análise no lugar de Economizar; some ao rolar p
   await expect(bar.getByRole('link', { name: 'Economizar' })).toHaveCount(0)
   await expect(bar.getByText('Lançam.')).toBeVisible()
 
-  await page.goto('./#/lancamentos')
+  // Tocar na barra deixa o foco no link (Android): mesmo assim ela some ao rolar
+  await bar.getByRole('link', { name: 'Lançamentos' }).click()
   await expect(page.getByText('Compra fictícia 14')).toBeVisible()
   const barBottom = async () => (await bar.boundingBox())?.y ?? 0
   const visibleY = await barBottom()
@@ -75,6 +76,41 @@ test('Início: painéis deslizantes com nomes; cada caixa ocupa a largura toda n
   await expect(p2.getByRole('group', { name: '4 de 4: Categorias' })).toBeAttached()
   await expect(page.getByRole('region', { name: 'Meta mais próxima' })).toHaveCount(0)
   expect(await noHorizontalScroll(page)).toBe(true)
+})
+
+test('Personalizar: esconder "Saldo nas contas" deixa só o previsto', async ({ page }) => {
+  await seed()
+  await login(page)
+  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toBeVisible()
+  await page.getByRole('button', { name: 'Personalizar o Início' }).click()
+  const dlg = page.getByRole('dialog', { name: 'Personalizar o Início' })
+  await dlg.getByRole('checkbox', { name: 'Saldo nas contas' }).click()
+  await dlg.getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: /^Previsto para \d\d\/\d\d$/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Personalizar o Início' }).click()
+  await page.getByRole('button', { name: 'Restaurar padrão' }).click()
+  await page.getByRole('button', { name: 'Pronto' }).click()
+  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toBeVisible()
+})
+
+test('computador: ir para o último gráfico não corta o que está ao lado', async ({ page }, info) => {
+  test.skip(info.project.name !== 'computador-1440', 'só no computador')
+  await seed()
+  await login(page)
+  const p2 = page.getByRole('region', { name: 'Gráficos da análise rápida' })
+  await p2.getByRole('group', { name: /^Ir para um item/ }).getByRole('button', { name: 'Categorias' }).click()
+  await expect(p2.getByRole('group', { name: /^Ir para um item/ }).getByRole('button', { name: 'Pra onde foi' })).toHaveAttribute('aria-current', 'true')
+  await expect(p2.getByRole('group', { name: /^Ir para um item/ }).getByRole('button', { name: 'Categorias' })).toHaveAttribute('aria-current', 'true')
+  // Já no fim: a seta › fica desligada (antes, ela marcava o último e cortava o penúltimo)
+  await expect(p2.getByRole('button', { name: /^Próximo em/ })).toBeDisabled()
+  const scroller = p2.locator('> div').first()
+  for (const n of ['3 de 4: Pra onde foi', '4 de 4: Categorias']) {
+    await expect.poll(async () => {
+      const [b, c] = [await p2.getByRole('group', { name: n }).boundingBox(), await scroller.boundingBox()]
+      return (b?.y ?? 0) + (b?.height ?? 0) <= (c?.y ?? 0) + (c?.height ?? 0) + 1
+    }).toBe(true)
+  }
 })
 
 test('Lançamentos: ícones Transações/Categorias, aviso "a revisar", filtros fixos e deslizar para o lado', async ({ page }, info) => {
@@ -115,6 +151,9 @@ test('Lançamentos: ícones Transações/Categorias, aviso "a revisar", filtros 
 
   await como.getByRole('radio', { name: 'Categorias' }).click()
   await expect(page).toHaveURL(/aba=categorias/)
+  // O "…" fica na mesma linha do mês (não sozinho embaixo)
+  const [mes, mais] = [await page.getByRole('button', { name: 'Mês anterior' }).first().boundingBox(), await page.getByRole('button', { name: /^Mais opções/ }).boundingBox()]
+  expect(Math.abs((mes?.y ?? 0) - (mais?.y ?? 999))).toBeLessThan(12)
   expect(await noHorizontalScroll(page)).toBe(true)
 })
 

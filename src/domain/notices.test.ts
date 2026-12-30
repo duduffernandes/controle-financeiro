@@ -21,6 +21,8 @@ describe('central de avisos', () => {
       ['risk', '3 lançamentos a revisar'],
     ])
     expect(n.find((x) => x.title.includes('revisar'))?.href).toBe('/lancamentos?revisar=1')
+    // Orçamento abre a aba Orçamento (a 1ª aba de Planejar é Economizar)
+    expect(n.filter((x) => x.title.includes('Orçamento')).map((x) => x.href)).toEqual(['/planejar?aba=orcamento', '/planejar?aba=orcamento'])
   })
   it('um lançamento a revisar no singular; nada → lista vazia', () => {
     expect(buildNotices({ upcoming: [], budgets: [], toReview: 1, closedInvoices: [] })[0]?.title).toBe('1 lançamento a revisar')

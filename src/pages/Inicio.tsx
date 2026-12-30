@@ -83,7 +83,7 @@ export function Inicio() {
         const slides: Slide[] = []
         if (showSaldo || showPrev) slides.push({
           key: 'saldo', name: 'Saldo', node: (
-            <SaldoResumo meId={id} at={sel.ref} isCurrent={sel.isCurrent} bank={money.bank} available={money.available}
+            <SaldoResumo meId={id} at={sel.ref} isCurrent={sel.isCurrent} bank={money.bank} available={money.available} showSaldo={showSaldo}
               projected={money.projection.projected} endDay={formatDateBR(cutoffDate(sel.month, 31)).slice(0, 5)}
               showPrev={showPrev} month={sel.isCurrent ? '' : sel.month} />
           ),
@@ -185,7 +185,7 @@ function BudgetAlerts({ today }: { today: string }) {
           </li>
         ))}
       </ul>
-      <Link to="/planejar" className="underline">Ver orçamento</Link>
+      <Link to="/planejar?aba=orcamento" className="underline">Ver orçamento</Link>
     </Notice>
   )
 }

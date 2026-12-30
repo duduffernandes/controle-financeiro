@@ -37,15 +37,18 @@ export function Carrossel({ label, slides }: { label: string; slides: Slide[] })
   }
   const onScroll = () => {
     const el = ref.current
-    if (el) setActive(activeSlide(el.scrollLeft, step(), n))
+    if (el) setActive(Math.min(lastStop(), activeSlide(el.scrollLeft, step(), n)))
   }
+  // No computador cabem dois: o último ponto de parada é o penúltimo slide (mostra os dois últimos)
+  const lastStop = () => Math.max(0, n - (window.matchMedia('(min-width: 768px)').matches ? 2 : 1))
   const go = (i: number) => {
     const el = ref.current
-    const target = el?.children[Math.max(0, Math.min(n - 1, i))] as HTMLElement | undefined
+    const to = Math.max(0, Math.min(lastStop(), i))
+    const target = el?.children[to] as HTMLElement | undefined
     if (!el || !target) return
     const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
     el.scrollTo({ left: target.offsetLeft, behavior: smooth ? 'smooth' : 'auto' })
-    setActive(Math.max(0, Math.min(n - 1, i)))
+    setActive(to)
   }
   // No computador cabem dois: com dois ou menos, não há para onde deslizar
   const controls = n > 1 ? (n > 2 ? '' : 'md:hidden') : 'hidden'
@@ -67,15 +70,19 @@ export function Carrossel({ label, slides }: { label: string; slides: Slide[] })
           <Icon name="chevronLeft" size={20} />
         </button>
         <div role="group" aria-label={`Ir para um item de ${label}`} className="flex flex-wrap justify-center gap-x-0.5">
-          {slides.map((s, i) => (
-            <button key={s.key} type="button" aria-current={i === active ? 'true' : undefined} onClick={() => go(i)}
-              className="flex min-h-11 items-center gap-1 rounded-full px-1.5 text-xs font-semibold text-muted">
-              <span aria-hidden="true" className={`h-2 rounded-full ${i === active ? 'w-5 bg-brand' : 'w-2 bg-line'}`} />
-              <span className={i === active ? 'text-ink' : ''}>{s.name}</span>
-            </button>
-          ))}
+          {slides.map((s, i) => {
+            // No computador, os dois slides na tela ficam destacados
+            const on = i === active || (lastStop() < n - 1 && i === active + 1)
+            return (
+              <button key={s.key} type="button" aria-current={on ? 'true' : undefined} onClick={() => go(i)}
+                className="flex min-h-11 items-center gap-1 rounded-full px-1.5 text-xs font-semibold text-muted">
+                <span aria-hidden="true" className={`h-2 rounded-full ${on ? 'w-5 bg-brand' : 'w-2 bg-line'}`} />
+                <span className={on ? 'text-ink' : ''}>{s.name}</span>
+              </button>
+            )
+          })}
         </div>
-        <button type="button" onClick={() => go(active + 1)} disabled={active >= n - 1} aria-label={`Próximo em ${label}`}
+        <button type="button" onClick={() => go(active + 1)} disabled={active >= lastStop()} aria-label={`Próximo em ${label}`}
           className="hidden h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-card disabled:opacity-40 md:flex">
           <Icon name="chevronRight" size={20} />
         </button>

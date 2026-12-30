@@ -11,8 +11,10 @@ import { useSaldoContas } from './Painel'
  * Saldo do Início, resumido: valor, selo contra a média, livre depois das faturas e previsto para o fim do mês.
  * Os detalhes (gráfico de 90 dias, cada conta, a conta do previsto) ficam na tela Análise.
  */
-export function SaldoResumo({ meId, at, isCurrent, bank, available, projected, endDay, showPrev, month }: {
+export function SaldoResumo({ meId, at, isCurrent, bank, available, projected, endDay, showSaldo = true, showPrev, month }: {
   meId: string; at: string; isCurrent: boolean; bank: Cents; available: Cents; projected: Cents
+  /** Falso quando a pessoa escondeu "Saldo nas contas" em Personalizar: fica só o previsto */
+  showSaldo?: boolean
   /** "31/12" */
   endDay: string
   showPrev: boolean
@@ -24,6 +26,20 @@ export function SaldoResumo({ meId, at, isCurrent, bank, available, projected, e
     return <Notice>Cadastre suas contas para ver saldo e disponível. <Link to="/contas" className="underline">Cadastrar</Link></Notice>
   }
   const title = data.accounts > 1 ? 'Saldo nas contas' : 'Saldo na conta'
+  const link = (
+    <Link to={month ? `/analise?mes=${month}` : '/analise'} className="inline-flex min-h-11 w-fit items-center text-sm font-semibold text-brand underline-offset-2 hover:underline">
+      Detalhes do saldo em Análise ›
+    </Link>
+  )
+  if (!showSaldo && isCurrent) {
+    return (
+      <Card aria-labelledby="saldo-prev" className="flex min-w-0 flex-col gap-3 bg-gradient-to-br from-card to-card2">
+        <h2 id="saldo-prev" className="flex items-center gap-2 text-sm font-semibold text-muted"><Icon name="calendar" size={18} className="shrink-0 text-brand" />Previsto para {endDay}</h2>
+        <p className={`leading-none ${projected < 0 ? 'text-bad' : ''}`}><Money cents={projected} size="tile" /></p>
+        {link}
+      </Card>
+    )
+  }
   return (
     <Card aria-labelledby="saldo-cc" className="flex min-w-0 flex-col gap-3 bg-gradient-to-br from-card to-card2">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -45,9 +61,7 @@ export function SaldoResumo({ meId, at, isCurrent, bank, available, projected, e
           )}
         </dl>
       ) : <p className="text-sm text-muted">no fim de {monthLabel(monthOf(at)).toLowerCase()}</p>}
-      <Link to={month ? `/analise?mes=${month}` : '/analise'} className="inline-flex min-h-11 w-fit items-center text-sm font-semibold text-brand underline-offset-2 hover:underline">
-        Detalhes do saldo em Análise ›
-      </Link>
+      {link}
     </Card>
   )
 }

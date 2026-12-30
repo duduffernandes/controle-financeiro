@@ -39,9 +39,9 @@ export function buildNotices(p: {
     const n = list.reduce((s, u) => s + (u.count ?? 1), 0)
     danger.push({ key: first.key, tone: 'danger', title: n === 1 ? `Fatura atrasada: ${card}` : `${n} faturas atrasadas: ${card}`, href: '/contas' })
   }
-  for (const b of p.budgets) if (b.level === 'over') danger.push({ key: `budget:${b.id}`, tone: 'danger', title: `Orçamento estourado: ${b.name}`, href: '/planejar' })
+  for (const b of p.budgets) if (b.level === 'over') danger.push({ key: `budget:${b.id}`, tone: 'danger', title: `Orçamento estourado: ${b.name}`, href: '/planejar?aba=orcamento' })
   for (const i of p.closedInvoices) risk.push({ key: `closed:${i.cardName}|${i.due}`, tone: 'risk', title: `Fatura fechada para pagar: ${i.cardName}`, href: '/contas' })
-  for (const b of p.budgets) if (b.level === 'warn') risk.push({ key: `budget:${b.id}`, tone: 'risk', title: `Orçamento em ${Math.round(b.pct)}%: ${b.name}`, href: '/planejar' })
+  for (const b of p.budgets) if (b.level === 'warn') risk.push({ key: `budget:${b.id}`, tone: 'risk', title: `Orçamento em ${Math.round(b.pct)}%: ${b.name}`, href: '/planejar?aba=orcamento' })
   for (const i of p.imports ?? []) {
     const [, m, d] = i.since.split('-')
     risk.push({ key: i.key, tone: 'risk', href: '/importar',

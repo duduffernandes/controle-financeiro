@@ -83,8 +83,9 @@ export function Layout() {
           <Outlet />
         </Suspense>
       </main>
-      {/* Barra do celular: fixa embaixo, com nomes; some ao rolar para baixo e volta ao rolar para cima */}
-      <nav aria-label="Principal" onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+      {/* Barra do celular: fixa embaixo, com nomes; some ao rolar para baixo e volta ao rolar para cima.
+          Foco pelo teclado a mantém na tela; o toque (que no Android deixa o foco no link) não. */}
+      <nav aria-label="Principal" onFocus={(e) => setFocused(e.target.matches(':focus-visible'))} onBlur={() => setFocused(false)}
         className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(15_27_45/0.08)] transition-transform duration-200 md:hidden ${hidden && !menuOpen && !focused ? 'translate-y-full' : ''}`}>
         <ul className="mx-auto grid max-w-lg grid-cols-6 items-end px-1 pt-1">
           {tab(inicio)}
