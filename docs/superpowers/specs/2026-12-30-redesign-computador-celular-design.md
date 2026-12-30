@@ -108,8 +108,10 @@ fechar meses e registrar Pix. Contestação gera alerta na caixa do Início e no
 Abas **Contas** (saldo, barra do limite, último extrato, histórico do saldo, ajustes e importações;
 **Conferir saldo**), **Cartões** (caixas; editar abre ao lado / sobe de baixo; 4 últimos dígitos, nunca
 número completo nem CVV), **Arquivados** (Reativar). Aviso após 10 dias sem importar uma conta.
-- **Conferir saldo:** a pessoa digita o saldo do banco; se diferente, cria um lançamento "Ajuste de
-  saldo" na conta, com a diferença, na data de hoje.
+- **Conferir saldo / Conferir fatura** (opção B escolhida pelo Eduardo): na conta corrente a pessoa
+  digita o saldo que o app do banco mostra; no cartão, o valor da fatura aberta. O app só mostra se bate
+  ou a diferença ("faltam R$ 20,00 · importe o arquivo para achar"), com atalho para Importar arquivo.
+  **Não cria lançamento** e não guarda o valor digitado.
 
 ### Ajustes
 Abas **Perfil** (nome, cidade do clima, Sua casa, links: Contas e cartões, Personalizar o Início,
@@ -160,8 +162,6 @@ Passos **Arquivo → Colunas (só CSV/Excel) → Conferir → Pronto**.
   sobrepostas mantidas `overlap:`, recorrentes `rec-no:` / `rec-cancel:`).
 - `category_rules`: `use_count int not null default 0`, `last_used_at timestamptz`; atualizadas pelo
   próprio dono ao importar ou aplicar.
-- `transactions`: novo `kind = 'adjustment'` (com `direction`) para "Ajuste de saldo": entra no saldo da
-  conta, **não** entra em gastos, entradas, médias nem Casa.
 - Mudança de `categories.parent_id` já é validada pelo gatilho atual (mesmo tipo, mesma casa, um nível);
   falta só garantir por teste que mover funciona e mantém lançamentos/regras/orçamentos.
 - Tudo com RLS, `revoke`, `(select auth.uid())` e testes de privacidade.
@@ -174,8 +174,8 @@ Passos **Arquivo → Colunas (só CSV/Excel) → Conferir → Pronto**.
 ## Testes
 
 - Funções puras novas com testes (`*.test.ts`): sugestões de regra, regras sobrepostas, regras sem uso,
-  recorrentes, ritmo do orçamento, calendário de contas, ajuste de saldo, lembrete de cópia, escala da letra.
-- Banco: privacidade das colunas novas, mover subcategoria, `adjustment`.
+  recorrentes, ritmo do orçamento, calendário de contas, conferir saldo/fatura, lembrete de cópia, escala da letra.
+- Banco: privacidade das colunas novas, mover subcategoria.
 - e2e nos dois tamanhos (390 e 1440) para cada tela; axe claro/escuro; letra "Maior" sem rolagem lateral.
 - Nunca sobre dados reais.
 
@@ -186,6 +186,5 @@ Passos **Arquivo → Colunas (só CSV/Excel) → Conferir → Pronto**.
 
 ## Deixado para quem constrói (decisões minhas, marcadas)
 
-- Ajuste de saldo como novo `kind = 'adjustment'` em vez de gasto/entrada (para não distorcer médias).
 - Vistos/desligados de avisos em `user_preferences` (arrays) em vez de tabela nova.
 - Uso das regras contado pelo cliente ao importar (o banco não sabe qual regra classificou cada linha).

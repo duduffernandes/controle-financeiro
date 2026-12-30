@@ -28,7 +28,7 @@ Playwright (390 e 1440) + axe.
 1. Letra "Maior" em 390 px sem rolagem lateral em todas as telas.
 2. Janela que sobe: foco preso dentro, Esc fecha, foco volta ao botão que abriu.
 3. Abas roláveis no celular: a aba ativa sempre visível ao abrir por URL (`?aba=`).
-4. Ajuste de saldo não muda médias, gastos, entradas nem Casa.
+4. Conferir saldo/fatura não grava nada (nem lançamento, nem o valor digitado).
 5. A visão da Camila nunca mostra banco/cartão/saldo dele em nenhuma tela nova.
 
 ---
@@ -64,9 +64,8 @@ Playwright (390 e 1440) + axe.
   - `user_preferences`: `weather_city`, `muted_notices`, `seen_notices`, `last_backup_at`; `dismissed`
     até 500; validação no gatilho de dono.
   - `category_rules`: `use_count`, `last_used_at`.
-  - `transactions.kind` aceita `'adjustment'` (exige `direction`, só pessoal, só conta, sem categoria).
 - Testes `tests/db/redesenho.test.ts`: cada coluna só pela própria pessoa; Camila não lê nada disso do
-  Eduardo; `adjustment` não aparece em `household_expenses`; mover subcategoria (`parent_id`) mantém
+  Eduardo; mover subcategoria (`parent_id`) mantém
   lançamentos/regras/orçamentos e recusa tipo diferente e nome repetido.
 - Atualizar `src/data/*` (tipos) e `src/backup/format.ts` (colunas novas na cópia/restauração).
 - Aplicar em produção pelo conector, só depois do OK da fase.
@@ -116,7 +115,8 @@ Playwright (390 e 1440) + axe.
 - e2e com Eduardo e Camila (a Camila fecha mês e registra Pix; não vê banco dele).
 
 ## Fase 7 — Contas e cartões
-- 3 abas; "Conferir saldo" (`balanceAdjustment(app, banco) → {direction, amount}|null`) cria `adjustment`.
+- 3 abas; "Conferir saldo" (conta corrente) e "Conferir fatura" (cartão): `checkAgainstBank(appCents,
+  bankCents) → { ok: true } | { ok: false, diffCents }`; só mostra, não grava; atalho para Importar arquivo.
 - Histórico do saldo e importações por conta; aviso de 10 dias.
 - Testes unit + db + e2e.
 
