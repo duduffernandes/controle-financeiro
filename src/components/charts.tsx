@@ -180,7 +180,7 @@ export function ColumnChart({ columns, average, caption, height = 150, labels = 
               const h = c.cents === null ? 0 : Math.max(v !== 0 ? 2 : 0, Math.abs(y(0) - y(v)))
               return (
                 <g key={c.key}>
-                  {showLabels && c.cents !== null && (
+                  {showLabels && c.cents !== null && (band >= 34 || c.highlight) && (
                     <text x={cx} y={v < 0 ? y(0) + h + 12 : y(0) - h - 5} textAnchor="middle" fontSize="10.5" fontWeight={c.highlight ? 700 : 500}
                       fill="var(--color-ink)" className="num">{compactBRL(v).replace('R$ ', '')}</text>
                   )}
