@@ -1,163 +1,132 @@
 # Guia de uso — Controle Financeiro Fernandes Wanderley
 
 Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-financeiro/**
+(instalado no celular, o app se chama **Finanças FW**).
 
 ## 1. Primeiro acesso (5 minutos)
 
-1. Entre com seu e-mail e senha.
-2. **Ajustes → Verificação em duas etapas:** ative com um app autenticador (Google Authenticator,
+1. Entre com seu e-mail e senha (o olho ao lado da senha mostra o que você digitou).
+2. **Ajustes → Segurança → Verificação em duas etapas:** ative com um app autenticador (Google Authenticator,
    Microsoft Authenticator…). Protege sua conta mesmo se alguém descobrir a senha.
-3. **Ajustes → Instalar no aparelho:** coloque o app na tela inicial do celular.
-4. **Contas e cartões:** cadastre suas contas (com o saldo de hoje) e seus cartões (dia de fechamento e
-   de vencimento). Só os 4 últimos dígitos do cartão, se quiser; nunca o número inteiro.
-5. **Importar extrato:** traga os últimos meses do banco (arquivo OFX ou CSV). Quanto mais meses, melhores
-   a comparação com a média e as sugestões de economia.
+3. **Ajustes → Perfil → Instalar no aparelho:** mostra como pôr o app na tela inicial do celular.
+4. **Contas e cartões** (menu do computador ou atalhos do Início): cadastre suas contas (com o saldo de hoje) e seus
+   cartões (dia de fechamento e de vencimento). Só os 4 últimos dígitos do cartão; nunca o número inteiro.
+5. **Importar arquivo:** traga os últimos meses do banco (OFX, CSV, PDF ou Excel do Itaú). Quanto mais meses,
+   melhores a comparação com a média e as sugestões de economia.
 
 ## 2. Meu × Casa (o mais importante)
 
-- **Pessoal (Meu):** só você vê.
-- **Casa:** os dois veem — mas só data, descrição, valor, categoria, parcela e quem pagou.
-  Nunca banco, cartão ou saldo.
+- **Pessoal:** só você vê.
+- **Casa:** os dois veem — mas só data, descrição, valor, categoria, parcela e quem pagou. Nunca banco, cartão ou saldo.
 - Em cada lançamento você escolhe **Pessoal** ou **Casa**. Dá para mudar depois.
-- **Quem vê o quê** (tela Início) mostra sempre o que está liberado entre vocês. O Eduardo, como
-  administrador, pode mudar essas permissões em Ajustes (com a verificação em duas etapas ativa).
+- **Quem vê o quê** aparece no Início, em Ajustes e na Importação e mostra sempre o que está liberado entre vocês.
+  O Eduardo, como administrador, muda essas permissões em Ajustes → Segurança (com as duas etapas ativas).
 
-## 3. Dia a dia
+## 3. Como o app é organizado
 
-- **Botão +:** lançamento rápido (valor, descrição, conta/cartão, Pessoal/Casa). O app sugere a
-  categoria pelo histórico.
-- **Categorias em grupos:** cada grupo (Alimentação, Transporte…) tem subcategorias (Mercado,
-  Restaurantes…). Escolha só o grupo se não quiser detalhar. Em Ajustes dá para criar, renomear e trocar
-  ícone e cor.
-- **Lançamentos:** resumo do mês (entradas, saídas, resultado), aba **Categorias** (quanto foi em cada
-  grupo, com o orçamento) e aba **Transações** (dia a dia); busca e filtros; "Selecionar vários" para mudar categoria ou Pessoal/Casa de uma vez.
-  "A revisar" mostra o que veio da importação sem categoria, **agrupado por estabelecimento**: escolha a
-  categoria uma vez (o app já sugere quando reconhece), toque em **Aplicar a N** e, com "Fazer sempre assim"
-  marcado, as próximas importações já vêm certas. "Ver um a um" mostra a lista de antes.
-- **Origem:** no topo de Lançamentos, escolha **Consolidado** (tudo), **Conta corrente** (só o que passou pela
-  conta, inclusive o pagamento da fatura) ou **Cartões** (por fatura: escolha o cartão e a fatura pelo mês do
-  vencimento; o resumo mostra compras, estornos, total e quanto já foi pago). A aba Categorias segue a escolha.
-  O total de cada dia só soma o pagamento da fatura em **Conta corrente**; em Tudo as compras do cartão já
-  aparecem no dia em que foram feitas. Em **Conta corrente**, ao lado do total do dia aparece o **saldo** da conta no
-  fim daquele dia, como no extrato do banco.
-- **Detalhamento:** ao editar um lançamento, escreva o que foi a compra (ex.: "presente de aniversário") sem mudar o
-  nome que veio do banco. Na lista aparece "Nome do banco — detalhamento", e a busca também acha pelo detalhamento.
-  Só você vê; num gasto da Casa, a Camila continua vendo só a descrição.
-- **Busca:** acha pela descrição, valor ("150,90"), categoria ou grupo ("transporte"), cartão ou conta ("visa"),
-  tipo ("transferência"), "casa" e "sem categoria". Procura no mês aberto; se houver resultados em outros
-  meses, aparece o botão **Buscar em todos os meses**.
-- **Importar extrato:** no celular, toque no botão **+** (no meio da barra de baixo) e escolha "Importar extrato"; no
-  computador, o botão "Importar extrato" fica no menu da esquerda. Em Lançamentos, também está no botão **…** (Mais opções). O arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum. Reimportar o
-  mesmo arquivo não duplica nada. Na revisão, marque "Fazer sempre assim" para o app aprender.
-  Errou? Em Importar → histórico, use **Desfazer**.
-- **Regras de importação (Ajustes):** crie (**Nova regra**) ou edite uma regra: o começo da descrição (ex.: "Farmácia"),
-  a categoria e, se quiser, Pessoal ou Casa. O app mostra quantos lançamentos que você já tem a regra pega e oferece
-  **aplicar também a eles** (muda só a categoria).
-- **Investimentos:** dinheiro que você aplica (CDB, Tesouro, poupança, Pix para a conta de investimento) entra como **gasto** no
-  grupo "Investimentos", porque o valor investido é acompanhado em outro app. O resgate entra como entrada.
-
-- **Tela de Lançamentos:** os dois ícones no topo trocam entre **Transações** (lista) e **Categorias** (grupos com o
-  orçamento). Mês, busca, **…** (importar, filtros, selecionar vários) e Tudo / Conta corrente / Cartões ficam
-  presos no topo ao rolar. Se houver lançamentos sem categoria, um aviso amarelo leva para **Revisar**.
-- **Deslizar (celular):** arraste um lançamento para a esquerda para **Casa** (ou **Pessoal**) e **Já revisei**. As mesmas
-  ações ficam em **… → Selecionar vários**.
-
-## Barra de baixo (celular)
-
-Início, Lançamentos, **+** (novo lançamento ou importar), Planejar, Casa e Análise. Ajustes é a engrenagem no
-topo. A barra some quando você rola para baixo e volta quando rola para cima.
+- **Celular:** barra de baixo com **Início, Análise, +, Lançamentos, Planos e Casa**. O **+** abre "Novo lançamento" ou
+  "Importar arquivo". Ajustes é a engrenagem no topo. A barra some quando você rola para baixo e volta ao subir.
+- **Computador:** menu à esquerda com Novo lançamento, Importar arquivo, as cinco telas, Contas e cartões e Ajustes.
+- Muitas telas têm **abas** no topo e, no computador, uma coluna ao lado com resumo ou filtros. No celular essa coluna
+  vira uma janela que sobe de baixo.
+- **Ocultar valores** (o olho no topo) esconde os números em público. O **sino** junta os avisos.
 
 ## 4. Início
 
-- **No topo:** o **mês** (setas; vale para o Início inteiro; "Voltar para hoje" volta ao mês atual) e **Média: N meses**
-  (uma barra de 1 a 12: todas as médias do Início usam esses meses anteriores, até o mesmo dia).
-- **Painel 1 (deslize para o lado):** **Saldo** e **Fluxo do mês**. Cada caixa ocupa a tela toda; os nomes embaixo mostram
-  onde você está e, tocando num nome, vai direto para ele. No computador aparecem lado a lado.
-- **Painel 1, Saldo:** um cartão só com o saldo, a comparação com a média, **Livre após faturas** e **Previsto** para o
-  fim do mês. Os detalhes (gráfico de 90 dias, cada conta, a conta do previsto) ficam na tela **Análise**.
-- **Painel 2, Análise rápida:** versões curtas de Mês contra a média, Meu custo por mês, Pra onde foi o dinheiro (os 6
-  maiores grupos) e Categorias contra a média (as 6 maiores variações em %, para cima ou para baixo), um por vez. A versão completa fica na tela Análise. Segue a visão Meu/Casa escolhida na tela **Análise**, que tem tudo completo (**Ver tudo em Análise**).
-- **Saldo na conta** (ou **nas contas**, com mais de uma) e, ao lado, **Previsto para o fim do mês**. Embaixo do saldo:
-  quanto fica **livre depois de pagar as faturas** (saldo − faturas em aberto − contas a pagar até o fim do mês).
-  Num mês passado aparece o saldo do último dia daquele mês.
-- **Cartões:** um por linha; cada um mostra só a fatura, a média, o fechamento e o vencimento. **Ver detalhes** abre o resto (pagar,
-  gráfico, faturas fechadas) e **Esconder detalhes** fecha.
-- **Fluxo do mês:** **Entradas** e **Saídas** = todo o dinheiro que entrou e saiu da conta (o pagamento da fatura entra
-  nas saídas), o **saldo projetado** até o fim do mês e os **gastos da Casa**, cada um com a média.
-- **Mês contra a média:** compara com a média dos meses escolhidos no topo, sempre até o mesmo dia do mês.
-  Gastos raros (viagem, IPVA) podem ser marcados como **fora da média** no lançamento.
-- Avisos de contas atrasadas, orçamento estourando e a principal sugestão de economia.
-- **Personalizar:** o botão no topo do Início liga e desliga cada parte, separada por Painel 1, Painel 2 e outros
-  blocos, e muda a ordem dos blocos com as setas. A escolha vale para o seu login, em qualquer aparelho. "Quem vê o quê", o aviso
-  de duas etapas e os alertas sempre aparecem.
-- **Pra onde foi o dinheiro** e **Categorias contra a média:** toque num grupo (ex.: Alimentação) para ver
-  as subcategorias e as médias delas. Para voltar, toque em **← Todos os grupos**.
-- **Saldo previsto:** estimativa para o fim do mês = saldo hoje + receita que ainda vai entrar −
-  contas e faturas que vencem no mês. Com **entradas previstas** cadastradas (Planejar → Entradas), usa elas;
-  sem nenhuma, usa a média do que entrou nos últimos meses.
-- **"O saldo pode não cobrir":** com entradas previstas cadastradas, o app olha os próximos dias (entradas,
-  contas que saem da conta e faturas). Se o saldo da conta corrente ficar negativo em até 10 dias, aparece um
-  aviso vermelho no topo do Início e no sino, com o que não cobre e quanto falta.
-- **Sino (no topo):** junta contas atrasadas, o que vence hoje, orçamentos em 85% ou estourados,
-  lançamentos a revisar, "o saldo pode não cobrir" e **hora de importar** (a fatura de um cartão fechou e
-  ainda não foi importada, ou o extrato da conta não é importado há mais de 7 dias). Tocar num aviso leva direto à tela certa.
+- No topo: a saudação, a data e o clima (escolha a cidade em Ajustes → Perfil; só o nome da cidade sai do aparelho).
+- **Alertas:** o que precisa de atenção agora (conta atrasada, fatura para importar, "o saldo pode não cobrir"…).
+  Tocar num alerta leva à tela certa e o marca como visto.
+- Linhas de caixas: **contas** (saldo, livre após faturas, previsto para o fim do mês), **faturas**, **análise** do mês,
+  **planejamento** e **sugestões**. A barra de cada caixa mostra o mês contra a média: verde até a média, laranja até o
+  maior mês, vermelho quando passa do maior. **Ver detalhes** abre a visão completa.
+- **Ajustes → Perfil → Personalizar o Início:** liga, desliga e muda a ordem das caixas. Vale para o seu login em qualquer aparelho.
+  "Quem vê o quê", o aviso de duas etapas e os alertas sempre aparecem.
 
-## 5. Casa e acerto 50/50
+## 5. Análise
 
-- **Casa** mostra o total do mês, por categoria e por quem pagou, e a frase de quem deve quanto.
-- Fez o Pix de acerto? Registre em **Registrar Pix** (total ou parcial).
-- No começo do mês, **Feche** o mês anterior. Se algo mudar depois, vira ajuste no saldo pendente,
-  sem reescrever o passado.
-- Discordou de um gasto da Casa? Na lista da Casa, escreva no gasto e use **Contestar**; só quem pagou edita.
+Abas **Geral, Categorias, Evolução e Comparar**. A visão pode ser **Meu** (só pessoais), **Casa** ou **Tudo** (pessoais + a
+sua metade da Casa, o seu custo real). Toda comparação usa a média dos meses anteriores COM DADOS, até o mesmo dia.
+Tocar numa barra abre os lançamentos daquele mês. Comparar põe dois meses (ou um mês e a média) lado a lado.
 
-## 6. Planejar
+## 6. Lançamentos
 
-As seções ficam numa linha só (deslize para o lado): **Economizar** (a primeira), Orçamento, Entradas, Contas a pagar,
-Parcelas e faturas e Metas.
+- Abas **Transações, Categorias, A revisar e Recorrentes**.
+- **Filtros** (origem, cartão, tipo, Pessoal/Casa, categoria, sem categoria, período): ao lado no computador; botão
+  "Filtros" no celular. **Busca** acha por descrição, valor ("150,90"), categoria ou grupo, cartão ou conta, "casa" e
+  "sem categoria".
+- Tocar num lançamento abre a edição. **Detalhamento:** escreva o que foi a compra sem mudar o nome do banco (só você vê).
+- **Selecionar vários:** caixinhas no computador; no celular, "Selecionar vários" ou segure o dedo num lançamento.
+- **Deslizar (celular):** para a esquerda mostra **Casa/Pessoal** e **Já revisei**.
+- **A revisar:** o que veio sem categoria, agrupado por loja. Escolha a categoria uma vez, marque "Lembrar para as
+  próximas compras aqui" e as próximas importações já vêm certas.
+- **Recorrentes:** cobranças que se repetem todo mês (assinaturas, contas). Dá para marcar "Não é recorrente",
+  "Marcar como cancelada" ou "Virar conta fixa".
+- **Investimentos** entram como gasto no grupo "Investimentos" (o valor investido é acompanhado em outro app); resgate é entrada.
 
-- **Orçamento:** limite por categoria (Meu ou Casa). Aviso em 80% e 100% e quanto dá por dia.
-- **Entradas:** o que costuma entrar na sua conta (salário, freela…), com o dia e o valor (ou "varia").
-  O app sugere as que se repetem nos seus extratos: **Criar** ou **Agora não**. É pessoal.
-- **Contas a pagar:** aluguel, luz, escola… O app também sugere contas que saem da sua conta todo mês
-  ("Encontramos contas que se repetem"), com o formulário já preenchido. Mercado e investimento nunca são sugeridos. Marque como paga quando pagar. **Exportar para o
-  calendário (.ics)** cria lembretes no celular com alerta na véspera.
-- **Parcelas e faturas:** escolha "Todos" ou um cartão. Em "Todos", um resumo de cada cartão no topo. Para cada
-  cartão: melhor dia para comprar, limite (disponível = limite − faturas a pagar − parcelas futuras), faturas
-  (toque para ver os lançamentos daquela fatura; seta compara com a média das 3 anteriores), próximas parcelas por
-  fatura, quais terminam nas próximas 6 faturas, cada parcelamento com quantas já vieram, quando termina e quanto
-  falta, e um simulador de compra parcelada (como ficam as faturas e o limite). Parcelas fora do cartão aparecem
-  no fim, em "Outras parcelas".
-- **Limites:** vêm sozinhos ao importar a fatura (limite do cartão) ou o extrato (limite da conta) do Itaú em
-  PDF; você confirma na revisão. Também dá para digitar em Contas e cartões. O limite da conta (cheque
-  especial) aparece nos detalhes do saldo, mas não entra no "disponível".
-- **Metas:** valor, prazo e aportes. Aporte não conta como gasto. No topo, **Quanto dá para guardar por mês**:
-  entradas previstas (ou a média das entradas) menos o seu custo real médio dos últimos 3 meses completos. A sobra
-  vai primeiro para as metas com prazo (o que cada prazo pede); se não couber, é dividida e o app diz quanto falta;
-  o resto vai para as metas sem prazo.
+## 7. Importar arquivo
 
-## 7. Economizar (em Planejar)
+Quatro passos: **Arquivo → Colunas (só CSV) → Conferir → Pronto**.
 
-No topo, a **meta mais próxima**. Depois, sugestões automáticas (assinaturas, aumento de preço, cobrança em dobro, tarifas, categoria acima da
-média…), com a conta explicada. Para cada uma: **Vou fazer** (o app acompanha e mostra quanto você
-economizou de fato) ou **Mais opções** → **Adiar 30 dias** ou **Ignorar**. Na visão Casa só entra o que é da Casa.
+1. **Arquivo:** arraste ou escolha o arquivo e diga **de onde ele é** (cada conta e cartão mostra quando foi o último extrato
+   ou quando a fatura fecha). Pode escolher o arquivo antes: ele espera você escolher a origem. Fatura com o final do cartão
+   já escolhe o cartão sozinha. PDF com senha abre uma janela para a senha (usada só naquele momento, nunca guardada).
+   O arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum.
+2. **Colunas (CSV):** diga o que é cada coluna (data, descrição, valor…) e veja como vai ficar. Pode salvar como modelo.
+3. **Conferir:** filtros Todos, Novos, Parecem repetidos e Sem categoria. Ajuste categoria e Pessoal/Casa; o que parece
+   repetido vem como "Só conferir". **Ações em lote** valem para as linhas mostradas no filtro. **Não precisa escolher todas
+   as categorias**: o que ficar sem categoria entra e vai para "A revisar".
+4. **Pronto:** quantos entraram, atalho para revisar os sem categoria, regras sugeridas ("Aprendi com esta importação") e
+   **Desfazer esta importação**. Reimportar o mesmo arquivo não duplica nada.
 
-## 8. Seus dados (Ajustes)
+As **regras** (Ajustes → Regras) dão a categoria sozinhas. Lá o app sugere novas regras, mostra as que se sobrepõem e as
+que não são usadas há 6 meses. Limites do cartão e da conta vêm dos PDFs do Itaú; você confirma no Conferir.
 
-- **Baixar cópia completa (JSON):** faça de vez em quando (por exemplo, todo mês) e guarde em lugar
-  seguro (não no GitHub). Serve para restaurar.
-- **Baixar lançamentos (CSV):** para abrir no Excel ou no Planilhas.
-- **Restaurar de uma cópia:** só acrescenta o que falta; não apaga nem duplica. Cada um restaura a
-  própria cópia, no próprio login.
-- **Excluir meus dados:** apaga seus dados pessoais (pede para digitar EXCLUIR). Baixe a cópia antes.
+## 8. Planejamento (Planos)
 
-## 9. Segurança no dia a dia
+Abas **Economizar, Orçamento, Entradas, Contas a pagar, Parcelas e Metas**; **Meu** ou **Casa** no topo.
 
-- **Ocultar valores** (no topo) esconde os números em público.
-- **Sair deste aparelho** apaga a sessão e os dados guardados no aparelho.
+- **Economizar:** sugestões automáticas com a conta explicada. **Vou fazer** (o app mede quanto você economizou),
+  **Adiar 30 dias** ou **Ignorar**.
+- **Orçamento:** limite por categoria; a barra mostra o ritmo do mês (verde, laranja a partir de 80%, vermelho acima).
+- **Entradas:** o que costuma entrar na sua conta; o app sugere as que se repetem. Usadas no saldo previsto e no aviso
+  "o saldo pode não cobrir".
+- **Contas a pagar:** atrasadas, próximos 7 dias, até o fim do mês e pagas, com calendário. **✓ Paguei** marca em um toque
+  (não cria lançamento: o gasto vem do extrato). Exporte para o calendário do celular (.ics).
+- **Parcelas:** por cartão, as próximas faturas, o que termina logo e "Posso parcelar?" (simulador sem juros).
+- **Metas:** valor, prazo e aportes (aporte não é gasto), com quanto dá para guardar por mês.
+
+## 9. Casa e acerto 50/50
+
+Abas **Resumo, Lançamentos da casa e Acerto 50/50**.
+
+- **Resumo:** gastos da casa contra a média, quem pagou, o acerto do mês e o que precisa de atenção.
+- **Lançamentos da casa:** toque num gasto para comentar ou **Contestar**. Só quem pagou edita.
+- **Acerto 50/50:** registre o Pix de acerto (total ou parcial) e **Feche** os meses passados. Se algo mudar depois, vira
+  ajuste no saldo pendente, sem reescrever o passado.
+
+## 10. Contas e cartões
+
+Abas **Contas, Cartões e Arquivados**. Veja o saldo no fim de cada mês e as importações de cada conta. **Conferir saldo/fatura**
+compara o valor do banco com o do app (só mostra se bate; não cria lançamento). Depois de 10 dias sem extrato aparece um aviso.
+Arquivar fica na edição; **Reativar** em Arquivados.
+
+## 11. Ajustes
+
+Abas **Perfil, Aparência e avisos, Segurança, Categorias, Regras e Seus dados**.
+
+- **Aparência e avisos:** tema claro/escuro, tamanho da letra (Normal, Grande, Maior — vale para o aparelho), "Ocultar valores
+  ao abrir", quais avisos aparecem e lembretes no celular.
+- **Categorias:** grupos e subcategorias; "Mover" leva uma subcategoria para outro grupo (os lançamentos vão junto).
+- **Seus dados:** **Baixar uma cópia** (JSON completo, ou planilha CSV) — faça todo mês e guarde em lugar seguro, nunca no
+  GitHub; o app lembra depois de 30 dias. **Restaurar** só acrescenta o que falta. **Excluir meus dados** pede para digitar EXCLUIR.
+
+## 12. Segurança no dia a dia
+
+- **Sair** (Ajustes → Segurança) apaga a sessão e os dados guardados no aparelho.
 - O app nunca pede senha de banco, CVV ou número completo de cartão. Se algo pedir, não é o app.
-- Esqueceu a senha? "Esqueci minha senha" na tela de entrada manda um link para o seu e-mail.
+- Esqueceu a senha? O Eduardo troca pelo painel do Supabase (Authentication → Users).
 
-## 10. Problemas comuns
+## 13. Problemas comuns
 
 - **Apareceu a versão antiga:** feche o app e abra de novo (ele se atualiza sozinho).
 - **"Faça a verificação em duas etapas":** digite o código do app autenticador.

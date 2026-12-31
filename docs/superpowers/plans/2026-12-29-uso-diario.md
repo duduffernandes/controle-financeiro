@@ -177,7 +177,7 @@ Regras de `parseItauPdf`: vencimento de `Vencimento: dd/mm/aaaa`; final de `Cart
 
 - [ ] Aplicar as migrações das Tarefas 1 e 8 na produção (conector), conferir advisors.
 - [ ] Ajustar cartões do Eduardo: Mastercard e Visa (finais, fechamento e vencimento informados pelo Eduardo), conta de pagamento Itaú.
-- [ ] Antes de gravar, perguntar ao Eduardo: o que são os Pix para o próprio nome / "ITAU CO" e o que fazer com os 2 lançamentos manuais de teste de 21/12 (Sorvete Lele, Farmacia).
+- [ ] Antes de gravar, perguntar ao Eduardo: o que são os Pix para o próprio nome / transferências do banco e o que fazer com os 2 lançamentos manuais de teste.
 - [ ] Script no scratchpad (não versionado) roda os leitores do app nos 5 arquivos (cartões antes da conta), `buildReviewRows`/`buildPlan` com as categorias da produção, e gera os inserts (um lote por arquivo, mesmas impressões digitais do app).
 - [ ] Gravar como o próprio Eduardo (`set local role authenticated` + `request.jwt.claims` com `aal2`), conferir totais por fatura no banco = totais das faturas, e pagamentos.
 

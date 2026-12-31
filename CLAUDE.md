@@ -268,7 +268,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   tela por foco de TECLADO (`:focus-visible`; o toque no Android deixa o foco no link). No computador o carrossel para no
   penúltimo slide (`lastStop`) e destaca os dois nomes visíveis. Sem "Saldo nas contas", o cartão do Início mostra só o previsto.
 - Políticas novas: escreva `(select auth.uid())`, não `auth.uid()` direto (o Supabase avisa; é calculado uma vez por consulta).
-- `Esqueleto` (carregando) e `Info` (ⓘ "Como funciona") em `ui.tsx`. Teste com letra a 125% sem rolagem lateral (`fase14`).
+- `Esqueleto` (carregando) e `Info` (ⓘ "Como funciona") em `ui.tsx`. Teste com letra a 125% sem rolagem lateral (`fase14`, TODAS as telas e abas da lista do axe).
 
 ## Redesenho computador + celular (dez/26)
 
@@ -352,6 +352,8 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   filtros Todos/Novos/Parecem repetidos/Sem categoria, resumo `reviewSummary`; "Ações em lote" vale para as linhas MOSTRADAS
   no filtro. No celular a barra "Ações em lote / Importar" substitui a barra de baixo (`useHideMobileNav`). Pronto: "Aprendi
   com esta importação" (`learnedSuggestions` = sugestões de regra das lojas desta importação) e "Desfazer esta importação".
+- Fechamento do redesenho (31/12/26): `docs/GUIA.md` reescrito para as telas novas; `docs/SEGURANCA.md` com a conferência do
+  banco de produção. Tela ou aba nova entra na lista `PAGES` (axe) E na lista do teste de letra Maior (`fase14`).
 - **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
 ## Lembretes no celular (Web Push)

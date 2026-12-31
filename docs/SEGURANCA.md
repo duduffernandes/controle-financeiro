@@ -27,7 +27,30 @@ estático: tudo abaixo parte do princípio de que qualquer pessoa lê o código 
 | Restaurar cópia de outra pessoa | teste automático | ✅ recusado; restauração nunca sobrescreve nem apaga |
 | Preferências do Início (`user_preferences`) | RLS só para a própria pessoa (+ duas etapas se ativada); dono forçado por trigger; exige ser da casa; testes automáticos | ✅ guarda só nomes de seções escondidas, nenhum dado financeiro |
 | Categorias com grupo (`parent_id`) | trigger confere mesma casa, mesmo tipo, um nível só | ✅ |
-| Acessibilidade (WCAG 2.1 AA) | axe em 13 telas, tema claro e escuro, celular e computador | ✅ sem problemas encontrados |
+| Acessibilidade (WCAG 2.1 AA) | axe em 32 telas e abas, tema claro e escuro, celular e computador; letra Maior (125%) sem rolagem lateral | ✅ sem problemas encontrados |
+
+## Revisão do redesenho (31/12/2026)
+
+Conferido no banco de produção depois de publicar todas as telas novas:
+
+| Item | Resultado |
+| --- | --- |
+| Tabelas de `financas` sem RLS | ✅ 0 |
+| Views em `financas` | ✅ 0 |
+| Permissões de tabela para `anon` em `financas` | ✅ 0 |
+| Políticas liberadas para todos (`true`) | ✅ 0 |
+| `security definer` em `financas` | ✅ só `set_access_grant` |
+| Buckets de Storage | ✅ 0 |
+| Dependências de produção (`npm audit --omit=dev`) | ✅ 0 vulnerabilidades |
+| Código novo (busca por chave secreta, `innerHTML`, `localStorage` com dados financeiros, endereços externos) | ✅ nada além do clima |
+
+- O que o redesenho guarda a mais no banco: em `user_preferences`, a cidade do clima, os tipos de aviso desligados, os avisos
+  já vistos e a data da última cópia; em `category_rules`, quantas vezes cada regra foi usada. Nada disso é valor financeiro,
+  e tudo segue só da própria pessoa (mesmas políticas, dono forçado por trigger).
+- Importar arquivo: o arquivo escolhido antes da origem fica só na memória da tela; a senha do PDF é digitada numa janela e
+  usada só naquele momento. Nada é enviado nem guardado no aparelho.
+- No mesmo projeto do Supabase há avisos de outras coisas (esquema `feira` e uma cópia `backup_20261227`); não são do app de finanças.
+- `pg_net` no esquema `public` e `push_config` sem políticas são de propósito (lembretes no celular; a tabela não é lida pela API).
 
 ## Clima do Início (Open-Meteo)
 

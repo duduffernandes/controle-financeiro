@@ -144,10 +144,16 @@ test('Lançamentos: abas, contagem "a revisar" e deslizar para o lado', async ({
   expect(await noHorizontalScroll(page)).toBe(true)
 })
 
-test('letra grande (125%) e Ajustes: nada sai da tela para o lado', async ({ page }) => {
+test('letra Maior (125%) em todas as telas: nada sai da tela para o lado', async ({ page }) => {
+  test.setTimeout(120_000)
   await seed()
   await login(page)
-  for (const path of ['', 'lancamentos', 'planejar', 'analise', 'casa', 'ajustes']) {
+  // Todas as telas e abas (a mesma lista do teste de acessibilidade)
+  for (const path of ['', 'lancamentos', 'lancamentos?aba=categorias', 'lancamentos?aba=revisar', 'lancamentos?aba=recorrentes', 'novo',
+    'analise', 'analise?aba=categorias', 'analise?aba=evolucao', 'analise?aba=comparar',
+    'planejar', 'planejar?aba=orcamento', 'planejar?aba=entradas', 'planejar?aba=contas', 'planejar?aba=parcelas', 'planejar?aba=metas',
+    'casa', 'casa?aba=lancamentos', 'casa?aba=acerto', 'contas', 'contas?aba=cartoes', 'contas?aba=arquivados', 'importar',
+    'ajustes', 'ajustes?aba=aparencia', 'ajustes?aba=seguranca', 'ajustes?aba=categorias', 'ajustes?aba=regras', 'ajustes?aba=regras&regras=todas', 'ajustes?aba=dados']) {
     await page.goto(`./#/${path}`)
     await page.evaluate(() => { document.documentElement.style.fontSize = '125%' })
     await expect(page.locator('h1').first()).toBeVisible()

@@ -8,7 +8,7 @@ repositório; os testes usam cópias com dados inventados). Camila (Nubank Maste
 
 ## O que as faturas reais mostraram
 
-1. **Parcelas vêm com a data da compra original** ("08/12 KIWIFY 11/12" na fatura que vence em 07/12/2026). Com a
+1. **Parcelas vêm com a data da compra original** ("dd/mm LOJA EXEMPLO 11/12" na fatura do mês seguinte). Com a
    regra atual (fatura pelo dia de fechamento), a parcela iria para dezembro de 2025 e contaria na média errada.
 2. **O Itaú não fecha sempre no mesmo dia** (compra de 28/11 na fatura de dezembro, de 29/11 na de janeiro).
 3. **O pagamento automático aparece na fatura** ("PAGAMENTO DEB AUTOMATIC", "Pagamento Debito Automatico"), e o app
@@ -21,7 +21,7 @@ repositório; os testes usam cópias com dados inventados). Camila (Nubank Maste
    com linhas "SALDO TOTAL DISPONÍVEL DIA" (saldo do fim do dia, inclui a aplicação automática) e "SALDO ANTERIOR".
    O débito da fatura vem como "FATURA CARTAO MASTER" / "FATURA CARTAO VISA" (o app hoje não reconhece);
    o valor bate exatamente com a fatura daquele cartão. "REND PAGO APLIC AUT MAIS" é rendimento (receita pequena).
-   Pix para o próprio nome e "PIX TRANSF ITAU CO" podem ser transferência para outra conta: ficam para a pessoa decidir.
+   Pix para o próprio nome e "PIX TRANSF <banco>" podem ser transferência para outra conta: ficam para a pessoa decidir.
 
 ## Abordagens consideradas
 
