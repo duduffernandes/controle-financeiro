@@ -11,7 +11,7 @@ export function Personalizar() {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} aria-label="Personalizar o Início"
-        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-semibold text-ink shadow-[var(--shadow-soft)] transition hover:bg-card2 active:scale-[.97] md:bg-card2">
+        className="inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-semibold text-ink transition hover:bg-card2 active:scale-[.97]">
         <Icon name="sliders" size={18} /> Personalizar
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Personalizar o Início" side="center">

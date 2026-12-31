@@ -65,7 +65,7 @@ export function Inicio() {
 
   return (
     <div className="flex flex-col gap-5">
-      <TopoInicio name={me?.name ?? 'você'} today={today} month={sel.month} onMonth={chooseMonth} />
+      <TopoInicio name={me?.name ?? 'você'} meId={meId} today={today} month={sel.month} onMonth={chooseMonth} money={money} loading={loadingMoney} />
 
       {!hasMfa && (
         <Notice tone="warn">

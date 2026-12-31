@@ -110,11 +110,11 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 
   // Média de 1 a 12 meses no topo
-  await page.getByRole('button', { name: /^Média: 3 meses/ }).click()
+  await page.getByRole('button', { name: /Média de 3 meses/ }).click()
   const dlg = page.getByRole('dialog', { name: 'Meses na média' })
   await dlg.getByLabel(/Usar os últimos/).fill('7')
   await dlg.getByRole('button', { name: 'Pronto' }).click()
-  await expect(page.getByRole('button', { name: /^Média: 7 meses/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /Média de 7 meses/ })).toBeVisible()
 
   // Mês passado: tudo passa a ser daquele mês
   const toolbar = page.getByRole('toolbar', { name: 'Mês e média do Início' })

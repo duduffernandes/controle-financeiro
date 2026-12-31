@@ -1,10 +1,11 @@
 import { useId, useRef } from 'react'
 import { usePrefs } from '../../lib/PrefsContext'
+import { Icon } from '../icons'
 import { Button } from '../ui'
 
 const meses = (n: number) => `${n} ${n === 1 ? 'mês' : 'meses'}`
 
-/** "Média: N meses": uma barra de 1 a 12 que vale para todas as médias do Início. Fica guardada no aparelho. */
+/** "Comparar com: média de N meses": uma barra de 1 a 12 que vale para todas as médias do Início. Fica guardada no aparelho. */
 export function MediaTopo() {
   const ref = useRef<HTMLDialogElement>(null)
   const { prefs, setPrefs } = usePrefs()
@@ -13,8 +14,10 @@ export function MediaTopo() {
   return (
     <>
       <button type="button" onClick={() => ref.current?.showModal()}
-        className="inline-flex min-h-11 items-center gap-2 rounded-full bg-card px-4 text-sm font-semibold text-ink shadow-[var(--shadow-soft)] transition hover:bg-card2 active:scale-[.97]">
-        Média: {meses(n)}<span className="sr-only"> (mudar os meses usados nas médias)</span>
+        className="flex min-h-11 flex-col items-start justify-center rounded-full px-4 text-left leading-tight transition hover:bg-card2 active:scale-[.97]">
+        <span className="text-xs font-semibold text-muted">Comparar com</span>
+        <span className="flex items-center gap-1 text-sm font-bold text-ink">Média de {meses(n)}<Icon name="chevronDown" size={14} /></span>
+        <span className="sr-only"> (mudar os meses usados nas médias)</span>
       </button>
       <dialog ref={ref} aria-labelledby={`${id}-t`}
         className="m-auto w-[min(26rem,calc(100vw-2rem))] rounded-3xl bg-card p-5 text-ink shadow-xl backdrop:bg-[rgb(15_27_45/0.45)]">

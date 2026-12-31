@@ -1,42 +1,108 @@
+import type { ReactNode } from 'react'
 import { useHomePrefs } from '../../data/homePrefs'
 import { useWeather } from '../../data/weather'
+import type { useHomeMoney } from '../../data/homeMoney'
 import { greetingInSaoPaulo, longDateBR } from '../../lib/dates'
-import { monthOf } from '../../lib/months'
-import { PageTop } from '../layout/PageTop'
-import { MonthPicker } from '../MonthPicker'
+import { monthOf, shiftMonth, monthLabel } from '../../lib/months'
+import { usePrefs } from '../../lib/PrefsContext'
+import { useAnalise } from '../analise/useAnalise'
+import { Icon } from '../icons'
+import { Money } from '../Money'
 import { Personalizar } from './Personalizar'
 import { MediaTopo } from './Topo'
 
-/** Topo do Início: saudação, data, clima (cidade escolhida em Ajustes), mês, média e Personalizar. */
-export function TopoInicio({ name, today, month, onMonth }: { name: string; today: string; month: string; onMonth: (m: string) => void }) {
+type HomeMoney = ReturnType<typeof useHomeMoney>['money']
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+/**
+ * Topo do Início (desenho aprovado, opção "Céu claro"): saudação, data, clima com a condição do tempo,
+ * controles juntos e com nome ("Mês", "Comparar com", Personalizar) e a faixa com os 4 números do dia.
+ */
+export function TopoInicio({ name, meId, today, month, onMonth, money, loading }: {
+  name: string; meId: string; today: string; month: string; onMonth: (m: string) => void; money: HomeMoney; loading: boolean
+}) {
   const { weatherCity } = useHomePrefs()
   const weather = useWeather(weatherCity)
   const w = weather.data
+  const isCurrent = month === monthOf(today)
+  const date = cap(longDateBR(today).replace(/ de \d{4}$/, ''))
   return (
-    <PageTop title={`${greetingInSaoPaulo()}, ${name}`}
-      subtitle={
-        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <span>{longDateBR(today)}</span>
-          {w && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-card2 px-2.5 py-0.5 text-xs font-semibold text-ink">
-              <span aria-hidden="true">{w.icon}</span><span className="num">{w.temp}°</span> · {w.city}<span className="sr-only">, {w.label}</span>
-            </span>
-          )}
-        </span>
-      }
-      controls={
+    <header className="relative min-w-0 overflow-hidden rounded-3xl bg-[linear-gradient(115deg,var(--color-card)_0%,var(--color-card2)_60%,var(--color-sky)_100%)] px-4 py-4 shadow-[var(--shadow-soft)] md:px-6 md:py-5">
+      <span aria-hidden="true" className="pointer-events-none absolute -right-10 -top-16 size-56 rounded-full bg-[radial-gradient(circle,rgb(255_236_170/0.55)_0%,transparent_70%)] dark:opacity-30" />
+      <div className="relative flex min-w-0 flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-extrabold tracking-tight">{greetingInSaoPaulo()}, {name}</h1>
+          <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted">
+            <span>{date}</span>
+            {w && (
+              <span className="inline-flex items-center gap-2 rounded-full bg-card py-1 pl-1 pr-3 text-sm text-ink shadow-[var(--shadow-soft)]">
+                <span aria-hidden="true" className="grid size-7 place-items-center rounded-full bg-warn-bg text-base">{w.icon}</span>
+                <span className="num font-bold">{w.temp}°</span>
+                <span className="text-muted">{w.label} · {w.city}</span>
+              </span>
+            )}
+          </p>
+        </div>
         <div role="toolbar" aria-label="Mês e média do Início" className="flex flex-wrap items-center gap-2">
-          <div className="rounded-full bg-card shadow-[var(--shadow-soft)] md:bg-card2 md:shadow-none"><MonthPicker value={month} onChange={onMonth} /></div>
-          <MediaTopo />
-          <Personalizar />
-          {month < monthOf(today) && (
+          <div className="flex min-w-0 flex-wrap items-center rounded-3xl bg-card p-1 shadow-[var(--shadow-soft)] sm:rounded-full">
+            <div className="flex items-center gap-1 px-2">
+              <button type="button" onClick={() => onMonth(shiftMonth(month, -1))} aria-label="Mês anterior" className="grid size-11 place-items-center rounded-full text-muted hover:bg-card2">
+                <Icon name="chevronLeft" size={18} />
+              </button>
+              <span className="flex flex-col leading-tight">
+                <span className="text-xs font-semibold text-muted">Mês</span>
+                <span className="min-w-32 text-sm font-bold" aria-live="polite">{monthLabel(month)}</span>
+              </span>
+              <button type="button" onClick={() => onMonth(shiftMonth(month, 1))} aria-label="Próximo mês" disabled={isCurrent}
+                className="grid size-11 place-items-center rounded-full text-muted hover:bg-card2 disabled:opacity-40">
+                <Icon name="chevronRight" size={18} />
+              </button>
+            </div>
+            <span aria-hidden="true" className="hidden h-8 w-px bg-line sm:block" />
+            <MediaTopo />
+            <span aria-hidden="true" className="hidden h-8 w-px bg-line sm:block" />
+            <Personalizar />
+          </div>
+          {!isCurrent && (
             <button type="button" onClick={() => onMonth(monthOf(today))}
               className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-brand underline-offset-2 hover:underline">
               Voltar para hoje
             </button>
           )}
         </div>
-      }
-    />
+      </div>
+      {meId && !loading && <Numeros meId={meId} today={today} month={month} isCurrent={isCurrent} money={money} />}
+    </header>
+  )
+}
+
+function Num({ label, children, tone, wide }: { label: string; children: ReactNode; tone?: 'ok' | 'warn' | 'bad' | undefined; wide?: boolean }) {
+  const color = tone === 'ok' ? 'text-ok' : tone === 'warn' ? 'text-warn' : tone === 'bad' ? 'text-bad' : 'text-ink'
+  return (
+    <div className={`@container flex min-w-0 flex-col gap-1 rounded-2xl bg-card/90 px-3.5 py-2.5 ${wide ? 'col-span-2 lg:col-span-1' : ''}`}>
+      <dt className="text-xs text-muted">{label}</dt>
+      <dd className={`num whitespace-nowrap text-[clamp(0.8rem,9cqi,1.05rem)] font-extrabold ${color}`}>{children}</dd>
+    </div>
+  )
+}
+
+/** Faixa do topo: saldo, faturas em aberto, livre após faturas e gastos do mês contra a média (% e R$). */
+function Numeros({ meId, today, month, isCurrent, money }: { meId: string; today: string; month: string; isCurrent: boolean; money: HomeMoney }) {
+  const { prefs } = usePrefs()
+  const a = useAnalise(meId, prefs.averageView, month, today, prefs.averageWindow)
+  const invoices = money.debts.reduce((s, d) => s + d.debt, 0)
+  const c = a.loading ? null : a.c
+  const vs = c && c.status === 'ok' && c.average > 0 ? { pct: Math.round(((c.current - c.average) / c.average) * 100), diff: c.current - c.average } : null
+  return (
+    <dl className="relative mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <Num label={isCurrent ? 'Saldo nas contas' : 'Saldo no fim do mês'}><Money cents={money.bank} /></Num>
+      {isCurrent && <Num label="Faturas em aberto" tone={invoices > 0 ? 'warn' : undefined}><Money cents={invoices} /></Num>}
+      {isCurrent && <Num label="Livre após faturas" tone={money.available < 0 ? 'bad' : 'ok'}><Money cents={money.available} /></Num>}
+      <Num label="Gastos do mês × média" wide tone={vs === null || Math.abs(vs.pct) <= 5 ? undefined : vs.pct > 0 ? 'bad' : 'ok'}>
+        {vs === null ? <span className="text-sm font-semibold text-muted">Sem média ainda</span>
+          : Math.abs(vs.pct) <= 5 ? <>Dentro da média</>
+            : <>{vs.pct > 0 ? '+' : '−'}{Math.abs(vs.pct)}% <span className="text-xs font-bold">· <Money cents={Math.abs(vs.diff)} /> {vs.diff > 0 ? 'acima' : 'abaixo'}</span></>}
+      </Num>
+    </dl>
   )
 }
