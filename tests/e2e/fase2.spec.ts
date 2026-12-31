@@ -35,10 +35,10 @@ test('gasto da Casa aparece para o outro só com os campos permitidos', async ({
 
   // Lançamento rápido: valor primeiro, Casa, cartão, categoria
   await page.goto('./#/novo')
-  await expect(page.getByLabel('Valor')).toBeFocused()
+  await expect(page.getByRole('textbox', { name: /^Valor/ })).toBeFocused()
   // Nada mais largo que a tela (sem rolagem lateral)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
-  await page.getByLabel('Valor').fill('234,56')
+  await page.getByRole('textbox', { name: /^Valor/ }).fill('234,56')
   await page.getByRole('radio', { name: 'Casa (50/50)' }).click()
   await page.getByLabel('Descrição').fill(desc)
   await page.getByLabel('Conta ou cartão').selectOption({ label: cardName })
@@ -56,22 +56,23 @@ test('gasto da Casa aparece para o outro só com os campos permitidos', async ({
 
   // Camila vê o gasto na Casa, sem cartão
   await login(page, 'camila')
-  await page.goto('./#/casa')
-  const item = page.getByRole('listitem').filter({ hasText: desc })
+  await page.goto('./#/casa?aba=lancamentos')
+  const lista = page.getByRole('region', { name: 'Lançamentos da casa' })
+  const item = lista.getByRole('button').filter({ hasText: desc })
   await expect(item).toBeVisible()
-  await expect(item).toContainText('pago por Eduardo')
+  await expect(item).toContainText('Eduardo')
   await expect(item).toContainText('Alimentação › Mercado')
   await expect(item).toContainText('R$ 234,56')
   await expect(page.locator('body')).not.toContainText(cardName)
   await expect(page.locator('body')).not.toContainText('9876')
 
-  // Camila contesta
-  await item.getByRole('button', { name: /Comentários/ }).click()
-  await item.getByLabel('Comentário').fill('Foi mesmo esse valor?')
-  await item.getByRole('button', { name: 'Contestar' }).click()
-  await expect(item).toContainText('contestou')
+  // Camila contesta (a conversa abre ao lado no computador e numa janela no celular)
+  await item.click()
+  await page.getByLabel('Comentário').fill('Foi mesmo esse valor?')
+  await page.getByRole('button', { name: 'Contestar' }).click()
+  await expect(page.getByRole('list', { name: 'Mensagens da conversa' })).toContainText('Você contestou')
   // Não pode editar o gasto do Eduardo
-  await expect(item.getByRole('link', { name: 'Editar' })).toHaveCount(0)
+  await expect(page.getByRole('link', { name: 'Editar lançamento' })).toHaveCount(0)
 
   // Nos lançamentos pessoais dela, o gasto do Eduardo não aparece
   await page.goto('./#/lancamentos')

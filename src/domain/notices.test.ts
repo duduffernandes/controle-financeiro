@@ -76,7 +76,7 @@ describe('avisos vistos e desligados', () => {
   })
   it('cada aviso tem um tipo nomeado', () => {
     expect(all.map((n) => n.type)).toEqual(['bill', 'budget', 'review'])
-    expect(NOTICE_TYPES.map((t) => t.key)).toEqual(['shortfall', 'bill', 'invoice', 'budget', 'import', 'review'])
+    expect(NOTICE_TYPES.map((t) => t.key)).toEqual(['shortfall', 'bill', 'invoice', 'budget', 'import', 'review', 'dispute'])
   })
   it('desligados somem; vistos neste mês saem dos "novos"; no mês seguinte voltam', () => {
     const first = all[0]

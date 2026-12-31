@@ -1,7 +1,8 @@
 import { useMemo, useRef } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
-import { useAccounts, useCards, useCategories, useImportBatches, useTransactions } from '../data/finance'
+import { useAccounts, useCards, useCategories, useCommentCounts, useHouseholdExpenses, useImportBatches, useTransactions } from '../data/finance'
+import { useViewer } from '../data/viewer'
 import { importReminders } from '../domain/importReminders'
 import { useBudgetAlerts, useHomeMoney } from '../data/homeMoney'
 import { labelOf } from '../domain/categoryTree'
@@ -26,6 +27,15 @@ export function useNotices() {
   const cards = useCards(meId)
   const batches = useImportBatches(meId)
   const prefs = useHomePrefs()
+  const household = useHouseholdExpenses()
+  const comments = useCommentCounts()
+  const { nameOf } = useViewer()
+  // Contestações abertas nos gastos da casa que EU paguei
+  const disputes = useMemo(() => (household.data ?? []).flatMap((e) => {
+    const c = comments.data?.get(e.transaction_id)
+    return e.paid_by === meId && c?.disputed && c.disputedBy && c.disputedBy !== meId
+      ? [{ transactionId: e.transaction_id, description: e.description, by: nameOf(c.disputedBy) }] : []
+  }), [household.data, comments.data, meId, nameOf])
 
   const notices = useMemo(() => buildNotices({
     upcoming: money.upcoming,
@@ -42,7 +52,8 @@ export function useNotices() {
       batches: (batches.data ?? []).map((b) => ({ cardId: b.card_id, accountId: b.account_id, createdAt: b.created_at, periodEnd: b.period_end })),
       today,
     }),
-  }), [money.upcoming, budgets, txs.data, categories.data, money.shortfall, cards.data, accounts.data, batches.data, today])
+    disputes,
+  }), [disputes, money.upcoming, budgets, txs.data, categories.data, money.shortfall, cards.data, accounts.data, batches.data, today])
   const v = visibleNotices(notices, prefs.muted, prefs.seen, today)
   return {
     ...v, loading: loading || prefs.loading,

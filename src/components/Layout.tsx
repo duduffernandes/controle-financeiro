@@ -18,7 +18,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-11 items-center gap-3 rounded-full px-4 font-medium transition ${isActive ? 'bg-brand text-brand-ink shadow-sm' : 'text-ink hover:bg-card'}`
 
 /** Telas já redesenhadas para o computador: usam a largura toda (até 1280 px). As outras continuam estreitas. */
-const WIDE = new Set(['/', '/analise', '/lancamentos', '/planejar'])
+const WIDE = new Set(['/', '/analise', '/lancamentos', '/planejar', '/casa'])
 
 export function Layout() {
   const { pathname } = useLocation()

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   toTx, useAccounts, useCards, useCategories, useDeleteTransactions, useInsertTransactions,
   useRestoreTransactions, useTransactions, useUpdateTransaction, type TxInsert, type TxRow,
@@ -73,7 +73,9 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
   // Detalhamento: o que foi a compra, sem mudar o nome que veio do cartão ou do extrato (campo `notes`)
   const [detail, setDetail] = useState(existing?.notes ?? '')
   // undefined = a pessoa ainda não escolheu: usa a sugestão do histórico.
-  const [scopeChoice, setScope] = useState<Scope | undefined>(existing?.scope)
+  // "+ Lançar gasto da casa" abre o Novo lançamento já em Casa (`/novo?casa=1`)
+  const [search] = useSearchParams()
+  const [scopeChoice, setScope] = useState<Scope | undefined>(existing?.scope ?? (search.get('casa') === '1' ? 'household' : undefined))
   const [sourceChoice, setSource] = useState<string | undefined>(
     existing ? (existing.card_id ? `card:${existing.card_id}` : `account:${existing.account_id ?? ''}`) : undefined,
   )

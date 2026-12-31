@@ -1,185 +1,86 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { labelOf } from '../domain/categoryTree'
 import { Link, useSearchParams } from 'react-router'
-import { AcertoCasa } from '../components/AcertoCasa'
-import { useAddComment, useCategories, useCommentCounts, useComments, useHouseholdExpenses, type HouseholdExpense } from '../data/finance'
-import { useViewer } from '../data/viewer'
-import { formatDateBR, todayInSaoPaulo } from '../lib/dates'
-import { monthOf, type YearMonth } from '../lib/months'
-import { Money } from '../components/Money'
+import { Acerto } from '../components/casa/Acerto'
+import { LancamentosCasa, NO_FILTERS, type CasaFilters } from '../components/casa/LancamentosCasa'
+import { Resumo } from '../components/casa/Resumo'
+import { useCasa } from '../components/casa/useCasa'
+import { Icon } from '../components/icons'
+import { PageTop } from '../components/layout/PageTop'
+import { SectionTabs, pickTab, type TabItem } from '../components/layout/SectionTabs'
 import { MonthPicker } from '../components/MonthPicker'
 import { Button, Notice } from '../components/ui'
+import { formatCents } from '../lib/money'
+import { monthLabel, monthOf, type YearMonth } from '../lib/months'
+import { todayInSaoPaulo } from '../lib/dates'
 
-function Comments({ expense }: { expense: HouseholdExpense }) {
-  const { meId, nameOf } = useViewer()
-  const comments = useComments(expense.transaction_id)
-  const add = useAddComment()
-  const [body, setBody] = useState('')
-  const disputed = (comments.data ?? []).reduce<boolean>((d, c) => (c.kind === 'dispute' ? true : c.kind === 'resolved' ? false : d), false)
+type Tab = 'resumo' | 'lancamentos' | 'acerto'
 
-  function send(e: FormEvent, kind: 'comment' | 'dispute' | 'resolved') {
-    e.preventDefault()
-    const text = body.trim() || (kind === 'resolved' ? 'Resolvido.' : '')
-    if (!text) return
-    add.mutate({ transaction_id: expense.transaction_id, body: text, kind }, { onSuccess: () => setBody('') })
-  }
-
-  return (
-    <div className="flex flex-col gap-3 border-t border-line px-4 py-3">
-      {comments.isPending ? <p className="text-sm">Carregando…</p> : (comments.data ?? []).length === 0 ? (
-        <p className="text-sm text-muted">Nenhum comentário.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {(comments.data ?? []).map((c) => (
-            <li key={c.id} className="text-sm">
-              <strong>{c.author_id === meId ? 'Você' : nameOf(c.author_id)}</strong>
-              {c.kind === 'dispute' && <span className="ml-1 rounded bg-warn/15 px-1 text-xs text-warn">contestou</span>}
-              {c.kind === 'resolved' && <span className="ml-1 rounded bg-ok/15 px-1 text-xs text-ok">resolvido</span>}
-              : {c.body}
-            </li>
-          ))}
-        </ul>
-      )}
-      <form onSubmit={(e) => send(e, 'comment')} className="flex flex-col gap-2">
-        <label className="sr-only" htmlFor={`c-${expense.transaction_id}`}>Comentário</label>
-        <input id={`c-${expense.transaction_id}`} value={body} onChange={(e) => setBody(e.target.value)} maxLength={500}
-          placeholder="Escreva um comentário" className="min-h-11 rounded-lg border border-line bg-paper px-3" />
-        <div className="flex flex-wrap gap-2">
-          <Button type="submit" variant="secondary" disabled={!body.trim() || add.isPending}>Comentar</Button>
-          {expense.paid_by !== meId && !disputed && (
-            <Button type="button" variant="ghost" disabled={!body.trim()} onClick={(e) => send(e, 'dispute')}>Contestar</Button>
-          )}
-          {disputed && <Button type="button" variant="ghost" onClick={(e) => send(e, 'resolved')}>Marcar como resolvido</Button>}
-        </div>
-      </form>
-    </div>
-  )
-}
-
+/** Casa: Resumo, Lançamentos da casa e Acerto 50/50. Os dois veem tudo; só `household_expenses` (nada pessoal). */
 export function Casa() {
-  const { meId, people, nameOf } = useViewer()
   const [params, setParams] = useSearchParams()
-  const month: YearMonth = params.get('mes') ?? monthOf(todayInSaoPaulo())
-  const categoryFilter = params.get('categoria')
-  const setMonth = (m: YearMonth) => {
-    const next = new URLSearchParams(params)
-    next.set('mes', m)
-    setParams(next, { replace: true })
+  const today = todayInSaoPaulo()
+  const month: YearMonth = params.get('mes') ?? monthOf(today)
+  const d = useCasa(month)
+  const set = (p: Record<string, string | null>) => {
+    const n = new URLSearchParams(params)
+    for (const [k, v] of Object.entries(p)) { if (v === null) n.delete(k); else n.set(k, v) }
+    setParams(n, { replace: true })
   }
-  const [open, setOpen] = useState<string | null>(null)
-  const expenses = useHouseholdExpenses()
-  const categories = useCategories()
-  const counts = useCommentCounts()
-  const catName = (id: string | null) => labelOf(categories.data ?? [], id)
+  const disputedHere = d.disputed.filter((e) => monthOf(e.date) === month).length
+  const tabs: readonly TabItem<Tab>[] = [
+    { id: 'resumo', label: 'Resumo' },
+    { id: 'lancamentos', label: 'Lançamentos da casa', badge: disputedHere },
+    { id: 'acerto', label: 'Acerto 50/50' },
+  ]
+  const tab = pickTab(tabs, params.get('aba'), 'resumo')
+  const filters: CasaFilters = {
+    q: params.get('q') ?? '', who: params.get('quem') ?? '', cat: params.get('categoria') ?? '',
+    show: params.get('ver') === 'contestados' ? 'contestados' : params.get('ver') === 'comentario' ? 'comentario' : 'todos',
+  }
+  const setFilters = (f: CasaFilters) => set({
+    q: f.q || null, quem: f.who || null, categoria: f.cat || null, ver: f.show === NO_FILTERS.show ? null : f.show,
+  })
+  const monthName = (monthLabel(month).split(' ')[0] ?? '').toLowerCase()
 
-  const allInMonth = useMemo(() => (expenses.data ?? []).filter((e) => monthOf(e.date) === month), [expenses.data, month])
-  const inMonth = categoryFilter ? allInMonth.filter((e) => (e.category_id ?? 'none') === categoryFilter) : allInMonth
-  const total = allInMonth.reduce((s, e) => s + e.amount_cents, 0)
-  const byPayer = people.map((p) => ({ person: p, cents: allInMonth.filter((e) => e.paid_by === p.id).reduce((s, e) => s + e.amount_cents, 0) }))
-  const byCategory = useMemo(() => {
-    const m = new Map<string | null, number>()
-    for (const e of allInMonth) m.set(e.category_id, (m.get(e.category_id) ?? 0) + e.amount_cents)
-    return [...m.entries()].sort((a, b) => b[1] - a[1])
-  }, [allInMonth])
+  const subtitle = d.loading ? undefined
+    : tab === 'acerto' ? `Saldo pendente: ${d.owesText(d.pending.total)}`
+      : tab === 'lancamentos' ? `${d.inMonth.length} ${d.inMonth.length === 1 ? 'lançamento' : 'lançamentos'}${disputedHere ? ` · ${disputedHere} contestado${disputedHere > 1 ? 's' : ''}` : ''}`
+        : `${formatCents(d.stats.total)} em ${monthName} · ${d.owesText(d.summary.owed)}`
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-extrabold tracking-tight">Casa</h1>
-        <MonthPicker value={month} onChange={setMonth} />
-      </div>
-      <p className="text-sm text-muted">
-        Gastos marcados como Casa, visíveis para os dois. Aqui aparecem só data, descrição, valor, categoria, parcela e quem pagou.
-      </p>
+    <div className="flex min-w-0 flex-col gap-4">
+      <PageTop title="Casa" subtitle={subtitle} controls={<>
+        <div className="rounded-full bg-card shadow-sm md:bg-card2 md:shadow-none">
+          <MonthPicker value={month} onChange={(m) => set({ mes: m === monthOf(today) ? null : m, gasto: null })} />
+        </div>
+        <Link to="/novo?casa=1" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-card px-4 font-semibold shadow-sm hover:brightness-95 md:bg-card2 md:shadow-none">
+          <Icon name="plus" size={18} /> Lançar gasto da casa
+        </Link>
+      </>} />
+      <SectionTabs label="Seções da Casa" tabs={tabs} value={tab} onChange={(t) => set({ aba: t === 'resumo' ? null : t, gasto: null, pix: null })} />
 
-      {expenses.isPending ? <p aria-live="polite">Carregando…</p> : expenses.isError ? (
-        <Notice tone="bad">Não foi possível carregar. <button className="underline" onClick={() => void expenses.refetch()}>Tentar de novo</button></Notice>
+      {d.error ? (
+        <Notice tone="warn"><p>Não foi possível carregar os gastos da casa.</p><Button variant="secondary" className="mt-2" onClick={d.refetch}>Tentar de novo</Button></Notice>
+      ) : d.loading ? (
+        <p className="text-sm text-muted">Carregando…</p>
+      ) : d.people.length < 2 || !d.meId ? (
+        <Notice tone="info">A casa ainda não tem os dois membros.</Notice>
       ) : (
         <>
-          <section aria-labelledby="resumo-casa" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <h2 id="resumo-casa" className="sr-only">Resumo do mês</h2>
-            <div className="col-span-2 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4 sm:col-span-1">
-              <p className="text-sm text-muted">Total da casa no mês</p>
-              <p className="text-2xl font-semibold"><Money cents={total} /></p>
-            </div>
-            {byPayer.map(({ person, cents }) => (
-              <div key={person.id} className="rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4">
-                <p className="text-sm text-muted">Pago por {person.id === meId ? 'você' : person.name}</p>
-                <p className="text-xl font-semibold sm:text-2xl"><Money cents={cents} /></p>
-              </div>
-            ))}
-          </section>
-          <AcertoCasa month={month} />
-
-          {byCategory.length > 0 && (
-            <section aria-labelledby="por-categoria">
-              <h2 id="por-categoria" className="mb-2 font-semibold">Por categoria</h2>
-              <table className="w-full text-sm">
-                <thead className="sr-only"><tr><th>Categoria</th><th>Valor</th></tr></thead>
-                <tbody className="divide-y divide-line">
-                  {byCategory.map(([cat, cents]) => (
-                    <tr key={cat ?? 'none'}>
-                      <td className="py-2">
-                        <Link className="underline-offset-2 hover:underline" to={`/casa?mes=${month}&categoria=${cat ?? 'none'}#lista-casa`}>{catName(cat)}</Link>
-                      </td>
-                      <td className="py-2 text-right"><Money cents={cents} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </section>
+          {tab === 'resumo' && <Resumo d={d} month={month} go={set} />}
+          {tab === 'lancamentos' && (
+            <LancamentosCasa d={d} selected={params.get('gasto')} onSelect={(id) => set({ gasto: id })} filters={filters} setFilters={setFilters} />
           )}
-
-          <section aria-labelledby="lista-casa">
-            <h2 id="lista-casa" className="mb-2 font-semibold">Lançamentos da casa</h2>
-            {categoryFilter && (
-              <p className="mb-2 text-sm">
-                Filtrando por <strong>{catName(categoryFilter === 'none' ? null : categoryFilter)}</strong>.{' '}
-                <button className="underline" onClick={() => { const n = new URLSearchParams(params); n.delete('categoria'); setParams(n) }}>Limpar</button>
-              </p>
-            )}
-            {inMonth.length === 0 ? (
-              <Notice tone="info">
-                Nenhum gasto da casa neste mês. Ao lançar, escolha <strong>Casa (50/50)</strong>.{' '}
-                <Link to="/novo" className="underline">Lançar agora</Link>
-              </Notice>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {inMonth.map((e) => {
-                  const c = counts.data?.get(e.transaction_id)
-                  const mine = e.paid_by === meId
-                  return (
-                    <li key={e.transaction_id} className="rounded-3xl bg-card shadow-[var(--shadow-soft)]">
-                      <div className="flex items-center justify-between gap-3 px-4 py-3">
-                        <div className="min-w-0">
-                          <p className="truncate font-medium">{e.description}</p>
-                          <p className="truncate text-sm text-muted">
-                            {formatDateBR(e.date)} · {catName(e.category_id)} · pago por {mine ? 'você' : nameOf(e.paid_by)}
-                            {e.installment_total ? ` · ${e.installment_number}/${e.installment_total}` : ''}
-                            {e.amount_cents < 0 ? ' · estorno' : ''}
-                          </p>
-                        </div>
-                        <div className="flex shrink-0 flex-col items-end gap-1">
-                          <Money cents={e.amount_cents} className="font-medium" />
-                          {c?.disputed && <span className="rounded bg-warn/15 px-1.5 text-xs font-medium text-warn">contestado</span>}
-                        </div>
-                      </div>
-                      <div className="flex flex-wrap gap-1 px-2 pb-2">
-                        <Button variant="ghost" aria-expanded={open === e.transaction_id}
-                          onClick={() => setOpen(open === e.transaction_id ? null : e.transaction_id)}>
-                          Comentários{c?.total ? ` (${c.total})` : ''}
-                        </Button>
-                        {mine && <Link to={`/lancamentos/${e.transaction_id}`} className="inline-flex min-h-11 items-center rounded-lg px-4 text-sm hover:bg-card2">Editar</Link>}
-                      </div>
-                      {open === e.transaction_id && <Comments expense={e} />}
-                    </li>
-                  )
-                })}
-              </ul>
-            )}
-          </section>
+          {tab === 'acerto' && <Acerto d={d} pixOpen={params.get('pix') === '1'} />}
         </>
       )}
+
+      <p className="flex items-start gap-2 rounded-3xl bg-card px-4 py-3 text-sm text-muted shadow-[var(--shadow-soft)]">
+        <Icon name="eye" size={16} className="mt-0.5 shrink-0" />
+        <span>
+          <strong className="text-ink">Quem vê o quê: </strong>
+          Aqui aparecem só data, descrição, valor, categoria, parcela e quem pagou. Os dois veem tudo desta tela; contas, cartões e saldos continuam só seus.
+        </span>
+      </p>
     </div>
   )
 }

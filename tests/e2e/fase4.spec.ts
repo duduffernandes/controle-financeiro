@@ -40,26 +40,31 @@ test.beforeEach(async () => {
 test('acerto da casa e média conferem com o exemplo manual', async ({ page }) => {
   page.on('dialog', (d) => void d.accept())
   await login(page, 'camila')
-  await page.goto('./#/casa?mes=2026-11')
-  const acerto = page.getByRole('region', { name: 'Acerto 50/50' })
-  await expect(acerto).toContainText('Você deve R$ 165,00 a Eduardo.')
-  await expect(acerto).toContainText('Eduardo pagou R$ 550,01')
-  await expect(acerto).toContainText('você pagou R$ 220,00')
+  await page.goto('./#/casa?aba=acerto')
+  const meses = page.getByRole('region', { name: 'Meses' })
+  const nov = meses.getByRole('listitem').filter({ hasText: 'Novembro de 2026' }).first()
+  await expect(nov).toContainText('Você deve R$ 165,00 a Eduardo')
+  // Total 770,01; Eduardo pagou 550,01; Camila 220,00
+  await expect(nov).toContainText('R$ 770,01')
+  await expect(nov).toContainText('R$ 550,01')
+  await expect(nov).toContainText('R$ 220,00')
   expect(await noHorizontalScroll(page)).toBe(true)
 
   // Pix parcial de R$ 100,00, depois o restante
-  await acerto.getByRole('button', { name: 'Registrar Pix de acerto' }).click()
-  await acerto.getByLabel('Valor').fill('100,00')
-  await acerto.getByRole('button', { name: 'Registrar', exact: true }).click()
-  await expect(acerto.getByRole('group', { name: 'Saldo pendente' })).toContainText('Você deve R$ 65,00 a Eduardo.')
-  await acerto.getByRole('button', { name: 'Registrar Pix de acerto' }).click()
-  await expect(acerto.getByLabel('Valor')).toHaveValue('65,00')
-  await acerto.getByRole('button', { name: 'Registrar', exact: true }).click()
-  await expect(acerto.getByRole('group', { name: 'Saldo pendente' })).toContainText('Ninguém deve nada.')
+  const saldo = page.getByRole('group', { name: 'Saldo pendente' })
+  const pix = page.getByRole('region', { name: 'Registrar Pix de acerto' })
+  await expect(saldo).toContainText('Você deve R$ 165,00 a Eduardo.')
+  await expect(pix.getByLabel('Valor')).toHaveValue('165,00')
+  await pix.getByLabel('Valor').fill('100,00')
+  await pix.getByRole('button', { name: 'Registrar', exact: true }).click()
+  await expect(saldo).toContainText('Você deve R$ 65,00 a Eduardo.')
+  await expect(pix.getByLabel('Valor')).toHaveValue('65,00')
+  await pix.getByRole('button', { name: 'Registrar', exact: true }).click()
+  await expect(saldo).toContainText('Ninguém deve nada.')
 
-  // Fecha novembro
-  await acerto.getByRole('button', { name: 'Fechar Novembro de 2026' }).click()
-  await expect(acerto).toContainText('Mês fechado em')
+  // Fecha novembro (a Camila também pode)
+  await meses.getByRole('button', { name: 'Fechar mês de Novembro de 2026' }).click()
+  await expect(nov).toContainText('fechado')
 
   // Camila: meu custo real de novembro = metade da casa pela regra do acerto
   await page.goto('./#/')
@@ -73,9 +78,12 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
 
   // Eduardo: vê o fechamento e o histórico; seu custo real e a média
   await login(page, 'eduardo')
-  await page.goto('./#/casa?mes=2026-11')
-  await expect(page.getByRole('region', { name: 'Acerto 50/50' })).toContainText('Camila pagou R$ 100,00 a você')
-  await expect(page.getByRole('region', { name: 'Acerto 50/50' }).getByRole('button', { name: 'Desfazer este acerto' })).toHaveCount(0)
+  await page.goto('./#/casa?aba=acerto')
+  const pixes = page.getByRole('region', { name: 'Pix registrados' })
+  await expect(pixes.getByRole('listitem').filter({ hasText: 'Camila → você' }).filter({ hasText: 'R$ 100,00' })).toBeVisible()
+  // Só quem registrou desfaz
+  await expect(pixes.getByRole('button', { name: /Desfazer/ })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Meses' }).getByRole('listitem').filter({ hasText: 'Novembro de 2026' }).first()).toContainText('fechado')
 
   // Início: o resumo no painel 2; o detalhe completo fica na tela Análise
   await page.goto('./#/?mes=2026-11')

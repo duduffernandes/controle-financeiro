@@ -1,3 +1,4 @@
+import { commentSummary } from '../domain/casa'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { supabase } from '../lib/supabase'
@@ -216,23 +217,14 @@ export function useComments(transactionId: string | null) {
   })
 }
 
-/** Quantidade de comentários/contestações por gasto da casa. */
+/** Quantidade de comentários/contestações por gasto da casa (e quem contestou, se ainda aberto). */
 export function useCommentCounts() {
   return useQuery({
     queryKey: ['comments', 'counts'],
     queryFn: async () => {
-      const { data, error } = await supabase.from('expense_comments').select('transaction_id, kind')
+      const { data, error } = await supabase.from('expense_comments').select('transaction_id, kind, author_id, created_at').order('created_at')
       fail(error)
-      const rows = z.array(z.object({ transaction_id: z.uuid(), kind: z.string() })).parse(data)
-      const out = new Map<string, { total: number; disputed: boolean }>()
-      for (const r of rows) {
-        const c = out.get(r.transaction_id) ?? { total: 0, disputed: false }
-        c.total += 1
-        if (r.kind === 'dispute') c.disputed = true
-        if (r.kind === 'resolved') c.disputed = false
-        out.set(r.transaction_id, c)
-      }
-      return out
+      return commentSummary(z.array(z.object({ transaction_id: z.uuid(), kind: z.string(), author_id: z.uuid(), created_at: z.string() })).parse(data))
     },
   })
 }

@@ -276,7 +276,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   telas aprovadas em `docs/superpowers/specs/telas-redesign/`. Trabalho no ramo `redesenho`; vai para `main` tela por tela, só com o ok do Eduardo.
 - Nomes: "Importar arquivo" (não "Importar extrato"), "Planejamento" (curto "Planos"); rota `/planejar` continua. App instalado = "Finanças FW".
 - Peças de layout em `src/components/layout/`: `SectionTabs` (+ `pickTab`), `Sheet` (janela que sobe de baixo no celular; ao lado/centro no
-  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos, Planejamento) entram em `WIDE` (`Layout.tsx`, até 1280 px).
+  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos, Planejamento, Casa) entram em `WIDE` (`Layout.tsx`, até 1280 px).
 - Letra por aparelho: `cf-prefs.fontScale` (Normal/Grande/Maior = 100/112,5/125% na raiz), em Ajustes → Aparência.
 - `user_preferences`: `weather_city` (clima do Início, Open-Meteo — só o nome da cidade sai do aparelho; CSP libera só os 2 hosts),
   `muted_notices` (tipos de aviso desligados, `NOTICE_TYPES`), `seen_notices` (vistos: `seenKey` = chave|aaaa-mm, volta no mês seguinte),
@@ -318,6 +318,15 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   Metas: selos `goalBadge` (alcançada, não começou, atrasada — prazo passou ou aportes dos últimos 3 meses abaixo do que o prazo pede —,
   quase lá ≥ 90%, no ritmo). Badge de aba: texto escondido "(n)" com espaço FORA do span (o jsdom junta as palavras) e botão `relative`
   (o `sr-only` absoluto fora de um pai posicionado alargava a página no celular).
+- Casa (`src/pages/Casa.tsx`, `src/components/casa/`, dados em `useCasa`): abas `?aba=resumo|lancamentos|acerto`, mês `?mes=`.
+  Resumo: Gastos da casa × média (`casaStats` em `src/domain/casa.ts`: média dos até 6 meses anteriores COM DADOS, no mês em andamento
+  até o mesmo dia; por grupo de categoria; 6 meses), Quem pagou, Acerto do mês, Precisa de atenção (contestações abertas, meses passados
+  sem fechar — `openPastMonths` —, comentários). Lançamentos da casa: tabela no computador (conversa e filtros ao lado), lista por dia no
+  celular (conversa e filtros em `Sheet`); filtros na URL (`q`, `quem`, `categoria`, `ver=comentario|contestados`), `?gasto=<id>` abre a
+  conversa. Contestação aberta = `commentSummary` (pela ordem do tempo; "resolvido" fecha). Só quem pagou edita ("Editar lançamento");
+  o outro comenta ou contesta. Aviso `dispute` no sino/Início só para quem PAGOU o gasto contestado. Acerto 50/50: meses (Fechar mês nos
+  passados abertos, Ver a conta nos outros), aviso de ajuste depois do fechamento, Pix registrados (só o autor desfaz), Saldo pendente e
+  formulário de Pix sempre à mostra (`?pix=1` foca o valor). "+ Lançar gasto da casa" abre `/novo?casa=1` (já em Casa).
 - **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
 ## Lembretes no celular (Web Push)

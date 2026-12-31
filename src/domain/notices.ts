@@ -13,6 +13,7 @@ export const NOTICE_TYPES = [
   { key: 'budget', label: 'Orçamento perto ou acima do limite' },
   { key: 'import', label: 'Lembrete de importar arquivo' },
   { key: 'review', label: 'Lançamentos a revisar' },
+  { key: 'dispute', label: 'Gasto da casa contestado' },
 ] as const
 export type NoticeType = (typeof NOTICE_TYPES)[number]['key']
 
@@ -40,6 +41,8 @@ export function buildNotices(p: {
   shortfall?: Shortfall | null
   /** Fatura que fechou sem importar; extrato parado há mais de 7 dias */
   imports?: ImportReminder[]
+  /** Gastos da casa que EU paguei e o outro contestou (ainda sem "resolvido") */
+  disputes?: { transactionId: string; description: string; by: string }[]
 }): Notice[] {
   const danger: Notice[] = []
   if (p.shortfall) {
@@ -71,6 +74,9 @@ export function buildNotices(p: {
     const [, m, d] = i.since.split('-')
     risk.push({ key: i.key, type: 'import', tone: 'risk', href: '/importar',
       title: i.kind === 'card' ? `A fatura do cartão ${i.name} fechou: hora de importar` : `Hora de importar o extrato: ${i.name} (o último foi em ${d}/${m})` })
+  }
+  for (const d of p.disputes ?? []) {
+    risk.push({ key: `dispute:${d.transactionId}`, type: 'dispute', tone: 'risk', title: `${d.by} contestou: ${d.description}`, href: `/casa?aba=lancamentos&gasto=${d.transactionId}` })
   }
   if (p.toReview > 0) risk.push({ key: 'review', type: 'review', tone: 'risk', title: `${p.toReview} ${p.toReview === 1 ? 'lançamento' : 'lançamentos'} a revisar`, href: '/lancamentos?revisar=1' })
   return [...danger, ...risk]
