@@ -377,6 +377,24 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
     sem `uppercase` em títulos pequenos. Meio de frase continua minúsculo.
 - **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
+## A receber (31/12/26)
+
+- Spec `docs/superpowers/specs/2027-01-01-a-receber-design.md`. Gastos que EU pago por outras pessoas (mãe, irmã, Camila…).
+  **Só quem cadastrou vê** (nem o outro membro da casa). Nomes reais das pessoas ficam SÓ no banco (nunca no repositório).
+- `financas.people` (dono, nome 1–40 único por dono sem diferenciar maiúsculas, cor = chaves das categorias, `archived`).
+  `transactions.person_id` + `person_cents` (parte; nulo = tudo): só lançamento PESSOAL de `expense`/`refund`, ou `settlement`
+  (recebimento, sem parte). `category_rules.person_id` (regra de recebimento = `kind settlement` + pessoa). Pessoa do mesmo dono por trigger.
+- Regras em `src/domain/receivables.ts`: `personShare` (parte da pessoa), `receivableByPerson` (gasto pelo mês da FATURA no cartão,
+  recebimento pela data; "Sobrou de antes" = saldo dos meses anteriores), `shareText`, `mineOnly`. `spendingEffect` desconta a parte
+  da pessoa: não entra nos meus gastos, média, orçamento, recorrentes, contas fixas sugeridas nem economia. Saldo e fatura não mudam.
+  O resumo "Saídas" dos Lançamentos mostra o valor cheio (é o dinheiro que saiu).
+- Telas: Ajustes → Perfil → Pessoas (criar, editar nome/cor, arquivar/reativar); "De quem é este gasto?" no lançamento (com "Só uma
+  parte" e "Lembrar"), filtro "De quem" e "Marcar como de…" nos Lançamentos ("Marcar Casa" tira a pessoa); Importar sugere "Parece o
+  acerto da X" (Pix recebido com valor igual ao que UMA pessoa deve). Casa → aba `?aba=receber` (`?pessoa=`): total por pessoa, detalhe,
+  "Compartilhar resumo" (imagem PNG feita no aparelho, só data/nome/valor), "Copiar texto", "Registrar recebimento" (cria `settlement`
+  "in"; não é receita). Caixa "A receber" no Início (só com alguém devendo) e aviso `receivable` do dia 1º ao 5.
+- Entra na cópia de dados (pessoa de mesmo nome é reaproveitada ao restaurar) e no "Excluir meus dados".
+
 ## Lembretes no celular (Web Push)
 
 - `financas.push_subscriptions`: um aparelho por linha, só da própria pessoa (`owner_id` por trigger, `mfa_ok`).

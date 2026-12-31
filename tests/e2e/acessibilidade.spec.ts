@@ -4,7 +4,7 @@ import { PASSWORD, USERS, resetFixtures, signIn } from '../db/helpers'
 import { todayInSaoPaulo } from '../../src/lib/dates'
 
 /** WCAG 2.1 AA automático (contraste, rótulos, nomes de botões, estrutura) nas telas principais, claro e escuro. */
-const PAGES = ['', 'lancamentos', 'lancamentos?aba=categorias', 'novo', 'casa', 'casa?aba=lancamentos', 'casa?aba=acerto', 'planejar', 'planejar?aba=orcamento', 'planejar?aba=contas', 'planejar?aba=parcelas', 'planejar?aba=metas', 'planejar?aba=entradas',
+const PAGES = ['', 'lancamentos', 'lancamentos?aba=categorias', 'novo', 'casa', 'casa?aba=lancamentos', 'casa?aba=acerto', 'casa?aba=receber', 'planejar', 'planejar?aba=orcamento', 'planejar?aba=contas', 'planejar?aba=parcelas', 'planejar?aba=metas', 'planejar?aba=entradas',
   'lancamentos?origem=conta', 'lancamentos?origem=cartoes', 'lancamentos?revisar=1', 'lancamentos?aba=recorrentes',
   'analise', 'analise?aba=categorias', 'analise?aba=evolucao', 'analise?aba=comparar', 'contas', 'contas?aba=cartoes', 'contas?aba=arquivados', 'importar', 'ajustes', 'ajustes?aba=aparencia', 'ajustes?aba=seguranca', 'ajustes?aba=categorias', 'ajustes?aba=regras', 'ajustes?aba=regras&regras=todas', 'ajustes?aba=dados']
 
