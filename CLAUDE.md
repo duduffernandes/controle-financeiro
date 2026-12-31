@@ -354,6 +354,8 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   com esta importação" (`learnedSuggestions` = sugestões de regra das lojas desta importação) e "Desfazer esta importação".
 - Fechamento do redesenho (31/12/26): `docs/GUIA.md` reescrito para as telas novas; `docs/SEGURANCA.md` com a conferência do
   banco de produção. Tela ou aba nova entra na lista `PAGES` (axe) E na lista do teste de letra Maior (`fase14`).
+- **Combinado para o fim do app (Eduardo, 31/12/26):** passar a ter dois repositórios — um PRIVADO com código, docs e histórico,
+  e um PÚBLICO só com o site pronto (GitHub Pages gratuito exige repositório público). Até lá o histórico fica como está.
 - **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
 ## Lembretes no celular (Web Push)
