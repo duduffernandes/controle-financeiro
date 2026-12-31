@@ -276,7 +276,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   telas aprovadas em `docs/superpowers/specs/telas-redesign/`. Trabalho no ramo `redesenho`; vai para `main` tela por tela, só com o ok do Eduardo.
 - Nomes: "Importar arquivo" (não "Importar extrato"), "Planejamento" (curto "Planos"); rota `/planejar` continua. App instalado = "Finanças FW".
 - Peças de layout em `src/components/layout/`: `SectionTabs` (+ `pickTab`), `Sheet` (janela que sobe de baixo no celular; ao lado/centro no
-  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos, Planejamento, Casa, Contas, Ajustes) entram em `WIDE` (`Layout.tsx`, até 1280 px).
+  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos, Planejamento, Casa, Contas, Ajustes, Importar) entram em `WIDE` (`Layout.tsx`, até 1280 px).
 - Letra por aparelho: `cf-prefs.fontScale` (Normal/Grande/Maior = 100/112,5/125% na raiz), em Ajustes → Aparência.
 - `user_preferences`: `weather_city` (clima do Início, Open-Meteo — só o nome da cidade sai do aparelho; CSP libera só os 2 hosts),
   `muted_notices` (tipos de aviso desligados, `NOTICE_TYPES`), `seen_notices` (vistos: `seenKey` = chave|aaaa-mm, volta no mês seguinte),
@@ -345,6 +345,13 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   `dismissed` (`regra-nao:<padrão>`, `regra-par:<id8>|<id8>`, `regra-uso:<id8>`). `applyRules` usa a regra EXATA, senão a mais
   LONGA que combina (antes valia a 1ª da lista). Importar soma `use_count`/`last_used_at` das regras usadas. Seus dados: data da
   última cópia (`last_backup_at`, gravada ao baixar JSON/CSV), lembrete após 30 dias (`backupReminder`) e o que está guardado.
+- Importar arquivo (`src/pages/Importar.tsx` orquestra; `src/components/importar/`): passos Arquivo → Colunas (só CSV) →
+  Conferir → Pronto (`Etapas`). Origem em cartões `role="radio"` com dica (`sourceHint` em `src/domain/importScreen.ts`);
+  arquivo escolhido ANTES da origem fica só em memória até a escolha; fatura com final que bate com UM cartão escolhe sozinha.
+  Senha de PDF numa `Sheet` (só em memória). Colunas: um papel por coluna (`src/import/columnRoles.ts`) + prévia. Conferir:
+  filtros Todos/Novos/Parecem repetidos/Sem categoria, resumo `reviewSummary`; "Ações em lote" vale para as linhas MOSTRADAS
+  no filtro. No celular a barra "Ações em lote / Importar" substitui a barra de baixo (`useHideMobileNav`). Pronto: "Aprendi
+  com esta importação" (`learnedSuggestions` = sugestões de regra das lojas desta importação) e "Desfazer esta importação".
 - **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
 ## Lembretes no celular (Web Push)

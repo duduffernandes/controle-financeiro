@@ -1,0 +1,80 @@
+import { Link } from 'react-router'
+import { useSaveRule } from '../../data/finance'
+import { useHomePrefs } from '../../data/homePrefs'
+import { labelOf } from '../../domain/categoryTree'
+import { learnedSuggestions } from '../../domain/importScreen'
+import { Icon } from '../icons'
+import { useRegras, dismissKeys } from '../ajustes/Regras'
+import { TwoCol } from '../layout/TwoCol'
+import { Panel, Tile, panel } from '../plan/parts'
+import { useToast } from '../Toast'
+import { Button } from '../ui'
+import type { ImportDone } from './Conferir'
+
+const link = 'inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold'
+
+/** Passo 4: o que entrou, atalhos, regras aprendidas e desfazer. */
+export function Pronto({ done, sourceName, onAgain, onUndo, undoing, wide }: {
+  done: ImportDone; sourceName: string; onAgain: () => void; onUndo: () => void; undoing: boolean; wide: boolean
+}) {
+  const regras = useRegras()
+  const save = useSaveRule()
+  const { dismiss } = useHomePrefs()
+  const toast = useToast()
+  const learned = learnedSuggestions(regras.suggestions, done.descriptions).slice(0, 5)
+  const d = done
+
+  const concluida = (
+    <section aria-labelledby="importacao-concluida" className={`${panel} items-center py-8 text-center`}>
+      <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-ok-bg text-ok"><Icon name="check" size={28} /></span>
+      <h2 id="importacao-concluida" className="text-2xl font-extrabold">Importação concluída</h2>
+      <p className="text-sm text-muted">
+        {d.inserted} {d.inserted === 1 ? 'lançamento entrou' : 'lançamentos entraram'} em {sourceName}
+        {d.linked > 0 && ` · ${d.linked} ${d.linked === 1 ? 'conferido' : 'conferidos'} com o que você já tinha`}
+        {d.skipped > 0 && ` · ${d.skipped} já ${d.skipped === 1 ? 'existia e foi ignorado' : 'existiam e foram ignorados'}`}
+      </p>
+      <dl className="grid w-full max-w-sm grid-cols-3 gap-2">
+        <Tile label="Entraram" tone="ok">{d.inserted}</Tile>
+        <Tile label="Para revisar" tone={d.noCategory > 0 ? 'warn' : undefined}>{d.noCategory}</Tile>
+        <Tile label="Casa">{d.household}</Tile>
+      </dl>
+      <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:justify-center">
+        {d.noCategory > 0 && <Link to="/lancamentos?aba=revisar" className={`${link} bg-brand text-brand-ink`}>Revisar os {d.noCategory} sem categoria ›</Link>}
+        <Link to="/lancamentos" className={`${link} ${d.noCategory > 0 ? 'bg-card2 text-ink' : 'bg-brand text-brand-ink'}`}>Ver lançamentos</Link>
+        <Button variant="secondary" onClick={onAgain}>Importar outro arquivo</Button>
+      </div>
+    </section>
+  )
+
+  const aprendi = learned.length > 0 && (
+    <Panel id="aprendi" title="Aprendi com esta importação" icon="sparkles">
+      <p className="text-sm text-muted">
+        {learned.length === 1 ? '1 loja apareceu' : `${learned.length} lojas apareceram`} de novo com a mesma categoria. Quer criar {learned.length === 1 ? 'uma regra' : 'regras'}?
+      </p>
+      <ul className="flex flex-col divide-y divide-line">
+        {learned.map((s) => (
+          <li key={s.pattern} className="flex flex-wrap items-center justify-between gap-2 py-2">
+            <span className="min-w-0">“<strong>{s.pattern.toUpperCase()}</strong>” → {labelOf(regras.cats, s.categoryId)}</span>
+            <span className="flex gap-1">
+              <Button className="px-4" disabled={save.isPending} onClick={() => void save.mutateAsync({ pattern: s.pattern, category_id: s.categoryId, scope: s.scope })
+                .then(() => toast({ message: 'Regra criada.' }), () => toast({ message: 'Não foi possível criar a regra.' }))}>
+                Criar<span className="sr-only"> regra {s.pattern}</span>
+              </Button>
+              <Button variant="ghost" className="px-3" onClick={() => dismiss(dismissKeys.suggestion(s.pattern))}>Agora não<span className="sr-only"> {s.pattern}</span></Button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Panel>
+  )
+
+  const desfazer = d.inserted > 0 && (
+    <Panel id="errou" title="Errou?" icon="x">
+      <p className="text-sm text-muted">Dá para desfazer esta importação inteira. Só saem os {d.inserted} lançamentos que ela trouxe.</p>
+      <Button variant="secondary" className="w-fit" disabled={undoing} onClick={onUndo}>Desfazer esta importação</Button>
+    </Panel>
+  )
+
+  if (!wide) return <div className="flex min-w-0 flex-col gap-4">{concluida}{aprendi}{desfazer}</div>
+  return <TwoCol main={<>{concluida}{aprendi}</>} side={desfazer || <span />} sideLabel="Desfazer esta importação" />
+}

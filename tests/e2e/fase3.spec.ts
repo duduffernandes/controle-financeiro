@@ -53,13 +53,14 @@ test('importar OFX, reimportar sem duplicar e desfazer', async ({ page }, info) 
     await page.getByRole('link', { name: 'Importar arquivo' }).click()
   }
   await expect(page.getByRole('heading', { name: 'Importar arquivo' })).toBeVisible()
-  await page.getByLabel('De onde é o arquivo?').selectOption({ label: `${accountName} (Banco Fictício)` })
+  await page.getByRole('radiogroup', { name: 'De onde é o arquivo?' }).getByRole('radio', { name: accountName }).click()
   await page.getByLabel('Escolher arquivo OFX, CSV, PDF ou Excel').setInputFiles(file)
 
-  await expect(page.getByText(/3 linha\(s\) lida\(s\): 3 nova\(s\)/)).toBeVisible()
+  const resumo = page.getByRole('region', { name: /^Resumo/ })
+  await expect(resumo).toContainText('Vão entrar3')
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   // Conciliação: 1.000 + 1.000 - 91,80 = 1.908,20 bate com o banco
-  await expect(page.getByText(/no app \(com esta importação\): R\$ 1\.908,20/)).toBeVisible()
+  await expect(page.getByText('O saldo final do arquivo (R$ 1.908,20) bate com o app depois da importação.')).toBeVisible()
 
   // Categoria na primeira padaria vale também para a segunda (mesmo estabelecimento)
   const rows = page.getByRole('listitem').filter({ hasText: `PADARIA FICTICIA ${tag.toUpperCase()}` })
@@ -68,15 +69,16 @@ test('importar OFX, reimportar sem duplicar e desfazer', async ({ page }, info) 
   await expect(rows.nth(1).getByLabel('Categoria')).toHaveValue(await rows.first().getByLabel('Categoria').inputValue())
   await rows.first().getByLabel(/Fazer sempre assim/).check()
 
-  await page.getByRole('button', { name: /Confirmar 3 novo/ }).click()
-  await expect(page.getByText('Importação concluída.')).toBeVisible()
-  await expect(page.getByText(/3 lançamento\(s\) novo\(s\)/)).toBeVisible()
+  await page.getByRole('button', { name: 'Importar 3 lançamentos' }).click()
+  await expect(page.getByRole('heading', { name: 'Importação concluída' })).toBeVisible()
+  await expect(page.getByText(/3 lançamentos entraram em/)).toBeVisible()
 
   // Reimportar o mesmo arquivo: zero novos
   await page.getByRole('button', { name: 'Importar outro arquivo' }).click()
-  await page.getByLabel('De onde é o arquivo?').selectOption({ label: `${accountName} (Banco Fictício)` })
+  await page.getByRole('radiogroup', { name: 'De onde é o arquivo?' }).getByRole('radio', { name: accountName }).click()
   await page.getByLabel('Escolher arquivo OFX, CSV, PDF ou Excel').setInputFiles(file)
-  await expect(page.getByText(/0 nova\(s\), 3 já importada\(s\)/)).toBeVisible()
+  await expect(resumo).toContainText('Vão entrar0')
+  await expect(resumo).toContainText('Já existiam3')
   await page.getByRole('button', { name: 'Cancelar' }).click()
 
   // A regra aparece em Ajustes
@@ -89,9 +91,9 @@ test('importar OFX, reimportar sem duplicar e desfazer', async ({ page }, info) 
   await hist.getByRole('button', { name: 'Desfazer' }).click()
   await expect(page.getByText('Importação desfeita.')).toBeVisible()
   await expect(hist).toHaveCount(0)
-  await page.getByLabel('De onde é o arquivo?').selectOption({ label: `${accountName} (Banco Fictício)` })
+  await page.getByRole('radiogroup', { name: 'De onde é o arquivo?' }).getByRole('radio', { name: accountName }).click()
   await page.getByLabel('Escolher arquivo OFX, CSV, PDF ou Excel').setInputFiles(file)
-  await expect(page.getByText(/3 linha\(s\) lida\(s\): 3 nova\(s\)/)).toBeVisible()
+  await expect(resumo).toContainText('Vão entrar3')
   // E a regra salva já sugere Mercado nas padarias
   await expect(rows.first().getByLabel('Categoria')).not.toHaveValue('')
 })

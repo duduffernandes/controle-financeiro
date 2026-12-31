@@ -38,18 +38,18 @@ test('fatura do Itaú em PDF: total, parcela na data de cobrança e cartão erra
   await newCard(page, `Outro cartão ${tag}`, tag === 'cel' ? '3301' : '3302')
 
   await page.goto('./#/importar')
-  await page.getByLabel('De onde é o arquivo?').selectOption({ label: `Outro cartão ${tag} (Itaú)` })
+await page.getByRole('radiogroup', { name: 'De onde é o arquivo?' }).getByRole('radio', { name: `Outro cartão ${tag}` }).click()
   const file = { name: 'fatura-ficticia.pdf', mimeType: 'application/pdf', buffer: fakeItauInvoicePdf(last4) }
   await page.getByLabel('Escolher arquivo OFX, CSV, PDF ou Excel').setInputFiles(file)
   await expect(page.getByText(`Esta fatura é do cartão final ${last4}`)).toBeVisible()
 
-  await page.getByLabel('De onde é o arquivo?').selectOption({ label: `Fatura PDF ${tag} (Itaú)` })
-  await page.getByLabel('Escolher arquivo OFX, CSV, PDF ou Excel').setInputFiles(file)
+  // Escolher o cartão certo continua com o mesmo arquivo (não precisa escolher de novo)
+  await page.getByRole('radiogroup', { name: 'De onde é o arquivo?' }).getByRole('radio', { name: `Fatura PDF ${tag}` }).click()
   await expect(page.getByText(`Fatura do cartão final ${last4}, vence 07/12/2026.`)).toBeVisible()
   await expect(page.getByText('R$ 1.055,40').first()).toBeVisible()
   const curso = page.getByRole('listitem').filter({ hasText: 'CURSO EXEMPLO' })
   await expect(curso).toHaveCount(1)
-  await expect(curso).toContainText('08/11/2026')
+  await expect(curso).toContainText('08/11')
   await expect(curso).toContainText('parcela 11/12')
   await expect(page.getByRole('listitem').filter({ hasText: 'PADARIA FICTICIA' })).toHaveCount(1)
   // O cartão é pago pela conta corrente: o pagamento lido vira "pagamento de fatura" saindo dela

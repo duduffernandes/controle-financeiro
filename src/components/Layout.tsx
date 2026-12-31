@@ -5,6 +5,7 @@ import { Icon, type IconName } from './icons'
 import { AvisosButton } from './Avisos'
 import { Lion } from './Lion'
 import { barHidden } from '../lib/scrollUi'
+import { HideNavContext } from './layout/hideNav'
 
 const inicio = { to: '/', label: 'Início', short: 'Início', icon: 'home' as IconName }
 const lancamentos = { to: '/lancamentos', label: 'Lançamentos', short: 'Lançamentos', icon: 'list' as IconName }
@@ -18,7 +19,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
   `flex min-h-11 items-center gap-3 rounded-full px-4 font-medium transition ${isActive ? 'bg-brand text-brand-ink shadow-sm' : 'text-ink hover:bg-card'}`
 
 /** Telas já redesenhadas para o computador: usam a largura toda (até 1280 px). As outras continuam estreitas. */
-const WIDE = new Set(['/', '/analise', '/lancamentos', '/planejar', '/casa', '/contas', '/ajustes'])
+const WIDE = new Set(['/', '/analise', '/lancamentos', '/planejar', '/casa', '/contas', '/ajustes', '/importar'])
 
 export function Layout() {
   const { pathname } = useLocation()
@@ -26,6 +27,7 @@ export function Layout() {
   const hidden = useBarHidden(pathname)
   const [menuOpen, setMenuOpen] = useState(false)
   const [focused, setFocused] = useState(false)
+  const [navOff, setNavOff] = useState(false)
   const tab = (i: (typeof mainItems)[number]) => (
     <li key={i.to}>
       <NavLink to={i.to} end={i.to === '/'}
@@ -84,13 +86,15 @@ export function Layout() {
       </div>
       <main id="conteudo" tabIndex={-1} className={`mx-auto w-full min-w-0 px-4 pb-28 pt-2 md:px-8 md:pb-10 md:pt-6 ${WIDE.has(pathname) ? 'max-w-4xl lg:max-w-7xl' : 'max-w-4xl'}`}>
         <Suspense fallback={<p role="status" className="py-8 text-muted">Carregando…</p>}>
-          <Outlet />
+          <HideNavContext.Provider value={setNavOff}>
+            <Outlet />
+          </HideNavContext.Provider>
         </Suspense>
       </main>
       {/* Barra do celular: fixa embaixo, com nomes; some ao rolar para baixo e volta ao rolar para cima.
           Foco pelo teclado a mantém na tela; o toque (que no Android deixa o foco no link) não. */}
       <nav aria-label="Principal" onFocus={(e) => setFocused(e.target.matches(':focus-visible'))} onBlur={() => setFocused(false)}
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(15_27_45/0.08)] transition-transform duration-200 md:hidden ${hidden && !menuOpen && !focused ? 'translate-y-full' : ''}`}>
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-card pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_rgb(15_27_45/0.08)] transition-transform duration-200 md:hidden ${navOff ? 'hidden' : ''} ${hidden && !menuOpen && !focused ? 'translate-y-full' : ''}`}>
         <ul className="mx-auto grid max-w-lg grid-cols-6 items-end px-1 pt-1">
           {tab(inicio)}
           {tab(analise)}
