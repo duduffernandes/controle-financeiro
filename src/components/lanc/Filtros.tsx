@@ -9,8 +9,8 @@ export type KindFilter = 'all' | 'spending' | 'income' | 'other'
 export type ScopeFilter = 'all' | 'personal' | 'household'
 
 /** Filtros guardados na tela (os da URL — origem, cartão, categoria — vêm à parte). */
-export interface FiltroState { query: string; from: string; to: string; kind: KindFilter; scope: ScopeFilter; uncat: boolean }
-export const NO_FILTERS: FiltroState = { query: '', from: '', to: '', kind: 'all', scope: 'all', uncat: false }
+export interface FiltroState { query: string; from: string; to: string; kind: KindFilter; scope: ScopeFilter; uncat: boolean; parcelados: boolean }
+export const NO_FILTERS: FiltroState = { query: '', from: '', to: '', kind: 'all', scope: 'all', uncat: false, parcelados: false }
 
 export interface FiltrosProps {
   value: FiltroState
@@ -46,7 +46,7 @@ export function Busca({ value, onChange }: { value: string; onChange: (q: string
 
 /** Quantos filtros estão ligados (o número do botão "Filtros"). */
 export function activeCount(v: FiltroState, origin: Origin, cardFilter: string | null, categoryFilter: string | null): number {
-  return [v.from !== '' || v.to !== '', v.kind !== 'all', v.scope !== 'all', v.uncat, origin !== 'all', cardFilter !== null, categoryFilter !== null].filter(Boolean).length
+  return [v.from !== '' || v.to !== '', v.kind !== 'all', v.scope !== 'all', v.uncat, v.parcelados, origin !== 'all', cardFilter !== null, categoryFilter !== null].filter(Boolean).length
 }
 
 /** Campos dos filtros: Origem, Cartão, Tipo, Pessoal ou Casa, Categoria, Só sem categoria e Período. */
@@ -97,6 +97,10 @@ export function CamposFiltro(p: FiltrosProps) {
         <input type="checkbox" className="size-5" checked={v.uncat} onChange={(e) => onChange({ uncat: e.target.checked })} />
         Só sem categoria
       </label>
+      <label className="-mt-2 flex min-h-11 items-center gap-2 px-1 text-sm">
+        <input type="checkbox" className="size-5" checked={v.parcelados} onChange={(e) => onChange({ parcelados: e.target.checked })} />
+        Só compras parceladas
+      </label>
       <label className={field}>
         <span className="text-sm text-muted">Período</span>
         <select className={select} value={dates ? 'datas' : 'mes'}
@@ -131,7 +135,8 @@ export function ChipsFiltro(p: FiltrosProps & { catName: (id: string) => string 
   if (v.scope !== 'all') chips.push({ key: 's', label: SCOPE_TEXT[v.scope], off: () => p.onChange({ scope: 'all' }) })
   if (p.categoryFilter) chips.push({ key: 'g', label: p.catName(p.categoryFilter), off: () => p.setCategory(null) })
   if (v.uncat) chips.push({ key: 'u', label: 'Sem categoria', off: () => p.onChange({ uncat: false }) })
-  if (v.from || v.to) chips.push({ key: 'p', label: `${v.from ? formatDateBR(v.from) : 'início'} a ${v.to ? formatDateBR(v.to) : 'hoje'}`, off: () => p.onChange({ from: '', to: '' }) })
+  if (v.parcelados) chips.push({ key: 'pc', label: 'Parceladas', off: () => p.onChange({ parcelados: false }) })
+  if (v.from || v.to) chips.push({ key: 'p', label: `${v.from ? formatDateBR(v.from) : 'Início'} a ${v.to ? formatDateBR(v.to) : 'hoje'}`, off: () => p.onChange({ from: '', to: '' }) })
   if (chips.length === 0) return null
   return (
     <ul aria-label="Filtros ligados" className="flex flex-wrap items-center gap-1.5">

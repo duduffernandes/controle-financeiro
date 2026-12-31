@@ -1,15 +1,23 @@
 import { useMemo, useRef } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
-import { useAccounts, useCards, useCategories, useCommentCounts, useHouseholdExpenses, useImportBatches, useTransactions } from '../data/finance'
+import { toTx, useAccounts, useCards, useCategories, useCommentCounts, useHouseholdExpenses, useImportBatches, useTransactions } from '../data/finance'
 import { useViewer } from '../data/viewer'
 import { importReminders } from '../domain/importReminders'
+import { installmentEndingsIn, txMonthFor } from '../domain/installmentView'
+import { monthLabel, monthOf, shiftMonth } from '../lib/months'
 import { useBudgetAlerts, useHomeMoney } from '../data/homeMoney'
 import { labelOf } from '../domain/categoryTree'
 import { buildNotices, seenKey, visibleNotices, type Notice } from '../domain/notices'
 import { useHomePrefs } from '../data/homePrefs'
 import { todayInSaoPaulo } from '../lib/dates'
 import { Icon } from './icons'
+import { Money } from './Money'
+
+/** Cores e ícones por tom do aviso (perigo, risco, bom) */
+export const NOTICE_BG = { danger: 'bg-bad-bg', risk: 'bg-warn-bg', good: 'bg-ok-bg' } as const
+export const NOTICE_FG = { danger: 'text-bad', risk: 'text-warn', good: 'text-ok' } as const
+export const NOTICE_ICON = { danger: 'danger', risk: 'risk', good: 'check' } as const
 
 /**
  * Avisos calculados no aparelho com os dados que a pessoa já carrega, sem os tipos desligados em Ajustes.
@@ -37,7 +45,16 @@ export function useNotices() {
       ? [{ transactionId: e.transaction_id, description: e.description, by: nameOf(c.disputedBy) }] : []
   }), [household.data, comments.data, meId, nameOf])
 
+  // Compras parceladas que terminam neste mês (mês da fatura, no cartão)
+  const installmentEnd = useMemo(() => {
+    const month = monthOf(today)
+    const fn = txMonthFor((cards.data ?? []).map((c) => ({ id: c.id, closingDay: c.closing_day, dueDay: c.due_day })))
+    const r = installmentEndingsIn((txs.data ?? []).map(toTx), fn, month)
+    return { month, ...r, nextMonthName: monthLabel(shiftMonth(month, 1)).replace(/ de \d{4}$/, '').toLowerCase() }
+  }, [txs.data, cards.data, today])
+
   const notices = useMemo(() => buildNotices({
+    installmentEnd,
     upcoming: money.upcoming,
     budgets: budgets.map(({ b, st }) => ({
       id: b.id, name: `${labelOf(categories.data ?? [], b.category_id)}${b.scope === 'household' ? ' (Casa)' : ''}`,
@@ -53,7 +70,7 @@ export function useNotices() {
       today,
     }),
     disputes,
-  }), [disputes, money.upcoming, budgets, txs.data, categories.data, money.shortfall, cards.data, accounts.data, batches.data, today])
+  }), [installmentEnd, disputes, money.upcoming, budgets, txs.data, categories.data, money.shortfall, cards.data, accounts.data, batches.data, today])
   const v = visibleNotices(notices, prefs.muted, prefs.seen, today)
   return {
     ...v, loading: loading || prefs.loading,
@@ -94,9 +111,9 @@ export function AvisosButton() {
             {notices.map((x) => (
               <li key={x.key}>
                 <Link to={x.href} onClick={() => { markSeen([x]); close() }}
-                  className={`flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2 font-semibold ${x.tone === 'danger' ? 'bg-bad-bg' : 'bg-warn-bg'}`}>
-                  <Icon name={x.tone === 'danger' ? 'danger' : 'risk'} size={20} className={`shrink-0 ${x.tone === 'danger' ? 'text-bad' : 'text-warn'}`} />
-                  <span className="grow">{x.title}</span>
+                  className={`flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2 font-semibold ${NOTICE_BG[x.tone]}`}>
+                  <Icon name={NOTICE_ICON[x.tone]} size={20} className={`shrink-0 ${NOTICE_FG[x.tone]}`} />
+                  <span className="flex-1">{x.title}{x.freed !== undefined && <> sobram <Money cents={x.freed} /> por mês</>}</span>
                   {!fresh.includes(x) && <span className="shrink-0 text-xs font-normal text-muted">visto</span>}
                 </Link>
               </li>

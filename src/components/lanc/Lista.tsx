@@ -6,6 +6,8 @@ import { KIND_LABEL } from '../../lib/labels'
 import { CategoryIcon } from '../CategoryIcon'
 import { Money } from '../Money'
 import { SwipeRow, type SwipeAction } from './SwipeRow'
+import type { InstallmentInfo } from '../../domain/installmentView'
+import { EtiquetaTipo, SeloParcela, TotalCompra, nomeDoLancamento } from './Parcela'
 
 const MES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -52,6 +54,8 @@ export interface ListaProps {
   swipeActions: (t: TxRow) => SwipeAction[]
   catName: (id: string | null) => string
   sourceLabel: (t: TxRow) => string
+  /** Parcelas: quantas faltam, quando termina e o total da compra (por id do lançamento) */
+  installments: ReadonlyMap<string, InstallmentInfo>
 }
 
 function Valor({ t, origin }: { t: TxRow; origin: Origin }) {
@@ -62,11 +66,6 @@ function Valor({ t, origin }: { t: TxRow; origin: Origin }) {
   return <Money cents={signedAmount(t)} signed className="font-bold" />
 }
 
-const pill = (t: TxRow) => spend(t) && (
-  <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${t.scope === 'household' ? 'bg-card2 text-ink' : 'bg-card2 text-brand'}`}>
-    {t.scope === 'household' ? 'Casa' : 'Pessoal'}
-  </span>
-)
 
 /** Lançamentos agrupados por dia (total do dia e, na conta corrente, o saldo do fim do dia). */
 export function Lista(p: ListaProps) {
@@ -87,7 +86,7 @@ export function Lista(p: ListaProps) {
               <span className="flex items-baseline gap-2 text-xs font-semibold text-muted">
                 <span>{p.wide ? 'Total do dia: ' : <span className="sr-only">Total do dia: </span>}<Money cents={dayTotal(items.map(toTx), p.origin)} signed /></span>
                 {p.balances.has(date) && (
-                  <><span aria-hidden="true">|</span><span className="font-medium">saldo <Money cents={p.balances.get(date) ?? 0} className="font-semibold" /></span></>
+                  <><span aria-hidden="true">|</span><span className="font-medium">Saldo <Money cents={p.balances.get(date) ?? 0} className="font-semibold" /></span></>
                 )}
               </span>
             </div>
@@ -103,12 +102,18 @@ export function Lista(p: ListaProps) {
                   if (p.selecting) p.toggle(t.id, !on)
                   else p.onOpen(t)
                 }
+                const nm = nomeDoLancamento(t.description)
+                const info = p.installments.get(t.id)
                 const name = (
                   <span className={`font-semibold ${t.notes ? 'line-clamp-2 break-words' : 'block truncate'}`}>
-                    {t.description}{t.notes && <span className="font-semibold text-brand"> — {t.notes}</span>}
-                    {t.needs_review && <span className="ml-1.5 inline-block rounded-full bg-warn-bg px-1.5 text-xs font-semibold text-warn">a revisar</span>}
+                    {nm.name}{nm.city && <span className="text-sm font-normal text-muted"> · {nm.city}</span>}
+                    {t.notes && <span className="font-semibold text-brand"> — {t.notes}</span>}
+                    {t.needs_review && <span className="ml-1.5 inline-block rounded-full bg-warn-bg px-1.5 text-xs font-semibold text-warn">A revisar</span>}
                   </span>
                 )
+                const original = nm.showOriginal && <span className="mt-0.5 block truncate text-xs text-muted">{t.description}</span>
+                const selo = info ? <SeloParcela info={info} today={p.today} /> : t.installment_total
+                  ? <span className="mt-1 block text-xs text-muted">Parcela {t.installment_number} de {t.installment_total}</span> : null
                 const cat = categorized(t) ? p.catName(t.category_id) : KIND_LABEL[t.kind]
                 return (
                   <SwipeRow key={t.id} actions={p.wide ? [] : p.swipeActions(t)} className={on ? 'bg-card2' : ''}
@@ -118,27 +123,29 @@ export function Lista(p: ListaProps) {
                       <Link to={`/lancamentos/${t.id}`} onClick={open} className={`${cols} min-h-14 flex-1 py-2 pr-4 hover:bg-card2 ${p.checkboxes ? '' : 'pl-4'}`}>
                         <span className="flex min-w-0 items-center gap-3">
                           <CategoryIcon categoryId={categorized(t) ? t.category_id : null} size={36} />
-                          <span className="min-w-0">{name}{t.installment_total ? <span className="block text-xs text-muted">parcela {t.installment_number}/{t.installment_total}</span> : null}</span>
+                          <span className="min-w-0">{name}{original}{selo}</span>
                         </span>
-                        <span className="truncate text-sm text-muted">{cat}{t.outside_average ? ' · fora da média' : ''}</span>
+                        <span className="truncate text-sm text-muted">{cat}{t.outside_average ? ' · Fora da média' : ''}</span>
                         <span className="line-clamp-2 text-sm text-muted">{p.sourceLabel(t)}</span>
-                        <span>{pill(t)}</span>
-                        <span className="text-right"><Valor t={t} origin={p.origin} /></span>
+                        <span><EtiquetaTipo t={t} /></span>
+                        <span className="text-right"><Valor t={t} origin={p.origin} />{info && <TotalCompra info={info} />}</span>
                       </Link>
                     ) : (
                       <Link to={`/lancamentos/${t.id}`} onClick={open} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-card2">
                         <CategoryIcon categoryId={categorized(t) ? t.category_id : null} size={40} />
                         <span className="min-w-0 flex-1">
                           {name}
-                          <span className="block truncate text-sm text-muted">
+                          {original}
+                          <span className="mt-0.5 block truncate text-sm text-muted">
                             {cat}{' · '}{p.sourceLabel(t)}
-                            {t.installment_total ? ` · ${t.installment_number}/${t.installment_total}` : ''}
-                            {t.outside_average ? ' · fora da média' : ''}
+                            {t.outside_average ? ' · Fora da média' : ''}
                           </span>
+                          {selo}
                         </span>
                         <span className="flex shrink-0 flex-col items-end gap-1">
                           <Valor t={t} origin={p.origin} />
-                          {t.scope === 'household' && <span className="rounded-full bg-card2 px-2 text-xs font-semibold text-ink">Casa</span>}
+                          {info && <TotalCompra info={info} />}
+                          {(t.scope === 'household' || !spend(t)) && <EtiquetaTipo t={t} />}
                         </span>
                       </Link>
                     )}

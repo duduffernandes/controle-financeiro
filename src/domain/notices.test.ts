@@ -76,7 +76,7 @@ describe('avisos vistos e desligados', () => {
   })
   it('cada aviso tem um tipo nomeado', () => {
     expect(all.map((n) => n.type)).toEqual(['bill', 'budget', 'review'])
-    expect(NOTICE_TYPES.map((t) => t.key)).toEqual(['shortfall', 'bill', 'invoice', 'budget', 'import', 'review', 'dispute'])
+    expect(NOTICE_TYPES.map((t) => t.key)).toEqual(['shortfall', 'bill', 'invoice', 'budget', 'import', 'review', 'dispute', 'installment'])
   })
   it('desligados somem; vistos neste mês saem dos "novos"; no mês seguinte voltam', () => {
     const first = all[0]
@@ -87,5 +87,17 @@ describe('avisos vistos e desligados', () => {
     const jan = visibleNotices(all, new Set(), new Set([seenKey(first, '2026-12-20')]), '2027-01-02')
     expect(jan.fresh.map((n) => n.type)).toEqual(['bill', 'budget', 'review'])
     expect(seenKey(first, '2026-12-20')).toBe('bill:a|2026-12-09|2026-12')
+  })
+})
+
+describe('parcelas que terminam', () => {
+  it('aviso bom no fim, com quanto passa a sobrar', () => {
+    const n = buildNotices({ upcoming: [], budgets: [], toReview: 0, closedInvoices: [],
+      installmentEnd: { month: '2026-12', count: 1, freedCents: 166900, nextMonthName: 'janeiro' } })
+    expect(n).toEqual([{ key: 'installment-end:2026-12', type: 'installment', tone: 'good', href: '/lancamentos?parcelados=1',
+      title: '1 compra parcelada termina este mês. A partir de janeiro', freed: 166900 }])
+  })
+  it('sem nenhuma terminando, nada', () => {
+    expect(buildNotices({ upcoming: [], budgets: [], toReview: 0, closedInvoices: [], installmentEnd: { month: '2026-12', count: 0, freedCents: 0, nextMonthName: 'janeiro' } })).toEqual([])
   })
 })

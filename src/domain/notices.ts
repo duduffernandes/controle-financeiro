@@ -14,13 +14,16 @@ export const NOTICE_TYPES = [
   { key: 'import', label: 'Lembrete de importar arquivo' },
   { key: 'review', label: 'Lançamentos a revisar' },
   { key: 'dispute', label: 'Gasto da casa contestado' },
+  { key: 'installment', label: 'Compras parceladas que terminam' },
 ] as const
 export type NoticeType = (typeof NOTICE_TYPES)[number]['key']
 
 export interface Notice {
-  key: string; type: NoticeType; tone: 'danger' | 'risk'; title: string; href: string
+  key: string; type: NoticeType; tone: 'danger' | 'risk' | 'good'; title: string; href: string
   /** Só no aparelho (nunca no push): quanto falta para cobrir */
   missing?: Cents
+  /** Só no aparelho: quanto passa a sobrar por mês (parcelas que terminam) */
+  freed?: Cents
 }
 
 /** Chave de "visto": vale só no mês em que a pessoa viu (se o problema continua, volta no mês seguinte). */
@@ -43,6 +46,8 @@ export function buildNotices(p: {
   imports?: ImportReminder[]
   /** Gastos da casa que EU paguei e o outro contestou (ainda sem "resolvido") */
   disputes?: { transactionId: string; description: string; by: string }[]
+  /** Compras parceladas cuja última parcela é deste mês (`installmentEndingsIn`) e o nome do mês seguinte */
+  installmentEnd?: { month: string; count: number; freedCents: Cents; nextMonthName: string } | null
 }): Notice[] {
   const danger: Notice[] = []
   if (p.shortfall) {
@@ -79,5 +84,11 @@ export function buildNotices(p: {
     risk.push({ key: `dispute:${d.transactionId}`, type: 'dispute', tone: 'risk', title: `${d.by} contestou: ${d.description}`, href: `/casa?aba=lancamentos&gasto=${d.transactionId}` })
   }
   if (p.toReview > 0) risk.push({ key: 'review', type: 'review', tone: 'risk', title: `${p.toReview} ${p.toReview === 1 ? 'lançamento' : 'lançamentos'} a revisar`, href: '/lancamentos?revisar=1' })
-  return [...danger, ...risk]
+  const good: Notice[] = []
+  const ie = p.installmentEnd
+  if (ie && ie.count > 0) {
+    good.push({ key: `installment-end:${ie.month}`, type: 'installment', tone: 'good', href: '/lancamentos?parcelados=1',
+      title: `${ie.count} ${ie.count === 1 ? 'compra parcelada termina' : 'compras parceladas terminam'} este mês. A partir de ${ie.nextMonthName}`, freed: ie.freedCents })
+  }
+  return [...danger, ...risk, ...good]
 }

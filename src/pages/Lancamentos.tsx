@@ -1,5 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { installmentInfos, installmentSummary, txMonthFor } from '../domain/installmentView'
+import { CompraParcelada } from '../components/lanc/Parcela'
 import { toTx, useAccounts, useBudgets, useBulkUpdate, useCards, useCategories, useTransactions, type TxRow } from '../data/finance'
 import { useViewer } from '../data/viewer'
 import { cutoffDate, type Entry } from '../domain/average'
@@ -63,7 +65,8 @@ export function Lancamentos() {
   const reviewOnly = tab === 'revisar'
   const origin: Origin = reviewOnly ? 'all' : params.get('origem') === 'conta' ? 'account' : params.get('origem') === 'cartoes' ? 'cards' : 'all'
 
-  const [f, setF] = useState<FiltroState>(NO_FILTERS)
+  // "?parcelados=1" (aviso de parcela que termina) já abre com o filtro ligado
+  const [f, setF] = useState<FiltroState>(() => ({ ...NO_FILTERS, parcelados: params.get('parcelados') === '1' }))
   const patchF = (p: Partial<FiltroState>) => setF((old) => ({ ...old, ...p }))
   const ranged = f.from !== '' || f.to !== ''
   /** Com busca: procurar em todos os meses (botão "Buscar em todos os meses") */
@@ -93,6 +96,9 @@ export function Lancamentos() {
   const inOriginRow = (t: TxRow) => inOrigin({ accountId: t.account_id, cardId: t.card_id, kind: t.kind }, origin, accountTypes)
     && !(origin === 'cards' && cardFilter && t.card_id !== cardFilter)
 
+  // Parcelas da mesma compra juntas (mês da fatura, no cartão): faltam, termina e total
+  const installments = useMemo(() => installmentInfos((txs.data ?? []).map(toTx), txMonthFor(cycles)), [txs.data, cycles])
+
   const { filtered, otherMonths } = useMemo(() => {
     const passes = (t: TxRow, anyMonth: boolean) => {
       if (reviewOnly) {
@@ -105,6 +111,7 @@ export function Lancamentos() {
       if (categoryFilter && !budgetKeys(cats, t.category_id).includes(categoryFilter)) return false
       const categorized = t.kind === 'expense' || t.kind === 'refund' || t.kind === 'income'
       if (f.uncat && !(categorized && t.category_id === null)) return false
+      if (f.parcelados && !installments.has(t.id)) return false
       if (f.scope !== 'all' && t.scope !== f.scope) return false
       if (f.kind === 'spending' && t.kind !== 'expense' && t.kind !== 'refund') return false
       if (f.kind === 'income' && t.kind !== 'income') return false
@@ -120,7 +127,7 @@ export function Lancamentos() {
     const others = f.query.trim() !== '' && !searchAll && !ranged && !reviewOnly ? rows.filter((t) => !inPeriod(t) && passes(t, true)).length : 0
     return { filtered: list, otherMonths: others }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [txs.data, month, categoryFilter, f, reviewOnly, cats, ranged, searchAll, accounts.data, cards.data, origin, cardFilter, dueMonth, accountTypes, cycleById])
+  }, [txs.data, month, categoryFilter, f, reviewOnly, cats, ranged, searchAll, accounts.data, cards.data, origin, cardFilter, dueMonth, accountTypes, cycleById, installments])
 
   const totals = useMemo(() => {
     // Conta corrente: o dinheiro que de fato entrou e saiu (inclui o pagamento da fatura)
@@ -270,6 +277,16 @@ export function Lancamentos() {
           ) : null}
         </dl>
       )}
+      {f.parcelados && (() => {
+        const sum = installmentSummary(filtered.flatMap((t) => { const i = installments.get(t.id); return i ? [i] : [] }))
+        return (
+          <dl className="grid grid-cols-1 gap-2">
+            <Tile label="Ainda falta pagar" tone="warn"><Money cents={sum.remainingCents} /></Tile>
+            <Tile label="Parcelas neste período"><Money cents={sum.perMonthCents} /></Tile>
+            <Tile label="Terminam aqui" tone="ok">{sum.endingCount} {sum.endingCount === 1 ? 'compra' : 'compras'}</Tile>
+          </dl>
+        )
+      })()}
       {!invoice && (
         <p className="text-sm text-muted">
           Resultado <Money cents={totals.income - totals.spending} signed className={`font-bold ${totals.income - totals.spending < 0 ? 'text-bad' : 'text-ok'}`} />
@@ -333,7 +350,7 @@ export function Lancamentos() {
         <Lista byDate={byDate} today={today} origin={origin} balances={balances} wide={wide} checkboxes={wide && editable}
           selecting={selecting || (wide && selected.size > 0)} selected={selected} toggle={toggle}
           startSelect={editable ? (id) => { setSelecting(true); setSelected(new Set([id])) } : null}
-          onOpen={setOpened} swipeActions={swipeActions} catName={catName} sourceLabel={sourceLabel} />
+          onOpen={setOpened} swipeActions={swipeActions} catName={catName} sourceLabel={sourceLabel} installments={installments} />
       )
 
   let body: ReactNode
@@ -470,6 +487,7 @@ export function Lancamentos() {
         {opened && (
           <div className="flex flex-col gap-4">
             <p className="-mt-2 text-sm text-muted">{formatDateBR(opened.date)} · {sourceLabel(opened)}{opened.invoice_due ? ` · fatura que vence em ${formatDateBR(opened.invoice_due)}` : ''}</p>
+            {(() => { const info = installments.get(opened.id); return info ? <CompraParcelada info={info} today={today} card={opened.card_id !== null} /> : null })()}
             <LancamentoForm key={opened.id} existing={opened} history={txs.data ?? []} onDone={() => setOpened(null)} />
           </div>
         )}

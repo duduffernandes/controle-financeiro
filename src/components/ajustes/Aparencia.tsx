@@ -15,6 +15,7 @@ const HINT: Record<NoticeType, string> = {
   import: 'Hora de importar o extrato ou a fatura',
   review: 'Lançamentos sem categoria esperando você',
   dispute: 'Quando alguém contesta um gasto da casa que você pagou',
+  installment: 'Quando a última parcela de uma compra cai neste mês',
 }
 
 /** Ajustes › Aparência e avisos: tema, letra, ocultar valores, um interruptor por tipo de aviso e lembretes no celular. */
