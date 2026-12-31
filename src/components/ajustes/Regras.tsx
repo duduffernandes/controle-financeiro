@@ -2,13 +2,14 @@ import { usePeople } from '../../data/people'
 import { KIND_LABEL } from '../../lib/labels'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
-  toTx, useBulkUpdate, useCategories, useCategoryRules, useDeleteRule, useEditRule, useSaveRule, useTransactions, type RuleKind,
+  toTx, useBulkUpdate, useRenameTransactions, useCategories, useCategoryRules, useDeleteRule, useEditRule, useSaveRule, useTransactions, type RuleKind,
   type Category, type CategoryRuleRow,
 } from '../../data/finance'
 import { useHomePrefs } from '../../data/homePrefs'
 import { useViewer } from '../../data/viewer'
 import { labelOf } from '../../domain/categoryTree'
 import { ruleMatches, rulePattern } from '../../domain/ruleEditor'
+import { applyRules } from '../../import/classify'
 import { overlappingRules, suggestRules, unusedRules } from '../../domain/ruleInsights'
 import { normalizeText } from '../../domain/search'
 import { formatDateBR, todayInSaoPaulo } from '../../lib/dates'
@@ -22,7 +23,7 @@ import { useToast } from '../Toast'
 import { Button, Field, Notice } from '../ui'
 
 type Scope = 'personal' | 'household' | null
-interface Draft { id?: string; text: string; categoryId: string; scope: Scope; kind?: RuleKind | null; personId?: string | null }
+interface Draft { id?: string; text: string; categoryId: string; scope: Scope; kind?: RuleKind | null; personId?: string | null; renameTo?: string | null }
 type Filter = 'todas' | 'sobrepostas' | 'semuso'
 
 const short = (id: string) => id.slice(0, 8)
@@ -44,7 +45,7 @@ export function useRegras() {
   const today = todayInSaoPaulo()
   const list = rules.data ?? []
   const cats = categories.data ?? []
-  const asRules = list.map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id }))
+  const asRules = list.map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id, renameTo: r.rename_to }))
   const ignored = new Set([...dismissed].filter((k) => k.startsWith('regra-nao:')).map((k) => k.slice(10)))
   const suggestions = suggestRules((txs.data ?? []).filter((t) => t.owner_id === meId && !t.needs_review)
     .map((t) => ({ description: t.description, kind: t.kind, categoryId: t.category_id, scope: t.scope })), asRules, ignored)
@@ -254,7 +255,8 @@ function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) =>
                 <span className="min-w-0 break-words font-bold">{upper(x.pattern)}{' '}
                   {overlapIds.has(x.id) && <Badge tone="warn">Sobreposta</Badge>}{' '}{unusedIds.has(x.id) && <Badge tone="muted">Sem uso</Badge>}</span>
                 <span className="min-w-0">
-                  <span className="block truncate">{x.category_id ? labelOf(r.cats, x.category_id) : x.person_id ? null : '—'}</span>
+                  <span className="block truncate">{x.category_id ? labelOf(r.cats, x.category_id) : x.person_id || x.rename_to ? null : '—'}</span>
+                  {x.rename_to && <span className="block truncate text-sm text-muted">Aparece como “{x.rename_to}”</span>}
                   {x.person_id && r.peopleNames.has(x.person_id) && (
                     <span className="block truncate text-sm font-semibold text-brand">
                       {x.kind === 'settlement' ? 'Sempre recebimento da' : 'Sempre da'} {r.peopleNames.get(x.person_id)}
@@ -266,7 +268,7 @@ function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) =>
                 <span className="num text-sm md:text-right"><span className="md:sr-only">Usos: </span>{x.use_count}</span>
                 <span className="num text-sm text-muted"><span className="md:sr-only">Último uso: </span>{lastUse(x)}</span>
                 <span className="flex gap-1 md:justify-end">
-                  <Button variant="ghost" className="px-3" onClick={() => onEdit({ id: x.id, text: x.pattern, categoryId: x.category_id ?? '', scope: x.scope, kind: x.kind, personId: x.person_id })}>
+                  <Button variant="ghost" className="px-3" onClick={() => onEdit({ id: x.id, text: x.pattern, categoryId: x.category_id ?? '', scope: x.scope, kind: x.kind, personId: x.person_id, renameTo: x.rename_to })}>
                     Editar<span className="sr-only"> regra {x.pattern}</span>
                   </Button>
                   <Button variant="ghost" className="px-3" disabled={del.isPending} onClick={() => del.mutate(x.id)}>Apagar<span className="sr-only"> regra {x.pattern}</span></Button>
@@ -297,6 +299,9 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
   const people = usePeople(meId)
   const activePeople = (people.data ?? []).filter((p) => !p.archived || p.id === draft.personId)
   const [personId, setPersonId] = useState<string | null>(draft.personId ?? null)
+  const rename = useRenameTransactions()
+  const [renameTo, setRenameTo] = useState(draft.renameTo ?? '')
+  const [applyName, setApplyName] = useState(true)
   const personAllowed = kind === null || kind === 'expense' || kind === 'refund' || kind === 'settlement'
   const [apply, setApply] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -307,20 +312,35 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
   const matches = useMemo(() => ruleMatches(pattern, categoryId,
     (txs.data ?? []).filter((t) => t.owner_id === meId).map((t) => ({ ...toTx(t), id: t.id, categoryId: t.category_id }))), [pattern, categoryId, txs.data, meId])
 
+  // Lançamentos que pegam o nome (qualquer tipo), com a linha original para não perder nada
+  const nameMatches = useMemo(() => {
+    if (!pattern || !renameTo.trim()) return []
+    const rule = [{ pattern, categoryId: null, scope: null }]
+    return (txs.data ?? []).filter((t) => t.owner_id === meId && applyRules(t.description, rule) !== null && t.description !== renameTo.trim())
+  }, [pattern, renameTo, txs.data, meId])
+
   async function onSubmit(e: FormEvent) {
     e.preventDefault()
     setError(null)
     if (!pattern) return setError('Digite o começo da descrição, com letras (ex.: Farmácia).')
-    if (!categoryId && !noCat) return setError('Escolha a categoria.')
+    if (!categoryId && !noCat && !renameTo.trim()) return setError('Escolha a categoria.')
     if (kind === 'settlement' && !personId) return setError('Escolha de quem é o recebimento.')
     try {
-      await save.mutateAsync({ ...(draft.id ? { id: draft.id } : {}), pattern, category_id: noCat ? null : categoryId,
-        scope: noCat ? null : scope, kind, person_id: personAllowed ? personId : null })
+      await save.mutateAsync({ ...(draft.id ? { id: draft.id } : {}), pattern, category_id: noCat || !categoryId ? null : categoryId,
+        scope: noCat || !categoryId ? null : scope, kind, person_id: personAllowed ? personId : null, rename_to: renameTo.trim() || null })
     } catch (err) {
       const msg = err instanceof Error ? err.message : ''
       return setError(/duplicate|unique/i.test(msg) ? `Já existe uma regra para “${pattern}”. Edite a que existe.` : 'Não foi possível salvar. Verifique a conexão e tente de novo.')
     }
-    const ids = apply && !noCat ? matches.toChange.map((t) => t.id) : []
+    if (applyName && nameMatches.length > 0) {
+      try {
+        await rename.mutateAsync({ name: renameTo, ids: nameMatches.map((t) => t.id) })
+      } catch {
+        toast({ message: 'Regra salva, mas não foi possível trocar o nome dos lançamentos antigos.' })
+        return onDone()
+      }
+    }
+    const ids = apply && !noCat && categoryId ? matches.toChange.map((t) => t.id) : []
     if (ids.length > 0) {
       try {
         await bulk.mutateAsync({ ids, patch: { category_id: categoryId, needs_review: false } })
@@ -354,6 +374,14 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
           {activePeople.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
         </select>
       </label>}
+      <Field label="Mostrar com o nome (opcional)" value={renameTo} maxLength={60} onChange={(e) => setRenameTo(e.target.value)}
+        placeholder="Ex.: Banco Rendimentos" hint="Os lançamentos que a regra pega passam a aparecer com esse nome. O texto do banco continua guardado." />
+      {nameMatches.length > 0 && (
+        <label className="flex min-h-11 items-center gap-3 text-sm">
+          <input type="checkbox" className="size-5" checked={applyName} onChange={(e) => setApplyName(e.target.checked)} />
+          Trocar também o nome {nameMatches.length === 1 ? 'do lançamento que você já tem' : `dos ${nameMatches.length} lançamentos que você já tem`}
+        </label>
+      )}
       {!noCat && <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Categoria</span>
         <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-ink">
@@ -392,7 +420,7 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
       )}
       {error && <Notice tone="bad">{error}</Notice>}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={save.isPending || bulk.isPending}>Salvar regra</Button>
+        <Button type="submit" disabled={save.isPending || bulk.isPending || rename.isPending}>Salvar regra</Button>
         <Button type="button" variant="secondary" onClick={onDone}>Cancelar</Button>
       </div>
     </form>

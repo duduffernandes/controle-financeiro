@@ -41,6 +41,8 @@ export interface CategoryRule {
   kind?: TxKind | null
   /** "A receber": gasto sempre desta pessoa, ou (kind settlement) recebimento dela */
   personId?: string | null
+  /** "Mostrar com este nome": a descrição vira este nome ao importar */
+  renameTo?: string | null
 }
 
 /** Regras "fazer sempre assim para este estabelecimento". */

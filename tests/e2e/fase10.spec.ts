@@ -47,7 +47,7 @@ test('Lançamentos por origem: conta corrente sem compras do cartão; cartões p
   const card = await edu.from('cards').insert({ institution: 'Banco', nickname: 'Cartão Exemplo', closing_day: 30, due_day: 6, payment_account_id: acc.data?.id }).select('id').single<{ id: string }>()
   const today = todayInSaoPaulo()
   await edu.from('transactions').insert([
-    { kind: 'expense', scope: 'personal', date: today, amount_cents: 4000, account_id: acc.data?.id, description: 'Pix Padaria' },
+    { kind: 'expense', scope: 'personal', date: today, amount_cents: 4000, account_id: acc.data?.id, description: 'PIX PADARIA' },
     { kind: 'expense', scope: 'personal', date: today, amount_cents: 25000, card_id: card.data?.id, description: 'Compra no Cartão' },
     { kind: 'refund', scope: 'personal', date: today, amount_cents: 5000, card_id: card.data?.id, description: 'Estorno Loja' },
   ])

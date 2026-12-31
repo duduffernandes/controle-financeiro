@@ -245,6 +245,9 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   `SaldoContas` + `SaldoPrevisto` lado a lado (mês passado: só o saldo; previsto × média dos fins de mês, `monthEndVsAverage`).
   Cartões resumidos (`CartaoResumo`; "Ver detalhes" ocupa as 2 colunas). `FluxoMes`: Entradas/Saídas = `accountFlow` (inclui
   pagamento de fatura), saldo projetado = `flowProjection`, Gastos da Casa. O bloco `previsto` saiu de `HOME_BLOCKS`.
+- Regra "Mostrar com o nome" (`category_rules.rename_to`, 1–60): ao importar, a descrição vira o nome (a linha do arquivo fica em
+  `original_description`); ao salvar a regra, "Trocar também o nome" renomeia os antigos (`useRenameTransactions` + `renamePlan`:
+  guarda a descrição antiga em `original_description` se estava vazia). O fingerprint não muda (vem da linha do arquivo).
 - Regras de importação editáveis em Ajustes (`ajustes/Regras.tsx`, `useEditRule`, `ruleEditor.ts`): padrão = `merchantKey`,
   mesma regra do `applyRules`; prévia e "aplicar aos existentes" mudam SÓ a categoria (nunca Pessoal/Casa de lançamento antigo).
 - Lembrete para importar (`importReminders.ts`): cartão depois do fechamento sem importação nova; conta com último lote
@@ -370,7 +373,11 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
     com resumo; o lançamento aberto mostra a compra inteira (`lanc/Parcela.tsx`). Aviso verde `installment` (`NOTICE_TYPES`) quando a
     última parcela cai no mês ("sobram R$ X por mês").
   - Nome limpo SÓ na exibição (`src/domain/cleanName.ts`; o banco guarda o original, mostrado pequeno embaixo quando muda). Não separa
-    palavras grudadas (não é confiável). Coluna Pessoal/Casa mostra o tipo nos outros (Entrada, Transferência, Pagamento de fatura, Pix de acerto).
+    palavras grudadas (não é confiável), EXCETO cidade + país no fim (fatura do cartão: "...PRESENTESCURITIBABR"): só com o país
+    (BR/BRA/BRASIL) no fim e cidade da lista pública `src/domain/cities.ts` (capitais e maiores cidades; nomes curtos que
+    confundem ficaram fora). Palavra repetida some ("Marketplace marketplace", "Clube X Clube"). Texto que NÃO está gritado
+    (escrito pela pessoa ou nome de regra) não vira "Pix · …". "/" separa palavras ("Remuneração/Salário").
+    O teste de dados reais ignora `src/domain/cities.ts` (lista genérica de cidades do país). Coluna Pessoal/Casa mostra o tipo nos outros (Entrada, Transferência, Pagamento de fatura, Pix de acerto).
   - Regra lembra o tipo: `category_rules.kind` (nulo = o app sugere; transferência/pagamento de fatura sem categoria). `kindWithRule`
     só no extrato da CONTA e só se combinar com o sentido do dinheiro. Ajustes → Regras tem a coluna Tipo.
   - Textos: **só a 1ª letra maiúscula** em selos, rótulos, subtítulos e cabeçalhos ("Dentro da média", "Vence hoje", "Hoje, 22 dez");
@@ -400,6 +407,8 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   da pessoa (`personHistory`); Ajustes → Regras aceita "Recebimento de uma pessoa" e "De quem é o gasto?"; o Acerto 50/50 tem
   "Compartilhar resumo"/"Copiar texto" em "Ver a conta" (`acertoShare` em `settlement.ts`: só quem pagou quanto e quem passa Pix a quem).
 - Produção: migração aplicada em 31/12/26; as pessoas reais foram criadas direto no banco (nunca no repositório).
+- "Últimos 12 meses" mostra também quanto a pessoa PAGOU por mês (2º gráfico, verde). Pessoa arquivada que ainda deve
+  continua no A receber com o selo "Arquivada".
 
 ## Lembretes no celular (Web Push)
 

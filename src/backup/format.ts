@@ -22,7 +22,7 @@ export const TABLES = {
     'category_id', 'description', 'original_description', 'notes', 'installment_group_id', 'installment_number', 'installment_total',
     'outside_average', 'import_batch_id', 'external_id', 'fingerprint', 'needs_review', 'invoice_due', 'person_id', 'person_cents'],
   expense_comments: ['id', 'transaction_id', 'author_id', 'kind', 'body', 'created_at'],
-  category_rules: ['id', 'owner_id', 'pattern', 'category_id', 'scope', 'kind', 'person_id', 'use_count', 'last_used_at'],
+  category_rules: ['id', 'owner_id', 'pattern', 'category_id', 'scope', 'kind', 'person_id', 'rename_to', 'use_count', 'last_used_at'],
   import_templates: ['id', 'owner_id', 'name', 'config'],
   household_settlements: ['id', 'from_id', 'to_id', 'amount_cents', 'date', 'note', 'created_by'],
   budgets: ['id', 'scope', 'owner_id', 'category_id', 'limit_cents'],

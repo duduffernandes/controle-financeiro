@@ -93,3 +93,13 @@ describe('pessoa na regra', () => {
     expect((await rule({ pattern: 'TRANSF PESSOA EXEMPLO', kind: 'transfer', person_id: mae })).error).not.toBeNull()
   })
 })
+
+describe('regra com nome escolhido', () => {
+  it('só o nome já basta; nome vazio ou longo demais é recusado', async () => {
+    const ok = await eduardo.from('category_rules').insert({ pattern: 'rend pago aplic', rename_to: 'Banco Rendimentos' }).select('rename_to').single<{ rename_to: string }>()
+    expect(ok.error).toBeNull()
+    expect(ok.data?.rename_to).toBe('Banco Rendimentos')
+    expect((await eduardo.from('category_rules').insert({ pattern: 'outro exemplo', rename_to: '  ' })).error).not.toBeNull()
+    expect((await eduardo.from('category_rules').insert({ pattern: 'mais exemplo', rename_to: 'x'.repeat(61) })).error).not.toBeNull()
+  })
+})

@@ -56,3 +56,16 @@ describe('recebimento à mão e Pix importado depois', () => {
     expect(st[0]).toMatchObject({ kind: 'match', txId: 'rec1' })
   })
 })
+
+describe('regra com nome escolhido', () => {
+  it('a descrição vira o nome da regra; a linha original do arquivo fica guardada', () => {
+    const rules = [{ pattern: 'rend pago aplic', categoryId: null, scope: null, kind: null, renameTo: 'Banco Rendimentos' }]
+    const rv = review([row('REND PAGO APLIC AUT EXEMPLO', 3)], A, rules)
+    const [ins] = buildPlan(rv, A).inserts
+    expect(ins).toMatchObject({ description: 'Banco Rendimentos', original_description: 'REND PAGO APLIC AUT EXEMPLO' })
+  })
+  it('sem nome na regra, fica a descrição do arquivo', () => {
+    const rules = [{ pattern: 'rend pago aplic', categoryId: null, scope: null, kind: 'income' as const }]
+    expect(buildPlan(review([row('REND PAGO APLIC AUT EXEMPLO', 3)], A, rules), A).inserts[0]).toMatchObject({ description: 'REND PAGO APLIC AUT EXEMPLO' })
+  })
+})

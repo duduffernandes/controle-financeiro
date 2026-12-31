@@ -27,6 +27,8 @@ export interface ReviewRow {
   counterpartId: string | null
   /** "A receber": pessoa do gasto/estorno pessoal ou do recebimento (settlement) */
   personId: string | null
+  /** Nome escolhido na regra ("mostrar com este nome"); nulo = a descrição do arquivo */
+  renameTo?: string | null
 }
 
 /** Lançamentos já gravados vistos pelo ponto de vista da origem (valor com sinal). */
@@ -106,6 +108,7 @@ export function buildReviewRows(input: {
       installment: row.installment ?? detectInstallment(row.description),
       counterpartId: kind === 'card_payment' ? paymentCounterpart(input, Math.abs(row.signedCents)) : null,
       personId,
+      renameTo: rule?.renameTo?.trim() || null,
     }
   })
 }
@@ -169,7 +172,7 @@ export function buildPlan(review: ReviewRow[], source: Source): BuiltPlan {
       date: r.row.date, amount_cents: amount, account_id: null as string | null, card_id: null as string | null,
       transfer_account_id: null as string | null, direction: null as 'in' | 'out' | null,
       category_id: r.kind === 'expense' || r.kind === 'income' || r.kind === 'refund' ? r.categoryId : null,
-      description: (r.row.description.trim() || 'Sem descrição').slice(0, 120),
+      description: (r.renameTo || r.row.description.trim() || 'Sem descrição').slice(0, 120),
       original_description: original, notes: null,
       installment_number: r.installment?.number ?? null, installment_total: r.installment?.total ?? null,
       outside_average: false, fingerprint: r.fingerprint, external_id: r.row.externalId,

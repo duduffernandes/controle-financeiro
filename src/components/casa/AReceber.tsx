@@ -71,7 +71,7 @@ export function AReceber({ meId, d, month, selected, onSelect }: {
                   className={`flex min-h-16 w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-card2 ${on ? 'bg-card2' : ''}`}>
                   <PessoaChip person={person} size={40} />
                   <span className="min-w-0 flex-1">
-                    <strong className="block truncate">{person.name}</strong>
+                    <strong className="block truncate">{person.name}{person.archived && <> <Badge tone="muted">Arquivada</Badge></>}</strong>
                     <span className="block text-sm text-muted">
                       {m.count} {m.count === 1 ? 'gasto' : 'gastos'}
                       {m.previous > 0 && <> · Sobrou <Money cents={m.previous} /> de antes</>}
@@ -198,8 +198,9 @@ function Historico({ d, person }: { d: AReceberData; person: PersonRow }) {
   const spent = h.reduce((s, x) => s + x.spent, 0)
   const received = h.reduce((s, x) => s + x.received, 0)
   const withData = h.filter((x) => x.spent > 0)
-  if (withData.length === 0) return null
-  const avg = Math.round(spent / withData.length)
+  const paidMonths = h.filter((x) => x.received > 0).length
+  if (withData.length === 0 && paidMonths === 0) return null
+  const avg = withData.length > 0 ? Math.round(spent / withData.length) : 0
   return (
     <details className="rounded-2xl bg-card2 px-3 py-2">
       <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Últimos 12 meses</summary>
@@ -209,6 +210,10 @@ function Historico({ d, person }: { d: AReceberData; person: PersonRow }) {
       <ColumnChart caption={`Gastos da ${person.name} por mês`} height={140}
         average={{ cents: avg, label: 'Média dos meses com gastos' }}
         columns={h.map((x) => ({ key: x.month, label: MES[Number(x.month.slice(5, 7)) - 1] ?? x.month, cents: x.spent, tone: 'chart' as const }))} />
+      <p className="pt-3 text-sm font-semibold">Quanto a {person.name} pagou por mês</p>
+      <p className="pb-1 text-xs text-muted">Pagou em {paidMonths} de 12 meses{paidMonths > 0 ? <> · média de <Money cents={Math.round(received / paidMonths)} /> nos meses em que pagou</> : null}</p>
+      <ColumnChart caption={`Pagamentos da ${person.name} por mês`} height={120} average={null}
+        columns={h.map((x) => ({ key: x.month, label: MES[Number(x.month.slice(5, 7)) - 1] ?? x.month, cents: x.received, tone: 'ok' as const }))} />
     </details>
   )
 }

@@ -131,6 +131,7 @@ test('melhorias: Metade, "Sempre da pessoa", últimos 12 meses, regra de recebim
     { ...base, date: `${month}-03`, amount_cents: 1200, description: 'PADARIA EXEMPLO' },
     { ...base, date: `${month}-04`, amount_cents: 1400, description: 'PADARIA EXEMPLO' },
     { kind: 'expense', scope: 'household', account_id: acc, needs_review: false, date: `${month}-05`, amount_cents: 20000, description: 'ALUGUEL EXEMPLO' },
+    { kind: 'income', scope: 'personal', account_id: acc, needs_review: false, date: `${month}-06`, amount_cents: 3, description: 'REND PAGO APLIC AUT EXEMPLO' },
   ])
   expect(ins.error?.message ?? null).toBeNull()
   await login(page)
@@ -158,6 +159,12 @@ test('melhorias: Metade, "Sempre da pessoa", últimos 12 meses, regra de recebim
   await expect(det).toContainText('R$ 36,00')
   await shot(page, 'historico')
   if (test.info().project.name !== 'computador-1440') await page.keyboard.press('Escape')
+  // A Mãe pagou no 1º teste: aparece em "quanto pagou por mês"
+  await page.getByRole('button', { name: /Mãe Exemplo/ }).click()
+  const detMae = page.getByRole('region', { name: 'Gastos da Mãe Exemplo' })
+  await detMae.getByText('Últimos 12 meses').click()
+  await expect(detMae).toContainText('Pagou em 1 de 12 meses')
+  if (test.info().project.name !== 'computador-1440') await page.keyboard.press('Escape')
 
   // Regra de recebimento pelo editor de regras
   await page.goto('./#/ajustes?aba=regras&regras=todas')
@@ -171,6 +178,19 @@ test('melhorias: Metade, "Sempre da pessoa", últimos 12 meses, regra de recebim
   await rf.getByLabel('Recebimento de quem?').selectOption({ label: 'Irmã Exemplo' })
   await rf.getByRole('button', { name: 'Salvar regra' }).click()
   await expect(page.getByRole('region', { name: 'Lista de regras' })).toContainText('Sempre recebimento da Irmã Exemplo')
+
+  // Regra com nome escolhido: troca o nome dos antigos e guarda o texto do banco
+  await page.getByRole('button', { name: '+ Nova regra' }).click()
+  const nf = page.getByRole('form', { name: 'Nova regra' })
+  await nf.getByLabel('A descrição começa com').fill('REND PAGO APLIC')
+  await nf.getByLabel('Mostrar com o nome (opcional)').fill('Banco Rendimentos')
+  await expect(nf.getByLabel('Trocar também o nome do lançamento que você já tem')).toBeChecked()
+  await nf.getByRole('button', { name: 'Salvar regra' }).click()
+  await expect(page.getByRole('region', { name: 'Lista de regras' })).toContainText('Aparece como “Banco Rendimentos”')
+  await expect.poll(async () => (await edu.from('transactions').select('description, original_description').eq('amount_cents', 3).single()).data)
+    .toEqual({ description: 'Banco Rendimentos', original_description: 'REND PAGO APLIC AUT EXEMPLO' })
+  await page.goto('./#/lancamentos')
+  await expect(page.getByRole('link', { name: /Banco Rendimentos/ })).toBeVisible()
 
   // Resumo do acerto 50/50
   await page.goto('./#/casa?aba=acerto')

@@ -43,7 +43,7 @@ export function useAReceber(meId: string | null, month: YearMonth) {
   const ruleSuggestions = useMemo(() => {
     const active = new Set((people.data ?? []).filter((p) => !p.archived).map((p) => p.id))
     const ignored = new Set([...prefs.dismissed].filter((k) => k.startsWith('pessoa-regra:')).map((k) => k.slice('pessoa-regra:'.length)))
-    const asRules = (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id }))
+    const asRules = (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id, renameTo: r.rename_to }))
     return suggestPersonRules((txs.data ?? []).map((t) => ({ description: t.description, kind: t.kind, scope: t.scope, personId: t.person_id, personCents: t.person_cents })), asRules, ignored)
       .filter((x) => active.has(x.personId))
   }, [txs.data, rules.data, people.data, prefs.dismissed])

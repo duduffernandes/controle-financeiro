@@ -79,7 +79,8 @@ Quatro passos: **Arquivo → Colunas (só CSV) → Conferir → Pronto**.
    **Desfazer esta importação**. Reimportar o mesmo arquivo não duplica nada.
 
 As **regras** (Ajustes → Regras) dão a categoria sozinhas. Lá o app sugere novas regras, mostra as que se sobrepõem e as
-que não são usadas há 6 meses. Limites do cartão e da conta vêm dos PDFs do Itaú; você confirma no Conferir.
+que não são usadas há 6 meses. Uma regra também pode **mostrar com outro nome** (ex.: "Banco Rendimentos"): vale para as
+próximas importações e, se marcar, troca o nome dos lançamentos antigos (o texto do banco continua guardado). Limites do cartão e da conta vêm dos PDFs do Itaú; você confirma no Conferir.
 
 ## 8. Planejamento (Planos)
 
@@ -111,7 +112,7 @@ Abas **Resumo, Lançamentos da casa, Acerto 50/50 e A receber**.
      (**Marcar como de…**). Depois de 3 compras iguais, o app pergunta "Sempre da X nesta loja?".
   3. Esses gastos saem dos **seus** gastos, da média e do orçamento. Saldo e fatura continuam iguais (o dinheiro saiu mesmo).
   4. Em **Casa → A receber**, toque na pessoa: **Compartilhar resumo** (imagem com data, nome e valor; nada de banco ou saldo) ou
-     **Copiar texto** para mandar no WhatsApp. "Últimos 12 meses" mostra quanto foi de cada pessoa por mês.
+     **Copiar texto** para mandar no WhatsApp. "Últimos 12 meses" mostra quanto foi de cada pessoa por mês e quanto ela pagou.
   5. Quando ela pagar, **✓ Registrar recebimento** (ou, ao importar o extrato, o app sugere "Parece o acerto da X"). Não conta como receita.
   O que faltar passa para o mês seguinte como "Sobrou de antes". Do dia 1º ao 5 o app lembra de mandar o resumo.
 

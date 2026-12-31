@@ -74,7 +74,7 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
   // No celular a barra "Ações em lote / Importar" fica no lugar da barra de baixo
   useHideMobileNav(!wide)
 
-  const ruleList = useMemo(() => (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id })), [rules.data])
+  const ruleList = useMemo(() => (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id, renameTo: r.rename_to })), [rules.data])
   const plan = useMemo(() => buildPlan(rows, source), [rows, source])
   const noCategory = plan.inserts.filter((i) => i.needs_review).length
   const summary = reviewSummary(rows, { inserts: plan.inserts.length, links: plan.links.length, noCategory })

@@ -1,6 +1,7 @@
 import { commentSummary } from '../domain/casa'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
+import { renamePlan } from '../domain/ruleEditor'
 import { supabase } from '../lib/supabase'
 import type { Tx } from '../domain/types'
 
@@ -389,6 +390,7 @@ const ruleSchema = z.object({
   kind: z.enum(['expense', 'income', 'refund', 'transfer', 'card_payment', 'settlement']).nullable(),
   /** "A receber": regra "sempre de <pessoa>" (gasto) ou de recebimento (kind settlement) */
   person_id: z.uuid().nullable().default(null),
+  rename_to: z.string().nullable().default(null),
   use_count: z.number(), last_used_at: z.string().nullable(), created_at: z.string(),
 })
 export type CategoryRuleRow = z.infer<typeof ruleSchema>
@@ -416,7 +418,7 @@ export function useCategoryRules(ownerId: string | null) {
     queryKey: ['category_rules', ownerId],
     enabled: ownerId !== null,
     queryFn: async () => {
-      const { data, error } = await supabase.from('category_rules').select('id, pattern, category_id, scope, kind, person_id, use_count, last_used_at, created_at').eq('owner_id', ownerId ?? '')
+      const { data, error } = await supabase.from('category_rules').select('id, pattern, category_id, scope, kind, person_id, rename_to, use_count, last_used_at, created_at').eq('owner_id', ownerId ?? '')
       fail(error)
       return z.array(ruleSchema).parse(data)
     },
@@ -449,7 +451,7 @@ export function useSaveTemplate() {
 export function useSaveRule() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (r: { pattern: string; category_id: string | null; scope: 'personal' | 'household' | null; kind?: RuleKind | null; person_id?: string | null }) => {
+    mutationFn: async (r: { pattern: string; category_id: string | null; scope: 'personal' | 'household' | null; kind?: RuleKind | null; person_id?: string | null; rename_to?: string | null }) => {
       const { error } = await supabase.from('category_rules').upsert(r, { onConflict: 'owner_id,pattern' })
       fail(error)
     },
@@ -476,7 +478,7 @@ export function useMarkRulesUsed() {
 export function useEditRule() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, ...r }: { id?: string; pattern: string; category_id: string | null; scope: 'personal' | 'household' | null; kind?: RuleKind | null; person_id?: string | null }) => {
+    mutationFn: async ({ id, ...r }: { id?: string; pattern: string; category_id: string | null; scope: 'personal' | 'household' | null; kind?: RuleKind | null; person_id?: string | null; rename_to?: string | null }) => {
       const { error } = id
         ? await supabase.from('category_rules').update(r).eq('id', id)
         : await supabase.from('category_rules').insert(r)
@@ -580,6 +582,34 @@ export function useBulkUpdate() {
     mutationFn: async ({ ids, patch }: { ids: string[]; patch: Partial<Pick<TxRow, 'category_id' | 'scope' | 'needs_review' | 'outside_average' | 'person_id' | 'person_cents'>> }) => {
       const { error } = await supabase.from('transactions').update(patch).in('id', ids)
       fail(error)
+    },
+    onSettled: invalidate,
+  })
+}
+
+/** "Mostrar com este nome" nos lançamentos antigos: troca a descrição e guarda a antiga (`renamePlan`). */
+export function useRenameTransactions() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async ({ name, ids }: { name: string; ids: string[] }): Promise<number> => {
+      const description = name.trim().slice(0, 120)
+      let done = 0
+      for (let i = 0; i < ids.length; i += 200) {
+        const { data, error } = await supabase.from('transactions').select('id, description, original_description').in('id', ids.slice(i, i + 200))
+        fail(error)
+        const plan = renamePlan(z.array(z.object({ id: z.string(), description: z.string(), original_description: z.string().nullable() })).parse(data), description)
+        if (plan.keepOriginal.length) {
+          const r = await supabase.from('transactions').update({ description }).in('id', plan.keepOriginal)
+          fail(r.error)
+        }
+        for (let j = 0; j < plan.saveOriginal.length; j += 10) {
+          const res = await Promise.all(plan.saveOriginal.slice(j, j + 10).map((x) =>
+            supabase.from('transactions').update({ description, original_description: x.original.slice(0, 300) }).eq('id', x.id)))
+          for (const r of res) fail(r.error)
+        }
+        done += plan.keepOriginal.length + plan.saveOriginal.length
+      }
+      return done
     },
     onSettled: invalidate,
   })
