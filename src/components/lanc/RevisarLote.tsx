@@ -39,7 +39,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide }: {
   const [busy, setBusy] = useState(false)
   const { groups, popular } = useMemo(() => {
     const done = history.filter((t) => !t.needs_review && t.category_id !== null).map(toTx)
-    const ruleList = (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind }))
+    const ruleList = (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id }))
     // Ordem: regra > o que a pessoa já escolheu antes > palavra comum
     const list = groupForReview(rows.map((r) => ({ id: r.id, description: r.description, kind: r.kind, amountCents: r.amount_cents })), (d, kind) =>
       applyRules(d, ruleList)?.categoryId ?? suggestFromHistory(done, d, kind).categoryId ?? autoCategory(d, categories, kind))

@@ -25,6 +25,8 @@ export interface ReviewRow {
   installment: { number: number; total: number } | null
   /** Conta de destino (transferência) ou cartão (pagamento de fatura) */
   counterpartId: string | null
+  /** "A receber": pessoa do gasto/estorno pessoal ou do recebimento (settlement) */
+  personId: string | null
 }
 
 /** Lançamentos já gravados vistos pelo ponto de vista da origem (valor com sinal). */
@@ -88,6 +90,10 @@ export function buildReviewRows(input: {
       : kind === 'income' ? autoCategory(row.description, input.categories ?? [], 'income') : null
     const categoryId = kind === 'expense' || kind === 'income' || kind === 'refund' ? (rule?.categoryId ?? sug.categoryId ?? auto) : null
     const scope: Scope = canHousehold ? (rule?.scope ?? sug.scope ?? 'personal') : 'personal'
+    // Regra de recebimento só vale para o Pix que entrou; regra de gasto, só para gasto/estorno pessoal
+    const personId = !rule?.personId ? null
+      : rule.kind === 'settlement' ? (kind === 'settlement' ? rule.personId : null)
+        : canHousehold && scope === 'personal' ? rule.personId : null
     return {
       row,
       fingerprint: fingerprints[i] ?? '',
@@ -99,6 +105,7 @@ export function buildReviewRows(input: {
       scope,
       installment: row.installment ?? detectInstallment(row.description),
       counterpartId: kind === 'card_payment' ? paymentCounterpart(input, Math.abs(row.signedCents)) : null,
+      personId,
     }
   })
 }
@@ -132,6 +139,9 @@ export interface PlannedInsert {
   needs_review: boolean
   /** Vencimento da fatura (só lançamento de cartão) */
   invoice_due: string | null
+  /** "A receber" */
+  person_id: string | null
+  person_cents: null
 }
 
 export interface BuiltPlan {
@@ -165,6 +175,9 @@ export function buildPlan(review: ReviewRow[], source: Source): BuiltPlan {
       outside_average: false, fingerprint: r.fingerprint, external_id: r.row.externalId,
       needs_review: false,
       invoice_due: null as string | null,
+      person_id: (r.kind === 'expense' || r.kind === 'refund') && r.scope === 'personal' ? r.personId
+        : r.kind === 'settlement' && signed > 0 ? r.personId : null,
+      person_cents: null,
     }
     base.needs_review = base.category_id === null && (r.kind === 'expense' || r.kind === 'income' || r.kind === 'refund')
     if (source.type === 'card') {

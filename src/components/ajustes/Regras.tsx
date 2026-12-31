@@ -1,3 +1,4 @@
+import { usePeople } from '../../data/people'
 import { KIND_LABEL } from '../../lib/labels'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
@@ -36,13 +37,14 @@ export const dismissKeys = {
 export function useRegras() {
   const { meId } = useViewer()
   const rules = useCategoryRules(meId)
+  const people = usePeople(meId)
   const txs = useTransactions(meId)
   const categories = useCategories()
   const { dismissed } = useHomePrefs()
   const today = todayInSaoPaulo()
   const list = rules.data ?? []
   const cats = categories.data ?? []
-  const asRules = list.map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind }))
+  const asRules = list.map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id }))
   const ignored = new Set([...dismissed].filter((k) => k.startsWith('regra-nao:')).map((k) => k.slice(10)))
   const suggestions = suggestRules((txs.data ?? []).filter((t) => t.owner_id === meId && !t.needs_review)
     .map((t) => ({ description: t.description, kind: t.kind, categoryId: t.category_id, scope: t.scope })), asRules, ignored)
@@ -51,7 +53,8 @@ export function useRegras() {
   const pairs = overlaps.filter((o) => !dismissed.has(dismissKeys.pair(o.short.id, o.long.id)))
   const unused = unusedRules(list, today).filter((r) => !dismissed.has(dismissKeys.keep(r.id)))
   const used6 = list.length - unusedRules(list, today).length
-  return { meId, list, cats, suggestions, overlaps, pairs, unused, used6, review: suggestions.length + pairs.length + unused.length, loading: rules.isPending }
+  const peopleNames = new Map((people.data ?? []).map((x) => [x.id, x.name]))
+  return { meId, list, cats, peopleNames, suggestions, overlaps, pairs, unused, used6, review: suggestions.length + pairs.length + unused.length, loading: rules.isPending }
 }
 
 /** Ajustes › Regras de importação: Revisar (sugestões, sobrepostas, sem uso) e Todas as regras. */
@@ -144,10 +147,10 @@ function Revisar({ r }: { r: R }) {
             {r.pairs.map((o) => (
               <li key={`${o.short.id}|${o.long.id}`} className="flex flex-wrap items-start justify-between gap-2 py-3">
                 <span className="min-w-0 flex-1 basis-64 text-sm">
-                  <span className="block text-base">“<strong>{upper(o.short.pattern)}</strong>” → {ruleTarget(r.cats, o.short)}</span>
-                  <span className="block text-base">“<strong>{upper(o.long.pattern)}</strong>” → {ruleTarget(r.cats, o.long)}</span>
+                  <span className="block text-base">“<strong>{upper(o.short.pattern)}</strong>” → {ruleTarget(r.cats, o.short, r.peopleNames)}</span>
+                  <span className="block text-base">“<strong>{upper(o.long.pattern)}</strong>” → {ruleTarget(r.cats, o.long, r.peopleNames)}</span>
                   <span className="text-muted">
-                    Uma compra “{upper(o.long.pattern)} …” combina com as duas. Vale a mais específica: <strong className="text-ink">{ruleTarget(r.cats, o.long)}</strong>.
+                    Uma compra “{upper(o.long.pattern)} …” combina com as duas. Vale a mais específica: <strong className="text-ink">{ruleTarget(r.cats, o.long, r.peopleNames)}</strong>.
                     {o.sameCategory && ' As duas dão a mesma categoria: juntar apaga a mais longa.'}
                   </span>
                 </span>
@@ -172,7 +175,7 @@ function Revisar({ r }: { r: R }) {
                 <input type="checkbox" className="size-5 shrink-0" checked={!unmarked.has(u.id)} aria-label={`Apagar a regra ${u.pattern}`}
                   onChange={(e) => setUnmarked((old) => { const n = new Set(old); if (e.target.checked) n.delete(u.id); else n.add(u.id); return n })} />
                 <span className="min-w-0 flex-1">
-                  <span className="block">“<strong>{upper(u.pattern)}</strong>” → {ruleTarget(r.cats, u)}</span>
+                  <span className="block">“<strong>{upper(u.pattern)}</strong>” → {ruleTarget(r.cats, u, r.peopleNames)}</span>
                   <span className="block text-sm text-muted">{u.last_used_at ? `Último uso: ${formatDateBR(todayInSaoPaulo(new Date(u.last_used_at)))}` : `Nunca usada (criada em ${formatDateBR(todayInSaoPaulo(new Date(u.created_at)))})`}</span>
                 </span>
                 <Button variant="ghost" onClick={() => dismiss(dismissKeys.keep(u.id))}>Manter<span className="sr-only"> {u.pattern}</span></Button>
@@ -190,10 +193,13 @@ function Revisar({ r }: { r: R }) {
 }
 
 /** O que a regra faz: a categoria e, quando lembra o tipo, "Sempre Transferência" (ideia 7). */
-function ruleTarget(cats: Parameters<typeof labelOf>[0], x: Pick<CategoryRuleRow, 'category_id' | 'kind'>): string {
+function ruleTarget(cats: Parameters<typeof labelOf>[0], x: Pick<CategoryRuleRow, 'category_id' | 'kind'> & { person_id?: string | null }, people?: ReadonlyMap<string, string>): string {
+  // "A receber": regra de recebimento ou "sempre de <pessoa>"
+  const who = x.person_id ? people?.get(x.person_id) ?? 'outra pessoa' : null
+  if (x.kind === 'settlement' && who) return `Sempre recebimento da ${who}`
   const kind = x.kind && x.kind !== 'expense' ? `Sempre ${KIND_LABEL[x.kind]}` : null
-  if (!x.category_id) return kind ?? '—'
-  return kind ? `${kind} · ${labelOf(cats, x.category_id)}` : labelOf(cats, x.category_id)
+  const base = !x.category_id ? kind : kind ? `${kind} · ${labelOf(cats, x.category_id)}` : labelOf(cats, x.category_id)
+  return who ? (base ? `${base} · Da ${who}` : `Sempre da ${who}`) : base ?? '—'
 }
 
 function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) => void }) {
@@ -205,7 +211,7 @@ function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) =>
   const unusedIds = new Set(unusedRules(r.list, todayInSaoPaulo()).map((u) => u.id))
   const q = normalizeText(query)
   const shown = r.list
-    .map((x) => ({ ...x, label: ruleTarget(r.cats, x) }))
+    .map((x) => ({ ...x, label: ruleTarget(r.cats, x, r.peopleNames) }))
     .filter((x) => (!q || normalizeText(x.pattern).includes(q) || normalizeText(x.label).includes(q))
       && (filter === 'todas' || (filter === 'sobrepostas' ? overlapIds.has(x.id) : unusedIds.has(x.id)))
       && (!cat || x.category_id === cat))

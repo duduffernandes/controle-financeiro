@@ -60,6 +60,18 @@ const IN_KINDS: ReadonlySet<ImportKind> = new Set(['income', 'refund', 'transfer
  */
 export function kindWithRule(guess: ImportKind, rule: Pick<CategoryRule, 'kind'> | null, row: Pick<ParsedRow, 'signedCents'>, source: 'account' | 'card'): ImportKind {
   const k = rule?.kind
-  if (!k || k === 'settlement' || guess === 'ignore' || source !== 'account') return guess
+  if (!k || guess === 'ignore' || source !== 'account') return guess
+  // Regra de recebimento ("A receber"): só dinheiro que ENTROU na conta
+  if (k === 'settlement') return row.signedCents > 0 ? 'settlement' : guess
   return (row.signedCents < 0 ? OUT_KINDS : IN_KINDS).has(k) ? k : guess
+}
+
+/**
+ * "A receber": um Pix que entrou com o valor EXATO do que uma pessoa deve (só uma pessoa com esse valor)
+ * provavelmente é o acerto dela. Devolve o id da pessoa ou null.
+ */
+export function suggestReceipt(row: Pick<ParsedRow, 'signedCents'>, open: readonly { personId: string; due: number }[]): string | null {
+  if (row.signedCents <= 0) return null
+  const same = open.filter((o) => o.due === row.signedCents)
+  return same.length === 1 ? (same[0]?.personId ?? null) : null
 }

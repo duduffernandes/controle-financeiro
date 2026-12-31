@@ -110,7 +110,7 @@ export function Importar() {
     const card = source.type === 'card' ? activeCards.find((c) => c.id === source.id) : undefined
     const rows = buildReviewRows({
       rows: parsed.rows, fingerprints: fps, statuses, source,
-      rules: (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind })),
+      rules: (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id })),
       history: stored,
       categories: categories.data ?? [],
       cardsPaidFromSource: paidFromSource.map((c) => c.id),

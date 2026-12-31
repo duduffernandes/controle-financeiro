@@ -8,7 +8,7 @@ import { reviewSummary } from '../../domain/importScreen'
 import { ruleUses } from '../../domain/ruleInsights'
 import { currentBalance } from '../../domain/rules'
 import { merchantKey } from '../../domain/suggest'
-import { applyRules, type ImportKind } from '../../import/classify'
+import { applyRules, suggestReceipt, type ImportKind } from '../../import/classify'
 import { buildPlan, type ReviewRow, type Source } from '../../import/plan'
 import type { ParseResult } from '../../import/types'
 import { formatDateBR } from '../../lib/dates'
@@ -20,6 +20,8 @@ import { Sheet } from '../layout/Sheet'
 import { TwoCol } from '../layout/TwoCol'
 import { Badge, Panel, Tile, Tiles, panel } from '../plan/parts'
 import { Button, Notice } from '../ui'
+import { usePeople } from '../../data/people'
+import { useAReceber } from '../casa/useAReceber'
 
 export interface ImportDone {
   batchId: string; inserted: number; skipped: number; linked: number
@@ -50,7 +52,12 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
 }) {
   const run = useRunImport()
   const markUsed = useMarkRulesUsed()
-  const rules = useCategoryRules(useViewer().meId)
+  const viewerId = useViewer().meId
+  const rules = useCategoryRules(viewerId)
+  const people = usePeople(viewerId).data ?? []
+  // Quanto cada pessoa deve no total (para "Parece o acerto da …"): mês bem no futuro = tudo é "de antes"
+  const aReceber = useAReceber(viewerId, '9999-12')
+  const openByPerson = useMemo(() => aReceber.list.map((x) => ({ personId: x.person.id, due: x.m.due })).filter((x) => x.due > 0), [aReceber.list])
   const saveRule = useSaveRule()
   const updateRef = useUpdateAccountReference()
   const updateLimit = useUpdateLimit()
@@ -67,7 +74,7 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
   // No celular a barra "Ações em lote / Importar" fica no lugar da barra de baixo
   useHideMobileNav(!wide)
 
-  const ruleList = useMemo(() => (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind })), [rules.data])
+  const ruleList = useMemo(() => (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id })), [rules.data])
   const plan = useMemo(() => buildPlan(rows, source), [rows, source])
   const noCategory = plan.inserts.filter((i) => i.needs_review).length
   const summary = reviewSummary(rows, { inserts: plan.inserts.length, links: plan.links.length, noCategory })
@@ -148,9 +155,15 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
         const r = rows[i]
         const pattern = r ? merchantKey(r.row.description) : ''
         // Na conta, a regra também lembra o TIPO (ideia 7): transferência e pagamento de fatura não têm categoria
+        // "A receber": Pix recebido de uma pessoa vira regra de recebimento (kind settlement + pessoa)
+        if (r && pattern && r.kind === 'settlement' && r.personId && source.type === 'account') {
+          await saveRule.mutateAsync({ pattern, category_id: null, scope: null, kind: 'settlement', person_id: r.personId }).catch(() => undefined)
+          continue
+        }
         const kind = source.type === 'account' && r && r.kind !== 'ignore' && r.kind !== 'settlement' ? r.kind : null
         const noCat = kind === 'transfer' || kind === 'card_payment'
-        if (r && pattern && (r.categoryId || noCat)) await saveRule.mutateAsync({ pattern, category_id: noCat ? null : r.categoryId, scope: r.kind === 'expense' || r.kind === 'refund' ? r.scope : null, kind }).catch(() => undefined)
+        const person_id = r && (r.kind === 'expense' || r.kind === 'refund') && r.scope === 'personal' ? r.personId : null
+        if (r && pattern && (r.categoryId || noCat || person_id)) await saveRule.mutateAsync({ pattern, category_id: noCat ? null : r.categoryId, scope: r.kind === 'expense' || r.kind === 'refund' ? r.scope : null, kind, person_id }).catch(() => undefined)
       }
       if (account && ledger && useLedger) await updateRef.mutateAsync({ id: account.id, cents: ledger.cents, date: ledger.date }).catch(() => undefined)
       if (fileLimit !== null && fileLimit !== savedLimit && useLimit) {
@@ -323,6 +336,22 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
         ))}
       </div>
     ) : <span className="text-sm text-muted">{active ? 'Pessoal' : ''}</span>
+    const ativos = people.filter((x) => !x.archived)
+    const dequem = active && ativos.length > 0 && ((canHousehold && r.scope === 'personal') || (r.kind === 'settlement' && r.row.signedCents > 0)) ? (
+      <select className={select} aria-label="De quem" value={r.personId ?? ''} onChange={(e) => update(i, { personId: e.target.value || null })}>
+        <option value="">{r.kind === 'settlement' ? 'Acerto da casa' : 'Meu'}</option>
+        {ativos.map((x) => <option key={x.id} value={x.id}>{r.kind === 'settlement' ? `Recebimento da ${x.name}` : `Da ${x.name}`}</option>)}
+      </select>
+    ) : null
+    const sugerida = active && source.type === 'account' && r.kind === 'income' ? suggestReceipt(r.row, openByPerson) : null
+    const pessoaSugerida = sugerida ? people.find((x) => x.id === sugerida) : undefined
+    const acerto = pessoaSugerida && (
+      <p className="flex flex-wrap items-center gap-2 rounded-xl bg-[#f1e9fc] px-3 py-1.5 text-xs font-semibold text-[#5a2fa8] dark:bg-[#2a2148] dark:text-[#c4b5fd]">
+        Parece o acerto da {pessoaSugerida.name}
+        <button type="button" className="min-h-9 rounded-full bg-white/70 px-3 text-ink dark:bg-white/15 dark:text-white"
+          onClick={() => update(i, { kind: 'settlement', personId: pessoaSugerida.id, categoryId: null, scope: 'personal' })}>É o acerto</button>
+      </p>
+    )
     const fazer = r.status.kind === 'match' && r.include ? (
       <select className={select} aria-label="O que fazer" value={r.action} onChange={(e) => update(i, { action: e.target.value as ReviewRow['action'] })}>
         <option value="link">Só conferir (é o mesmo)</option>
@@ -331,12 +360,12 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
     ) : r.include ? (
       <select className={select} aria-label="Tipo" value={r.kind} onChange={(e) => {
         const kind = e.target.value as ImportKind
-        update(i, { kind, include: kind !== 'ignore', scope: kind === 'expense' || kind === 'refund' ? r.scope : 'personal', categoryId: null })
+        update(i, { kind, include: kind !== 'ignore', scope: kind === 'expense' || kind === 'refund' ? r.scope : 'personal', categoryId: null, personId: null })
       }}>
         {kinds.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
       </select>
     ) : null
-    const lembrar = active && key && (r.categoryId || (source.type === 'account' && (r.kind === 'transfer' || r.kind === 'card_payment'))) && (
+    const lembrar = active && key && (r.categoryId || r.personId || (source.type === 'account' && (r.kind === 'transfer' || r.kind === 'card_payment'))) && (
       <label className="flex min-h-11 items-center gap-2 text-xs text-muted">
         <input type="checkbox" className="size-4" checked={remember.has(i)} onChange={(e) => setRemember((old) => {
           const s = new Set(old)
@@ -362,8 +391,8 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
               {incluir}
               <span className="num text-sm font-semibold">{formatDateBR(r.row.date).slice(0, 5)}</span>
               {desc}
-              <div className="flex min-w-0 flex-col gap-1.5">{fazer}{categoria}</div>
-              {escopo}
+              <div className="flex min-w-0 flex-col gap-1.5">{fazer}{categoria}{acerto}</div>
+              <div className="flex min-w-0 flex-col gap-1.5">{escopo}{dequem}</div>
               <span className="text-right">{valor}</span>
             </div>
             {lembrar && <div className="lg:pl-[5.5rem]">{lembrar}</div>}
@@ -382,6 +411,8 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
               <div className="flex flex-wrap items-center gap-2 pl-8">
                 <div className="min-w-0 flex-1 basis-40">{categoria}</div>
                 {escopo}
+                {dequem && <div className="min-w-0 basis-40">{dequem}</div>}
+                {acerto && <div className="w-full">{acerto}</div>}
                 {fazer && <div className="w-full">{fazer}</div>}
                 {lembrar}
               </div>
