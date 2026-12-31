@@ -11,7 +11,7 @@ import { Panel, panel } from '../plan/parts'
 import { useToast } from '../Toast'
 import { Button, Notice } from '../ui'
 
-const COLOR_PT: Record<string, string> = {
+export const COLOR_PT: Record<string, string> = {
   blue: 'azul', green: 'verde', orange: 'laranja', purple: 'roxo', cyan: 'ciano', pink: 'rosa', red: 'vermelho',
   amber: 'âmbar', teal: 'verde-água', indigo: 'anil', slate: 'cinza', lime: 'verde-limão',
 }

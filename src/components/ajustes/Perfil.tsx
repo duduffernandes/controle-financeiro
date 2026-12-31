@@ -7,6 +7,7 @@ import { PersonalizarLista } from '../home/Personalizar'
 import { Icon } from '../icons'
 import { TwoCol } from '../layout/TwoCol'
 import { Badge, Panel } from '../plan/parts'
+import { Pessoas } from './Pessoas'
 import { Button, Field } from '../ui'
 
 const GUIA = 'https://github.com/duduffernandes/controle-financeiro/blob/main/docs/GUIA.md'
@@ -35,6 +36,7 @@ export function Perfil({ me, people }: { me: Person; people: Person[] }) {
           <p className="text-xs text-muted">Ninguém entra na casa sem convite feito pelo administrador direto no banco de dados.</p>
         </Panel>
       </div>
+      <Pessoas ownerId={me.id} />
       <Panel id="personalizar" title="Personalizar o Início" icon="sliders" note="Vale só para você">
         <p className="text-sm text-muted">Escolha quais linhas aparecem e em que ordem.</p>
         <PersonalizarLista />
