@@ -36,7 +36,7 @@ export function Perfil({ me, people }: { me: Person; people: Person[] }) {
         </Panel>
       </div>
       <Panel id="personalizar" title="Personalizar o Início" icon="sliders" note="vale só para você">
-        <p className="text-sm text-muted">Escolha quais linhas aparecem e em que ordem. Alertas e “Quem vê o quê” sempre aparecem.</p>
+        <p className="text-sm text-muted">Escolha quais linhas aparecem e em que ordem.</p>
         <PersonalizarLista />
       </Panel>
     </>

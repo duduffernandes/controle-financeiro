@@ -11,7 +11,7 @@ import { Money } from '../Money'
  * Uma linha do Início: título, link "Ver …" para a tela completa e as caixas (3 por vez no computador grande,
  * 2 no médio, 1 por vez no celular, com os nomes clicáveis embaixo).
  */
-export function LinhaInicio({ id, title, link, slides }: { id: string; title: string; link?: { to: string; text: string }; slides: Slide[] }) {
+export function LinhaInicio({ id, title, link, slides, label }: { id: string; title: string; link?: { to: string; text: string }; slides: Slide[]; label?: string }) {
   if (slides.length === 0) return null
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-2">
@@ -23,7 +23,7 @@ export function LinhaInicio({ id, title, link, slides }: { id: string; title: st
           </Link>
         )}
       </div>
-      <Carrossel label={`Caixas de ${title}`} slides={slides} cols={3} inner />
+      <Carrossel label={label ?? `Caixas de ${title}`} slides={slides} cols={3} inner />
     </section>
   )
 }

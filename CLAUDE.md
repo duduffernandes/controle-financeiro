@@ -168,7 +168,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   média; os dois últimos abrem o grupo e voltam com "Todos os grupos") → próximos 30 dias → sugestão.
 - Toda seta ↑/↓ compara com a média dos meses anteriores COM DADOS, até o mesmo ponto; ±5% = "dentro da
   média". Cálculos em `src/domain/dashboard.ts` (`projectedBalance`, `next30Days`). Gráficos SVG próprios
-  (`charts.tsx`, `home/Rosca.tsx`, `home/CategoriasDrill.tsx`), com "Ver em tabela" ou legenda em texto.
+  (`charts.tsx`, rosca em `analise/parts.tsx`), com "Ver em tabela" ou legenda em texto.
 - Saldo em conta corrente e saldo previsto abrem resumidos (valor, selo e disponível); `DetailsToggle` ("Ver detalhes") mostra média, explicação, gráfico e linhas.
 - Faturas atrasadas do mesmo cartão viram uma linha só em `next30Days` (`count`) e um aviso só no sino.
 - Sino (`Avisos.tsx`): `src/domain/notices.ts`, calculado no aparelho, sem tabela.
@@ -256,12 +256,12 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   Lançamentos, Planos (= Planejamento), Casa. Some ao rolar para baixo e volta ao subir (`barHidden` em `src/lib/scrollUi.ts`).
   Ajustes = engrenagem no topo. Computador: menu lateral com Novo lançamento, Importar arquivo, as 5 telas, Contas e cartões, Ajustes.
 - `Carrossel.tsx`: slides com a largura toda no celular (2 por vez no computador, com setas), nomes clicáveis embaixo,
-  altura acompanha o slide visível. Início: Painel 1 = Saldo (+ previsto) e Fluxo; Painel 2 = `Analise variant="painel"`
-  (4 gráficos resumidos, visão de `prefs.averageView`). (A tela `/analise` foi refeita no redesenho; o `variant="pagina"` não é mais usado.)
+  altura acompanha o slide visível. Início: Painel 1 = Saldo (+ previsto) e Fluxo; Painel 2 = Análise rápida
+  (4 gráficos resumidos, visão de `prefs.averageView`; hoje `home/LinhaAnalise.tsx`).
   (O Início com painéis foi substituído no redesenho: veja "Redesenho computador + celular".)
 - Lançamentos: deslizar = `lanc/SwipeRow.tsx` (Casa/Pessoal e Já revisei; ações inertes fechadas). O resto foi refeito no redesenho.
 - Início só com RESUMOS (pedido do Eduardo): `home/SaldoResumo.tsx` (saldo + selo, "Livre após faturas", "Previsto p/ dd/mm";
-  `useSaldoContas` em `Painel.tsx`) e `home/AnaliseResumo.tsx` (Mês contra a média com barras, custo por mês, 6 maiores de
+  `useSaldoContas` em `Painel.tsx`) e `home/LinhaAnalise.tsx` (Mês × média com `BarraAlvo` e Mais acima/Mais abaixo, custo por mês com Maior/Menor/Média, 6 maiores de
   "Pra onde foi" e as 6 maiores variações em %, para cima ou para baixo — `src/domain/variations.ts`). A visão completa (saldo com 90 dias, previsto detalhado, gráficos que
   abrem o grupo) fica SÓ na tela Análise.
 - Revisão (30/12): links de orçamento usam `/planejar?aba=orcamento` (a 1ª aba é Economizar). A barra só fica presa na
@@ -284,7 +284,8 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Login: `AuthShell` dourado com `LionHero` (SVG `src/assets/leao-3d.svg`, flutua; parado com "reduzir movimento") e "mostrar" senha. Sem
   "Esqueci minha senha" (troca pelo painel do Supabase). Ícones: `scripts/gerar-icones.mjs` (SVG → PNG).
 - Início: `TopoInicio` (saudação "Boa tarde, Nome", data por extenso, clima), caixa `Alertas` (não some; 2 no celular, 4 no computador; clicar =
-  visto; o sino conta os novos — `useNotices` em `Avisos.tsx`), linhas `HOME_BLOCKS` = contas, faturas, analise, planejamento, sugestoes
+  visto; o sino conta os novos — `useNotices` em `Avisos.tsx`), linhas `HOME_BLOCKS` = contas, faturas, analise (`LinhaAnalise`: mesmas contas da Análise via `useAnalise`; caixas Mês × média, Por mês,
+  Pra onde foi, Categorias × média, cada uma com "Ver detalhes"), planejamento, sugestoes
   (`LinhaInicio` + `Caixa`/`Bloco`/`BarraAlvo` em `home/Caixa.tsx`; "Ver detalhes" abre `Sheet` com a visão completa). Escolhas antigas de
   `home_hidden`/`home_order` são convertidas (`visibleSections`, `orderedBlocks`). Texto do saldo: "conta corrente" (sem "+ dinheiro").
 - Barra única com alvo que anda: `src/domain/targetBar.ts` (verde até a média, laranja até o máximo, vermelho = novo máximo).

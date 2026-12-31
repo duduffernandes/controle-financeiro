@@ -71,9 +71,9 @@ test('Início: linhas de caixas com nomes; cada caixa ocupa a largura toda no ce
   } else {
     await expect(chips).toBeHidden() // no computador as três cabem lado a lado
   }
-  const p2 = page.getByRole('region', { name: 'Gráficos da análise rápida' })
+  const p2 = page.getByRole('region', { name: 'Análise rápida' })
   await expect(p2.getByRole('group', { name: /de 4:/ })).toHaveCount(4)
-  await expect(p2.getByRole('group', { name: '4 de 4: Categorias' })).toBeAttached()
+  await expect(p2.getByRole('group', { name: '4 de 4: Categorias × média' })).toBeAttached()
   expect(await noHorizontalScroll(page)).toBe(true)
 })
 
@@ -96,14 +96,14 @@ test('computador: ir para o último gráfico não corta o que está ao lado', as
   test.skip(info.project.name !== 'computador-1440', 'só no computador')
   await seed()
   await login(page)
-  const p2 = page.getByRole('region', { name: 'Gráficos da análise rápida' })
-  await p2.getByRole('group', { name: /^Ir para um item/ }).getByRole('button', { name: 'Categorias' }).click()
+  const p2 = page.getByRole('region', { name: 'Análise rápida' })
+  await p2.getByRole('group', { name: /^Ir para um item/ }).getByRole('button', { name: 'Categorias × média' }).click()
   await expect(p2.getByRole('group', { name: /^Ir para um item/ }).getByRole('button', { name: 'Pra onde foi' })).toHaveAttribute('aria-current', 'true')
-  await expect(p2.getByRole('group', { name: /^Ir para um item/ }).getByRole('button', { name: 'Categorias' })).toHaveAttribute('aria-current', 'true')
+  await expect(p2.getByRole('group', { name: /^Ir para um item/ }).getByRole('button', { name: 'Categorias × média' })).toHaveAttribute('aria-current', 'true')
   // Já no fim: a seta › fica desligada (antes, ela marcava o último e cortava o penúltimo)
   await expect(p2.getByRole('button', { name: /^Próximo em/ })).toBeDisabled()
-  const scroller = p2.locator('> div').first()
-  for (const n of ['3 de 4: Pra onde foi', '4 de 4: Categorias']) {
+  const scroller = p2.getByRole('group', { name: 'Gráficos da análise rápida' }).locator('> div').first()
+  for (const n of ['3 de 4: Pra onde foi', '4 de 4: Categorias × média']) {
     await expect.poll(async () => {
       const [b, c] = [await p2.getByRole('group', { name: n }).boundingBox(), await scroller.boundingBox()]
       return (b?.y ?? 0) + (b?.height ?? 0) <= (c?.y ?? 0) + (c?.height ?? 0) + 1

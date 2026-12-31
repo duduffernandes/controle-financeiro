@@ -1,7 +1,6 @@
 import { Fragment } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/AuthProvider'
-import { useHouseholdExpenses } from '../data/finance'
 import { useHomeMoney } from '../data/homeMoney'
 import { useHomePrefs } from '../data/homePrefs'
 import { useHousehold } from '../data/household'
@@ -13,7 +12,7 @@ import { monthOf } from '../lib/months'
 import { Icon } from '../components/icons'
 import { Esqueleto, Notice } from '../components/ui'
 import { Alertas } from '../components/home/Alertas'
-import { Analise } from '../components/home/Analise'
+import { LinhaAnalise } from '../components/home/LinhaAnalise'
 import { LinhaContas } from '../components/home/LinhaContas'
 import { LinhaFaturas } from '../components/home/LinhaFaturas'
 import { LinhaPlanejamento } from '../components/home/LinhaPlanejamento'
@@ -25,7 +24,6 @@ export function Inicio() {
   const meId = status.kind === 'ready' ? status.session.user.id : ''
   const hasMfa = status.kind === 'ready' && status.hasMfa
   const { data, isPending, isError, refetch } = useHousehold()
-  const household = useHouseholdExpenses()
   const today = todayInSaoPaulo()
   const { isVisible, order } = useHomePrefs()
   // Mês escolhido no topo: vale para todo o Início (mês passado usa o último dia dele)
@@ -56,7 +54,7 @@ export function Inicio() {
     switch (key) {
       case 'contas': return <LinhaContas meId={id} at={sel.ref} isCurrent={sel.isCurrent} money={money} loading={loadingMoney} />
       case 'faturas': return <LinhaFaturas meId={id} today={today} at={sel.ref} isCurrent={sel.isCurrent} />
-      case 'analise': return <Analise meId={id} today={today} month={sel.month} householdLoading={household.isPending} isVisible={() => true} variant="painel" />
+      case 'analise': return <LinhaAnalise meId={id} today={today} month={sel.month} />
       case 'planejamento': return <LinhaPlanejamento meId={id} today={today} upcoming={loadingMoney ? [] : money.upcoming} isCurrent={sel.isCurrent} />
       case 'sugestoes': return <LinhaSugestoes />
     }
