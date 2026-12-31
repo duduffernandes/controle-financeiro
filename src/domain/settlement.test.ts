@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { monthSummary, myHouseholdShare, pendingBalance, settle, whoOwes, type SharedExpense } from './settlement'
+import { acertoShare, monthSummary, myHouseholdShare, pendingBalance, settle, whoOwes, type SharedExpense } from './settlement'
 
 const E = 'eduardo'
 const C = 'camila'
@@ -54,5 +54,21 @@ describe('acerto 50/50', () => {
   it('Pix no sentido contrário aumenta a dívida de quem recebeu', () => {
     const p = pendingBalance([], [{ fromId: E, toId: C, cents: 500 }], [], E, C)
     expect(p.total).toBe(500)
+  })
+})
+
+describe('resumo do acerto para compartilhar', () => {
+  it('quem pagou quanto, metade de cada um e quem passa Pix a quem', () => {
+    const r = acertoShare('dezembro', 'Pessoa A', 'Pessoa B', { paidA: 30000, paidB: 10001, total: 40001, owed: settle(30000, 10001) })
+    expect(r.items).toEqual([{ date: '', label: 'Pessoa A pagou', cents: 30000 }, { date: '', label: 'Pessoa B pagou', cents: 10001 }])
+    expect(r.title).toBe('Acerto da casa · dezembro')
+    expect(r.totalLabel).toBe('Pessoa B → Pessoa A')
+    expect(r.total).toBe(9999)
+    expect(r.text).toBe('Acerto da casa · dezembro\nPessoa A pagou — R$ 300,00\nPessoa B pagou — R$ 100,01\nTotal da casa — R$ 400,01\nPessoa B passa R$ 99,99 para Pessoa A')
+  })
+  it('mês empatado', () => {
+    const r = acertoShare('novembro', 'A', 'B', { paidA: 100, paidB: 100, total: 200, owed: 0 })
+    expect(r.text.endsWith('Ninguém deve nada')).toBe(true)
+    expect(r.totalLabel).toBe('Ninguém deve')
   })
 })

@@ -39,7 +39,8 @@ test('cadastrar pessoa, marcar gastos, ver o total, copiar e registrar o recebim
   // Meus gastos do mês: aba Categorias dos Lançamentos (o único grupo com gasto)
   const meusGastos = async (v: string) => {
     await page.goto('./#/lancamentos?aba=categorias')
-    await expect(page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3 }) }).first()).toContainText(v)
+    await page.reload() // sem janela aberta nem dados antigos na tela
+    await expect(page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 3 }) }).first()).toContainText(v, { timeout: 15_000 })
   }
   await meusGastos('R$ 416,40')
 
@@ -116,4 +117,67 @@ test('cadastrar pessoa, marcar gastos, ver o total, copiar e registrar o recebim
   await meusGastos('R$ 150,00')
   await page.goto('./')
   await expect(page.getByRole('region', { name: 'A receber' })).toHaveCount(0)
+})
+
+test('melhorias: Metade, "Sempre da pessoa", últimos 12 meses, regra de recebimento e resumo do acerto', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  const edu = await signIn('eduardo')
+  const acc = (await edu.from('accounts').select('id').limit(1).single<{ id: string }>()).data?.id
+  const irma = await edu.from('people').insert({ name: 'Irmã Exemplo', color: 'teal' }).select('id').single<{ id: string }>()
+  expect(irma.error?.message ?? null).toBeNull()
+  const base = { kind: 'expense', scope: 'personal', account_id: acc, needs_review: false, person_id: irma.data?.id }
+  const ins = await edu.from('transactions').insert([
+    { ...base, date: `${month}-02`, amount_cents: 1000, description: 'PADARIA EXEMPLO' },
+    { ...base, date: `${month}-03`, amount_cents: 1200, description: 'PADARIA EXEMPLO' },
+    { ...base, date: `${month}-04`, amount_cents: 1400, description: 'PADARIA EXEMPLO' },
+    { kind: 'expense', scope: 'household', account_id: acc, needs_review: false, date: `${month}-05`, amount_cents: 20000, description: 'ALUGUEL EXEMPLO' },
+  ])
+  expect(ins.error?.message ?? null).toBeNull()
+  await login(page)
+
+  // Metade: no lançamento, preenche 50%
+  await page.goto('./#/lancamentos')
+  await page.getByRole('link', { name: /Mercado Exemplo/ }).click()
+  const form = page.getByRole('dialog')
+  await form.getByRole('button', { name: 'Metade da Mãe Exemplo' }).click()
+  await expect(form.getByLabel('Parte da Mãe Exemplo')).toHaveValue('115,00')
+  await page.keyboard.press('Escape')
+
+  // "Sempre da Irmã Exemplo" e os últimos 12 meses
+  await page.goto('./#/casa?aba=receber')
+  const sug = page.getByRole('region', { name: 'Sugestão' })
+  await expect(sug).toContainText('3 compras em Padaria Exemplo')
+  await sug.getByRole('button', { name: 'Sempre da Irmã Exemplo em Padaria Exemplo' }).click()
+  await expect(page.getByText(/Pronto: compras em Padaria Exemplo/)).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Sugestão' })).toHaveCount(0)
+  const rule = (await edu.from('category_rules').select('pattern, person_id').eq('pattern', 'padaria exemplo').single<{ person_id: string }>()).data
+  expect(rule?.person_id).toBe(irma.data?.id)
+  await page.getByRole('button', { name: /Irmã Exemplo/ }).click()
+  const det = page.getByRole('region', { name: 'Gastos da Irmã Exemplo' })
+  await det.getByText('Últimos 12 meses').click()
+  await expect(det).toContainText('R$ 36,00')
+  await shot(page, 'historico')
+  if (test.info().project.name !== 'computador-1440') await page.keyboard.press('Escape')
+
+  // Regra de recebimento pelo editor de regras
+  await page.goto('./#/ajustes?aba=regras&regras=todas')
+  await page.getByRole('button', { name: '+ Nova regra' }).click()
+  const rf = page.getByRole('form', { name: 'Nova regra' })
+  await rf.getByLabel('A descrição começa com').fill('Pix recebido irma')
+  await rf.getByLabel('Tipo (na importação do extrato da conta)').selectOption('settlement')
+  await expect(rf.getByLabel('Categoria')).toHaveCount(0)
+  await rf.getByRole('button', { name: 'Salvar regra' }).click()
+  await expect(rf.getByText('Escolha de quem é o recebimento.')).toBeVisible()
+  await rf.getByLabel('Recebimento de quem?').selectOption({ label: 'Irmã Exemplo' })
+  await rf.getByRole('button', { name: 'Salvar regra' }).click()
+  await expect(page.getByRole('region', { name: 'Lista de regras' })).toContainText('Sempre recebimento da Irmã Exemplo')
+
+  // Resumo do acerto 50/50
+  await page.goto('./#/casa?aba=acerto')
+  await page.getByRole('button', { name: /Ver a conta de / }).first().click()
+  await page.getByRole('button', { name: /^Copiar texto de / }).click()
+  const text = await page.evaluate(() => navigator.clipboard.readText())
+  expect(text).toContain('Acerto da casa · ')
+  expect(text).toContain('Total da casa — R$ 200,00')
+  await noSideScroll(page)
 })

@@ -190,7 +190,7 @@ export function ColumnChart({ columns, average, max: maxLine = null, legend = fa
                       fill="var(--color-ink)" className="num">{compactBRL(v).replace('R$ ', '')}</text>
                   )}
                   {c.cents === null && <text x={cx} y={y(0) - 6} textAnchor="middle" fontSize="11" fill="var(--color-muted)">—</text>}
-                  <text x={cx} y={height - 6} textAnchor="middle" fontSize="11" fill={c.highlight ? 'var(--color-ink)' : 'var(--color-muted)'} fontWeight={c.highlight ? 600 : 400}>{band < 44 ? c.label.slice(0, 3) : c.label}</text>
+                  <text x={cx} y={height - 6} textAnchor="middle" fontSize="11" fill={c.highlight ? 'var(--color-ink)' : 'var(--color-muted)'} fontWeight={c.highlight ? 600 : 400}>{band < 28 ? c.label.slice(0, 1).toUpperCase() : band < 44 ? c.label.slice(0, 3) : c.label}</text>
                 </g>
               )
             })}

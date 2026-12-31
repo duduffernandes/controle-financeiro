@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { personShare, receivableByPerson, receivableItems, shareText, type ReceivableTx } from './receivables'
+import { personHistory, personShare, receivableByPerson, receivableItems, shareText, suggestPersonRules, type ReceivableTx } from './receivables'
+import type { YearMonth } from '../lib/months'
 import { spendingEffect } from './rules'
 
 let n = 0
@@ -74,5 +75,40 @@ describe('receivableItems e shareText', () => {
     expect(s).toBe('Despesas de dezembro · Mãe Exemplo\n05/12 Farmácia — R$ 186,40\n10/12 Plano de celular — R$ 49,90\nSobrou de antes — R$ 40,00\nTotal: R$ 276,30')
     expect(shareText('Mãe Exemplo', 'dezembro', [{ date: '2026-12-05', label: 'Farmácia', cents: 1000 }], 0, 1000))
       .toBe('Despesas de dezembro · Mãe Exemplo\n05/12 Farmácia — R$ 10,00\nTotal: R$ 10,00')
+  })
+})
+
+describe('sugestão "Sempre da pessoa nesta loja"', () => {
+  const t = (id: string, desc: string, p: { personId?: string | null; personCents?: number | null; scope?: 'personal' | 'household' } = {}) =>
+    ({ id, description: desc, kind: 'expense' as const, scope: 'personal' as const, personId: null, personCents: null, ...p })
+  it('3 compras inteiras da mesma pessoa na mesma loja viram sugestão', () => {
+    const txs = [t('1', 'FARMACIA EXEMPLO 01', { personId: 'mae' }), t('2', 'FARMACIA EXEMPLO 02', { personId: 'mae' }), t('3', 'FARMACIA EXEMPLO', { personId: 'mae' })]
+    expect(suggestPersonRules(txs, [], new Set())).toEqual([{ pattern: 'farmacia exemplo', personId: 'mae', count: 3 }])
+  })
+  it('menos de 3, parte só, outra pessoa misturada, regra já existente ou dispensada: nada', () => {
+    const two = [t('1', 'PADARIA EXEMPLO', { personId: 'mae' }), t('2', 'PADARIA EXEMPLO', { personId: 'mae' })]
+    expect(suggestPersonRules(two, [], new Set())).toEqual([])
+    const parts = [...two, t('3', 'PADARIA EXEMPLO', { personId: 'mae', personCents: 100 })]
+    expect(suggestPersonRules(parts, [], new Set())).toEqual([])
+    const mixed = [...two, t('3', 'PADARIA EXEMPLO', { personId: 'mae' }), t('4', 'PADARIA EXEMPLO'), t('5', 'PADARIA EXEMPLO')]
+    expect(suggestPersonRules(mixed, [], new Set())).toEqual([])
+    const three = [...two, t('3', 'PADARIA EXEMPLO', { personId: 'mae' })]
+    expect(suggestPersonRules(three, [{ pattern: 'padaria exemplo', categoryId: null, scope: 'personal', personId: 'mae' }], new Set())).toEqual([])
+    expect(suggestPersonRules(three, [], new Set(['padaria exemplo']))).toEqual([])
+  })
+})
+
+describe('histórico por pessoa', () => {
+  it('12 meses: gasto (parte) e recebido por mês, do mais antigo ao atual', () => {
+    const txs: ReceivableTx[] = [
+      { id: 'a', kind: 'expense', direction: null, amountCents: 10000, date: '2026-11-05', cardId: null, invoiceDue: null, personId: 'mae', personCents: null },
+      { id: 'b', kind: 'expense', direction: null, amountCents: 9000, date: '2026-12-05', cardId: null, invoiceDue: null, personId: 'mae', personCents: 3000 },
+      { id: 'c', kind: 'settlement', direction: 'in', amountCents: 10000, date: '2026-12-02', cardId: null, invoiceDue: null, personId: 'mae' },
+      { id: 'd', kind: 'expense', direction: null, amountCents: 500, date: '2026-12-05', cardId: null, invoiceDue: null, personId: 'irma' },
+    ]
+    const h = personHistory(txs, 'mae', '2026-12', (x) => x.date.slice(0, 7) as YearMonth)
+    expect(h).toHaveLength(12)
+    expect(h[0]).toEqual({ month: '2026-01', spent: 0, received: 0 })
+    expect(h.slice(-2)).toEqual([{ month: '2026-11', spent: 10000, received: 0 }, { month: '2026-12', spent: 3000, received: 10000 }])
   })
 })

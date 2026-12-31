@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { useAccounts, useDeleteTransactions } from '../../data/finance'
+import { useAccounts, useDeleteTransactions, useSaveRule } from '../../data/finance'
 import { RECEIPT_METHODS, useRecordReceipt, type PersonRow, type ReceiptMethod } from '../../data/people'
 import { cleanName } from '../../domain/cleanName'
 import { personShare, shareText, type PersonMonth } from '../../domain/receivables'
@@ -14,6 +14,7 @@ import { Sheet } from '../layout/Sheet'
 import { TwoCol } from '../layout/TwoCol'
 import { Money } from '../Money'
 import { Badge, Panel } from '../plan/parts'
+import { ColumnChart } from '../charts'
 import { useToast } from '../Toast'
 import { Button, Field, Notice } from '../ui'
 import { shareSummary } from './compartilhar'
@@ -90,10 +91,12 @@ export function AReceber({ meId, d, month, selected, onSelect }: {
     </Panel>
   )
 
+  const sugestoes = d.ruleSuggestions.length > 0 && <SugestoesRegra d={d} />
   const detalhe = current && <Detalhe meId={meId} d={d} person={current.person} m={current.m} month={month} monthName={monthName} />
   return (
     <div className="flex min-w-0 flex-col gap-4">
       {aviso}
+      {sugestoes}
       {wide ? (
         <TwoCol main={lista} sideLabel="Detalhe da pessoa"
           side={detalhe ?? <p className="rounded-3xl bg-card px-4 py-6 text-sm text-muted shadow-[var(--shadow-soft)]">Escolha uma pessoa para ver os gastos, compartilhar o resumo e registrar o recebimento.</p>} />
@@ -173,6 +176,7 @@ function Detalhe({ meId, d, person, m, month, monthName }: { meId: string; d: AR
         <strong>{m.due < 0 ? 'Crédito da pessoa' : 'Falta receber'}</strong>
         <strong className="num text-xl"><Money cents={Math.abs(m.due)} /></strong>
       </p>
+      <Historico d={d} person={person} />
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => void share()} disabled={items.length === 0 && m.previous === 0}>Compartilhar resumo</Button>
         <Button type="button" variant="secondary" onClick={() => void copy()} disabled={items.length === 0 && m.previous === 0}>Copiar texto</Button>
@@ -183,6 +187,64 @@ function Detalhe({ meId, d, person, m, month, monthName }: { meId: string; d: AR
         {receiving && <Recebimento meId={meId} person={person} due={m.due} onDone={() => setReceiving(false)} />}
       </Sheet>
     </section>
+  )
+}
+
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+/** Últimos 12 meses da pessoa: quanto foi dela por mês e quanto ela pagou. */
+function Historico({ d, person }: { d: AReceberData; person: PersonRow }) {
+  const h = d.history(person.id)
+  const spent = h.reduce((s, x) => s + x.spent, 0)
+  const received = h.reduce((s, x) => s + x.received, 0)
+  const withData = h.filter((x) => x.spent > 0)
+  if (withData.length === 0) return null
+  const avg = Math.round(spent / withData.length)
+  return (
+    <details className="rounded-2xl bg-card2 px-3 py-2">
+      <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold">Últimos 12 meses</summary>
+      <p className="pb-2 text-sm text-muted">
+        Gastos da {person.name}: <strong className="num text-ink"><Money cents={spent} /></strong> · Recebido: <strong className="num text-ink"><Money cents={received} /></strong>
+      </p>
+      <ColumnChart caption={`Gastos da ${person.name} por mês`} height={140}
+        average={{ cents: avg, label: 'Média dos meses com gastos' }}
+        columns={h.map((x) => ({ key: x.month, label: MES[Number(x.month.slice(5, 7)) - 1] ?? x.month, cents: x.spent, tone: 'chart' as const }))} />
+    </details>
+  )
+}
+
+/** "Sempre da X nesta loja?": cria a regra (mantém a categoria e o tipo de uma regra que já exista). */
+function SugestoesRegra({ d }: { d: AReceberData }) {
+  const toast = useToast()
+  const save = useSaveRule()
+  const byId = new Map(d.people.map((p) => [p.id, p]))
+  return (
+    <Panel id="a-receber-regras" title="Sugestão" icon="sparkles">
+      <ul className="flex flex-col divide-y divide-line">
+        {d.ruleSuggestions.slice(0, 3).map((x) => {
+          const person = byId.get(x.personId)
+          if (!person) return null
+          const old = d.ruleFor(x.pattern)
+          const store = cleanName(x.pattern.toUpperCase()).name
+          const create = () => save.mutate(
+            { pattern: x.pattern, category_id: old?.category_id ?? null, scope: 'personal', kind: old?.kind ?? null, person_id: person.id },
+            { onSuccess: () => toast({ message: `Pronto: compras em ${store} vêm marcadas como da ${person.name}.` }),
+              onError: () => toast({ message: 'Não foi possível criar a regra.' }) })
+          return (
+            <li key={x.pattern} className="flex flex-wrap items-center gap-3 py-2">
+              <PessoaChip person={person} size={32} />
+              <p className="min-w-0 flex-1 text-sm">
+                Você marcou <strong>{x.count} compras em {store}</strong> como da {person.name}. Marcar sempre assim nas próximas?
+              </p>
+              <span className="flex gap-2">
+                <Button type="button" onClick={create} disabled={save.isPending} aria-label={`Sempre da ${person.name} em ${store}`}>Sempre da {person.name}</Button>
+                <Button type="button" variant="secondary" onClick={() => d.dismissRule(x.pattern)} aria-label={`Agora não: ${store}`}>Agora não</Button>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+    </Panel>
   )
 }
 

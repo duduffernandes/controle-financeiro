@@ -22,7 +22,7 @@ import { useToast } from '../Toast'
 import { Button, Field, Notice } from '../ui'
 
 type Scope = 'personal' | 'household' | null
-interface Draft { id?: string; text: string; categoryId: string; scope: Scope; kind?: RuleKind | null }
+interface Draft { id?: string; text: string; categoryId: string; scope: Scope; kind?: RuleKind | null; personId?: string | null }
 type Filter = 'todas' | 'sobrepostas' | 'semuso'
 
 const short = (id: string) => id.slice(0, 8)
@@ -253,13 +253,20 @@ function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) =>
               <li key={x.id} className={`flex flex-col gap-1 px-4 py-3 ${cols}`}>
                 <span className="min-w-0 break-words font-bold">{upper(x.pattern)}{' '}
                   {overlapIds.has(x.id) && <Badge tone="warn">Sobreposta</Badge>}{' '}{unusedIds.has(x.id) && <Badge tone="muted">Sem uso</Badge>}</span>
-                <span className="min-w-0 truncate">{x.category_id ? labelOf(r.cats, x.category_id) : '—'}</span>
+                <span className="min-w-0">
+                  <span className="block truncate">{x.category_id ? labelOf(r.cats, x.category_id) : x.person_id ? null : '—'}</span>
+                  {x.person_id && r.peopleNames.has(x.person_id) && (
+                    <span className="block truncate text-sm font-semibold text-brand">
+                      {x.kind === 'settlement' ? 'Sempre recebimento da' : 'Sempre da'} {r.peopleNames.get(x.person_id)}
+                    </span>
+                  )}
+                </span>
                 <span className="text-sm"><span className="md:sr-only text-muted">Tipo: </span>{x.kind ? KIND_LABEL[x.kind] : <span className="text-muted">Pelo extrato</span>}</span>
                 <span className="text-sm text-muted">{x.scope === 'household' ? 'Casa' : x.scope === 'personal' ? 'Pessoal' : '—'}</span>
                 <span className="num text-sm md:text-right"><span className="md:sr-only">Usos: </span>{x.use_count}</span>
                 <span className="num text-sm text-muted"><span className="md:sr-only">Último uso: </span>{lastUse(x)}</span>
                 <span className="flex gap-1 md:justify-end">
-                  <Button variant="ghost" className="px-3" onClick={() => onEdit({ id: x.id, text: x.pattern, categoryId: x.category_id ?? '', scope: x.scope, kind: x.kind })}>
+                  <Button variant="ghost" className="px-3" onClick={() => onEdit({ id: x.id, text: x.pattern, categoryId: x.category_id ?? '', scope: x.scope, kind: x.kind, personId: x.person_id })}>
                     Editar<span className="sr-only"> regra {x.pattern}</span>
                   </Button>
                   <Button variant="ghost" className="px-3" disabled={del.isPending} onClick={() => del.mutate(x.id)}>Apagar<span className="sr-only"> regra {x.pattern}</span></Button>
@@ -285,7 +292,12 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
   const [categoryId, setCategoryId] = useState(draft.categoryId)
   const [scope, setScope] = useState<Scope>(draft.scope)
   const [kind, setKind] = useState<RuleKind | null>(draft.kind ?? null)
-  const noCat = kind === 'transfer' || kind === 'card_payment'
+  const noCat = kind === 'transfer' || kind === 'card_payment' || kind === 'settlement'
+  // "A receber": pessoa da regra (gasto sempre dela, ou o recebimento dela)
+  const people = usePeople(meId)
+  const activePeople = (people.data ?? []).filter((p) => !p.archived || p.id === draft.personId)
+  const [personId, setPersonId] = useState<string | null>(draft.personId ?? null)
+  const personAllowed = kind === null || kind === 'expense' || kind === 'refund' || kind === 'settlement'
   const [apply, setApply] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const pattern = rulePattern(text)
@@ -300,8 +312,10 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
     setError(null)
     if (!pattern) return setError('Digite o começo da descrição, com letras (ex.: Farmácia).')
     if (!categoryId && !noCat) return setError('Escolha a categoria.')
+    if (kind === 'settlement' && !personId) return setError('Escolha de quem é o recebimento.')
     try {
-      await save.mutateAsync({ ...(draft.id ? { id: draft.id } : {}), pattern, category_id: noCat ? null : categoryId, scope: noCat ? null : scope, kind })
+      await save.mutateAsync({ ...(draft.id ? { id: draft.id } : {}), pattern, category_id: noCat ? null : categoryId,
+        scope: noCat ? null : scope, kind, person_id: personAllowed ? personId : null })
     } catch (err) {
       const msg = err instanceof Error ? err.message : ''
       return setError(/duplicate|unique/i.test(msg) ? `Já existe uma regra para “${pattern}”. Edite a que existe.` : 'Não foi possível salvar. Verifique a conexão e tente de novo.')
@@ -329,8 +343,17 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
           className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-ink">
           <option value="">Pelo extrato (o app sugere)</option>
           {RULE_KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+          {(activePeople.length > 0 || kind === 'settlement') && <option value="settlement">Recebimento de uma pessoa (A receber)</option>}
         </select>
       </label>
+      {personAllowed && activePeople.length > 0 && <label className="flex flex-col gap-1">
+        <span className="text-sm font-medium">{kind === 'settlement' ? 'Recebimento de quem?' : 'De quem é o gasto? (A receber)'}</span>
+        <select value={personId ?? ''} onChange={(e) => setPersonId(e.target.value === '' ? null : e.target.value)}
+          className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-ink">
+          <option value="">{kind === 'settlement' ? 'Escolha…' : 'Meu (não marcar)'}</option>
+          {activePeople.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+        </select>
+      </label>}
       {!noCat && <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Categoria</span>
         <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-ink">

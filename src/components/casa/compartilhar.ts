@@ -5,7 +5,9 @@
 import { formatCents, type Cents } from '../../lib/money'
 import type { ShareItem } from '../../domain/receivables'
 
-export interface SummaryImage { title: string; items: readonly ShareItem[]; previous: Cents; total: Cents }
+export interface SummaryImage { title: string; items: readonly ShareItem[]; previous: Cents; total: Cents
+  /** Texto ao lado do total (padrão "Total") */
+  totalLabel?: string }
 
 const W = 720
 const PAD = 32
@@ -57,13 +59,13 @@ export function drawSummary(ctx: CanvasRenderingContext2D, d: SummaryImage, scal
     ctx.beginPath(); ctx.moveTo(PAD, y + ROW_H); ctx.lineTo(W - PAD, y + ROW_H); ctx.stroke()
     y += ROW_H
   }
-  for (const i of d.items) row(ddmm(i.date), i.label, formatCents(i.cents))
+  for (const i of d.items) row(i.date ? ddmm(i.date) : null, i.label, formatCents(i.cents))
   if (d.previous !== 0) row(null, d.previous > 0 ? 'Sobrou de antes' : 'Crédito de antes', formatCents(Math.abs(d.previous)))
   const mid = y + TOTAL_H / 2 + 6
   ctx.textAlign = 'left'
   ctx.fillStyle = INK
   ctx.font = `700 24px ${FONT}`
-  ctx.fillText('Total', PAD, mid)
+  ctx.fillText(fit(ctx, d.totalLabel ?? 'Total', W - 2 * PAD - 220), PAD, mid)
   ctx.textAlign = 'right'
   ctx.font = `800 30px ${FONT}`
   ctx.fillText(formatCents(d.total), W - PAD, mid)

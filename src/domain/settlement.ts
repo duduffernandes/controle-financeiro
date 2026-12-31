@@ -1,4 +1,4 @@
-import type { Cents } from '../lib/money'
+import { formatCents, type Cents } from '../lib/money'
 import { monthOf, type YearMonth } from '../lib/months'
 
 /**
@@ -76,4 +76,18 @@ export function whoOwes(owed: Cents, a: string, b: string, me: string): { debtor
   const debtor = owed > 0 ? b : a
   const creditor = owed > 0 ? a : b
   return { debtor, creditor, cents: Math.abs(owed), meOwes: debtor === me }
+}
+
+/**
+ * Resumo do acerto 50/50 de um mês para mandar ao outro (imagem e texto). Só o que os dois já veem:
+ * quanto cada um pagou da casa e quem passa Pix a quem. `owed` > 0 = B deve a A.
+ */
+export function acertoShare(monthName: string, nameA: string, nameB: string, s: MonthSummary) {
+  const title = `Acerto da casa · ${monthName}`
+  const items = [{ date: '', label: `${nameA} pagou`, cents: s.paidA }, { date: '', label: `${nameB} pagou`, cents: s.paidB }]
+  const [from, to] = s.owed > 0 ? [nameB, nameA] : [nameA, nameB]
+  const total = Math.abs(s.owed)
+  const last = total === 0 ? 'Ninguém deve nada' : `${from} passa ${formatCents(total)} para ${to}`
+  const text = [title, ...items.map((i) => `${i.label} — ${formatCents(i.cents)}`), `Total da casa — ${formatCents(s.total)}`, last].join('\n')
+  return { title, items, previous: 0, total, totalLabel: total === 0 ? 'Ninguém deve' : `${from} → ${to}`, text }
 }

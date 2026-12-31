@@ -5,7 +5,9 @@
  */
 import type { Cents } from '../lib/money'
 import { formatCents } from '../lib/money'
-import type { YearMonth } from '../lib/months'
+import { shiftMonth, type YearMonth } from '../lib/months'
+import { applyRules, type CategoryRule } from '../import/classify'
+import { merchantKey } from './suggest'
 import type { Tx } from './types'
 
 export type ReceivableTx = Pick<Tx, 'id' | 'kind' | 'direction' | 'amountCents' | 'date' | 'cardId' | 'invoiceDue'> & {
@@ -112,6 +114,51 @@ export function mineOnly<T extends ShareInput>(txs: readonly T[]): T[] {
     if (share === 0) { out.push(t); continue }
     const mine = t.amountCents - share
     if (mine > 0) out.push({ ...t, amountCents: mine })
+  }
+  return out
+}
+
+export interface PersonRuleSuggestion { pattern: string; personId: string; count: number }
+type PersonRuleTx = { description: string; kind: string; scope: string; personId?: string | null; personCents?: number | null }
+
+/**
+ * "Sempre da X nesta loja?": a mesma pessoa em ≥ 3 compras INTEIRAS (pessoais) da mesma loja e em ≥ 80% das compras
+ * pessoais dali. Fica de fora a loja que já tem regra com pessoa ou que foi dispensada (`ignored` = padrões).
+ */
+export function suggestPersonRules(txs: readonly PersonRuleTx[], rules: readonly CategoryRule[], ignored: ReadonlySet<string>): PersonRuleSuggestion[] {
+  const byKey = new Map<string, PersonRuleTx[]>()
+  for (const t of txs) {
+    if (t.kind !== 'expense' || t.scope !== 'personal') continue
+    const key = merchantKey(t.description)
+    if (!key || ignored.has(key)) continue
+    byKey.set(key, [...(byKey.get(key) ?? []), t])
+  }
+  const out: PersonRuleSuggestion[] = []
+  for (const [pattern, list] of byKey) {
+    if (applyRules(pattern, [...rules])?.personId) continue
+    const counts = new Map<string, number>()
+    for (const t of list) if (t.personId && !t.personCents) counts.set(t.personId, (counts.get(t.personId) ?? 0) + 1)
+    const [personId, count] = [...counts].sort((a, b) => b[1] - a[1])[0] ?? ['', 0]
+    if (count >= 3 && count / list.length >= 0.8) out.push({ pattern, personId, count })
+  }
+  return out.sort((a, b) => b.count - a.count || a.pattern.localeCompare(b.pattern))
+}
+
+/** Os 12 meses até `month` (do mais antigo ao atual): parte da pessoa nos gastos e o que ela pagou. */
+export function personHistory(
+  txs: readonly ReceivableTx[], personId: string, month: YearMonth, monthOfTx: (t: ReceivableTx) => YearMonth,
+): { month: YearMonth; spent: Cents; received: Cents }[] {
+  const months = Array.from({ length: 12 }, (_, i) => shiftMonth(month, i - 11))
+  const out = months.map((m) => ({ month: m, spent: 0, received: 0 }))
+  const byMonth = new Map(out.map((r) => [r.month, r]))
+  for (const t of txs) {
+    if (t.personId !== personId) continue
+    const share = signedShare(t)
+    const row = byMonth.get(monthOfTx(t))
+    if (share !== 0 && row) row.spent += share
+    const got = receipt(t)
+    const paid = byMonth.get(t.date.slice(0, 7) as YearMonth)
+    if (got !== 0 && paid) paid.received += got
   }
   return out
 }

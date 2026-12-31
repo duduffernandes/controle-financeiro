@@ -36,6 +36,14 @@ describe('DeQuem', () => {
     expect(onChange).toHaveBeenLastCalledWith({ personId: 'mae', personCents: 23000 })
     expect(screen.getByText('No máximo R$ 230,00')).toBeInTheDocument()
   })
+  it('"Metade" preenche 50% (centavo ímpar fica comigo)', () => {
+    const onChange = vi.fn()
+    render(<Harness amount={23001} onChange={onChange} />)
+    fireEvent.click(screen.getByRole('radio', { name: 'Mãe Exemplo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Metade da Mãe Exemplo' }))
+    expect(onChange).toHaveBeenLastCalledWith({ personId: 'mae', personCents: 11500 })
+    expect(screen.getByLabelText('Parte da Mãe Exemplo')).toHaveValue('115,00')
+  })
   it('gasto da Casa não mostra nada', () => {
     const { container } = render(<Harness scope="household" />)
     expect(container).toBeEmptyDOMElement()

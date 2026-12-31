@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
-import { toTx, useCards, useTransactions, type TxRow } from '../../data/finance'
+import { toTx, useCards, useCategoryRules, useTransactions, type TxRow } from '../../data/finance'
+import { useHomePrefs } from '../../data/homePrefs'
 import { usePeople, type PersonRow } from '../../data/people'
 import { txMonthFor } from '../../domain/installmentView'
-import { receivableByPerson, type PersonMonth, type ReceivableTx } from '../../domain/receivables'
+import { personHistory, receivableByPerson, suggestPersonRules, type PersonMonth, type ReceivableTx } from '../../domain/receivables'
 import type { YearMonth } from '../../lib/months'
 
 export interface PessoaAReceber { person: PersonRow; m: PersonMonth }
@@ -34,7 +35,22 @@ export function useAReceber(meId: string | null, month: YearMonth) {
       .sort((a, b) => a.tx.date.localeCompare(b.tx.date))
     return { items, receipts }
   }
+  /** Últimos 12 meses da pessoa (até o mês aberto) */
+  const history = (personId: string) => personHistory(asTx.map((x) => x.tx), personId, month, monthOfTx)
+  // "Sempre da X nesta loja?" (dispensa: `pessoa-regra:<padrão>`)
+  const rules = useCategoryRules(meId)
+  const prefs = useHomePrefs()
+  const ruleSuggestions = useMemo(() => {
+    const active = new Set((people.data ?? []).filter((p) => !p.archived).map((p) => p.id))
+    const ignored = new Set([...prefs.dismissed].filter((k) => k.startsWith('pessoa-regra:')).map((k) => k.slice('pessoa-regra:'.length)))
+    const asRules = (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id }))
+    return suggestPersonRules((txs.data ?? []).map((t) => ({ description: t.description, kind: t.kind, scope: t.scope, personId: t.person_id, personCents: t.person_cents })), asRules, ignored)
+      .filter((x) => active.has(x.personId))
+  }, [txs.data, rules.data, people.data, prefs.dismissed])
+  /** Regra que já existe para o padrão (a sugestão só acrescenta a pessoa, mantendo categoria e tipo) */
+  const ruleFor = (pattern: string) => (rules.data ?? []).find((r) => r.pattern === pattern) ?? null
   return {
+    history, ruleSuggestions, ruleFor, dismissRule: (pattern: string) => prefs.dismiss(`pessoa-regra:${pattern}`),
     loading: txs.isPending || people.isPending || cards.isPending,
     error: txs.isError || people.isError,
     people: people.data ?? [], list, totalOpen, owing, detail,

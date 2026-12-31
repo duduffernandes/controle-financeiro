@@ -394,6 +394,12 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   "Compartilhar resumo" (imagem PNG feita no aparelho, só data/nome/valor), "Copiar texto", "Registrar recebimento" (cria `settlement`
   "in"; não é receita). Caixa "A receber" no Início (só com alguém devendo) e aviso `receivable` do dia 1º ao 5.
 - Entra na cópia de dados (pessoa de mesmo nome é reaproveitada ao restaurar) e no "Excluir meus dados".
+- Melhorias (31/12/26): botão "Metade" no "De quem" (centavo ímpar fica comigo); sugestão "Sempre da X nesta loja?"
+  (`suggestPersonRules`: ≥ 3 compras INTEIRAS da mesma pessoa e ≥ 80% das compras pessoais da loja; cria a regra mantendo
+  categoria/tipo de uma regra que já exista; "Agora não" = `dismissed` `pessoa-regra:<padrão>`); "Últimos 12 meses" no detalhe
+  da pessoa (`personHistory`); Ajustes → Regras aceita "Recebimento de uma pessoa" e "De quem é o gasto?"; o Acerto 50/50 tem
+  "Compartilhar resumo"/"Copiar texto" em "Ver a conta" (`acertoShare` em `settlement.ts`: só quem pagou quanto e quem passa Pix a quem).
+- Produção: migração aplicada em 31/12/26; as pessoas reais foram criadas direto no banco (nunca no repositório).
 
 ## Lembretes no celular (Web Push)
 

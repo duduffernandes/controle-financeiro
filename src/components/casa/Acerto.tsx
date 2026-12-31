@@ -1,7 +1,8 @@
 import { Fragment, useState, type FormEvent } from 'react'
 import { useAccounts, useAddSettlement, useCloseMonth, useDeleteSettlement, useReopenMonth } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
-import { monthSummary, settle } from '../../domain/settlement'
+import { acertoShare, monthSummary, settle, type MonthSummary } from '../../domain/settlement'
+import { shareSummary } from './compartilhar'
 import { formatDateBR, todayInSaoPaulo } from '../../lib/dates'
 import { formatCents, parseBRLToCents } from '../../lib/money'
 import { monthLabel, monthOf, type YearMonth } from '../../lib/months'
@@ -120,6 +121,7 @@ export function Acerto({ d, pixOpen }: { d: CasaData; pixOpen: boolean }) {
                         <p>Fechado em {formatDateBR(closed.closed_at.slice(0, 10))} por {name(closed.closed_by)}. No fechamento: total <Money cents={closed.total_cents} />
                           {snap !== null && snap !== s.owed && <>; mudou <Money cents={Math.abs(s.owed - snap)} /> depois (entrou como ajuste)</>}.</p>
                       )}
+                      <Compartilhar month={m} s={s} a={a} b={b} />
                       {canReopen && (
                         <Button variant="ghost" className="w-fit" disabled={reopen.isPending}
                           onClick={() => reopen.mutate(m, { onError: (e) => toast({ message: e.message }) })}>Reabrir (engano)</Button>
@@ -171,6 +173,36 @@ export function Acerto({ d, pixOpen }: { d: CasaData; pixOpen: boolean }) {
   )
 
   return <TwoCol main={main} side={side} sideLabel="Saldo pendente e Pix de acerto" sideAfter />
+}
+
+/** Mandar o acerto do mês ao outro: imagem feita no aparelho ou texto (só o que os dois já veem). */
+function Compartilhar({ month, s, a, b }: { month: YearMonth; s: MonthSummary; a: string; b: string }) {
+  const { nameOf } = useViewer()
+  const toast = useToast()
+  const monthName = (monthLabel(month).split(' ')[0] ?? '').toLowerCase()
+  const r = acertoShare(monthName, nameOf(a), nameOf(b), s)
+  async function image() {
+    try {
+      const res = await shareSummary(r, `acerto-casa-${month}.png`)
+      if (res === 'downloaded') toast({ message: 'Imagem salva no aparelho.' })
+    } catch {
+      toast({ message: 'Não foi possível gerar a imagem.' })
+    }
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(r.text)
+      toast({ message: 'Texto copiado.' })
+    } catch {
+      toast({ message: 'Não foi possível copiar.' })
+    }
+  }
+  return (
+    <div className="flex flex-wrap gap-2">
+      <Button type="button" variant="secondary" onClick={() => void image()}>Compartilhar resumo<span className="sr-only"> de {monthLabel(month)}</span></Button>
+      <Button type="button" variant="ghost" onClick={() => void copy()}>Copiar texto<span className="sr-only"> de {monthLabel(month)}</span></Button>
+    </div>
+  )
 }
 
 function PixForm({ a, b, suggested, autoFocus }: { a: string; b: string; suggested: number; autoFocus: boolean }) {

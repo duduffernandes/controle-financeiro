@@ -101,15 +101,17 @@ Abas **Resumo, Lançamentos da casa, Acerto 50/50 e A receber**.
 
 - **Resumo:** gastos da casa contra a média, quem pagou, o acerto do mês e o que precisa de atenção.
 - **Lançamentos da casa:** toque num gasto para comentar ou **Contestar**. Só quem pagou edita.
-- **Acerto 50/50:** registre o Pix de acerto (total ou parcial) e **Feche** os meses passados. Se algo mudar depois, vira
+- **Acerto 50/50:** registre o Pix de acerto (total ou parcial) e **Feche** os meses passados. Em **Ver a conta** dá para
+  **Compartilhar resumo** ou **Copiar texto** do mês. Se algo mudar depois, vira
   ajuste no saldo pendente, sem reescrever o passado.
 - **A receber (só você vê):** para gastos que você paga por outra pessoa (mãe, irmã…).
   1. Cadastre a pessoa em **Ajustes → Perfil → Pessoas** (nome e cor; dá para editar e arquivar).
   2. No lançamento, em **De quem é este gasto?**, escolha a pessoa (ou **Só uma parte** e o valor). Marque **Lembrar** para as
-     próximas compras na mesma loja. Nos Lançamentos dá para marcar vários de uma vez (**Marcar como de…**).
+     próximas compras na mesma loja. **Metade** divide o valor ao meio. Nos Lançamentos dá para marcar vários de uma vez
+     (**Marcar como de…**). Depois de 3 compras iguais, o app pergunta "Sempre da X nesta loja?".
   3. Esses gastos saem dos **seus** gastos, da média e do orçamento. Saldo e fatura continuam iguais (o dinheiro saiu mesmo).
   4. Em **Casa → A receber**, toque na pessoa: **Compartilhar resumo** (imagem com data, nome e valor; nada de banco ou saldo) ou
-     **Copiar texto** para mandar no WhatsApp.
+     **Copiar texto** para mandar no WhatsApp. "Últimos 12 meses" mostra quanto foi de cada pessoa por mês.
   5. Quando ela pagar, **✓ Registrar recebimento** (ou, ao importar o extrato, o app sugere "Parece o acerto da X"). Não conta como receita.
   O que faltar passa para o mês seguinte como "Sobrou de antes". Do dia 1º ao 5 o app lembra de mandar o resumo.
 

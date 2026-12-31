@@ -38,6 +38,14 @@ export function DeQuem({ value, amountCents, scope, people, onChange, extra }: {
     setPartText(over && amountCents !== null ? formatCents(amountCents).replace('R$ ', '') : clean)
     onChange({ personId: value.personId, personCents: final !== null && final > 0 ? final : null })
   }
+  // "Metade": divide ao meio (o centavo ímpar fica comigo)
+  const half = () => {
+    if (amountCents === null || !chosen) return
+    const cents = Math.floor(amountCents / 2)
+    setPartOn(true); setCapped(false)
+    setPartText(formatCents(cents).replace('R$ ', ''))
+    onChange({ personId: chosen.id, personCents: cents > 0 ? cents : null })
+  }
   const chip = (selected: boolean) =>
     `flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium ${selected ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card text-ink'}`
 
@@ -59,6 +67,11 @@ export function DeQuem({ value, amountCents, scope, people, onChange, extra }: {
               onChange={(e) => { setPartOn(e.target.checked); setPartText(''); setCapped(false); onChange({ personId: chosen.id, personCents: null }) }} />
             Só uma parte
           </label>
+          {amountCents !== null && amountCents > 1 && (
+            <button type="button" onClick={half} aria-label={`Metade da ${chosen.name}`} className="min-h-11 self-start rounded-full bg-card px-4 text-sm font-semibold text-brand hover:brightness-95">
+              Metade
+            </button>
+          )}
           {partOn && (
             <label className="flex flex-col gap-1 text-sm">
               <span aria-hidden="true" className="font-medium">Quanto é da {chosen.name}?</span>
