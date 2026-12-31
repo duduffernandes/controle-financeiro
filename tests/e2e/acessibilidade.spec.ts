@@ -28,6 +28,8 @@ test.beforeAll(async () => {
 
 for (const theme of ['light', 'dark'] as const) {
   test(`acessibilidade das telas (${theme === 'light' ? 'claro' : 'escuro'})`, async ({ page }) => {
+    // Passa por todas as telas num teste só: no CI (máquina mais lenta) 30 s não bastam
+    test.setTimeout(180_000)
     await page.emulateMedia({ colorScheme: theme })
     await page.goto('./')
     await audit(page, 'entrar')
