@@ -26,6 +26,8 @@ export function Carrossel({ label, slides, cols = 2, inner = false }: {
     if (!el) return
     const measure = () => {
       const shown = Array.from({ length: perView() }, (_, k) => el.children[active + k]).filter((c): c is HTMLElement => c instanceof HTMLElement)
+      // Com mais de uma por vez, as caixas ficam lado a lado com a mesma altura (a mais alta manda)
+      if (perView() > 1) { setHeight(null); return }
       setHeight(shown.length ? Math.max(...shown.map((c) => c.offsetHeight)) + 10 : null) // +10: a sombra do cartão não é cortada
     }
     measure()
@@ -60,12 +62,12 @@ export function Carrossel({ label, slides, cols = 2, inner = false }: {
   const controls = n > 1 ? (n > 2 ? (cols === 3 && n === 3 ? 'lg:hidden' : '') : 'md:hidden') : 'hidden'
 
   return (
-    <section aria-label={label} aria-roledescription="carrossel" role={inner ? 'group' : undefined} className="flex min-w-0 flex-col gap-2">
+    <section aria-label={label} aria-roledescription="carrossel" role={inner ? 'group' : undefined} className="flex min-w-0 flex-col gap-4">
       <div ref={ref} onScroll={onScroll} style={height !== null ? { height } : undefined}
-        className="relative flex snap-x overflow-y-hidden snap-mandatory items-start gap-3 overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        className="relative flex snap-x overflow-y-hidden snap-mandatory items-start gap-3 overflow-x-auto md:items-stretch md:pb-2.5 overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {slides.map((s, i) => (
           <div key={s.key} role="group" aria-roledescription="slide" aria-label={`${i + 1} de ${n}: ${s.name}`}
-            className={`w-full min-w-0 shrink-0 snap-start md:w-[calc(50%-0.375rem)] ${cols === 3 ? 'lg:w-[calc((100%-1.5rem)/3)]' : ''}`}>
+            className={`flex w-full min-w-0 shrink-0 snap-start flex-col md:w-[calc(50%-0.375rem)] ${cols === 3 ? 'lg:w-[calc((100%-1.5rem)/3)]' : ''}`}>
             {s.node}
           </div>
         ))}

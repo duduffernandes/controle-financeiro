@@ -108,8 +108,12 @@ export interface Column {
 
 const TONE = { ok: 'var(--color-ok)', warn: 'var(--color-warn)', bad: 'var(--color-bad)', brand: 'var(--color-brand)', chart: 'var(--color-chart)' }
 
-export function ColumnChart({ columns, average, caption, height = 150, labels = false }: {
+export function ColumnChart({ columns, average, max: maxLine = null, legend = false, caption, height = 150, labels = false }: {
   columns: Column[]; average: { cents: Cents; label: string } | null; caption: string; height?: number
+  /** Linha laranja do maior mês (regra da barra com alvo) */
+  max?: { cents: Cents; label: string } | null
+  /** Legenda das cores verde/laranja/vermelho */
+  legend?: boolean
   /** Valor curto em cima de cada barra */
   labels?: boolean
 }) {
@@ -125,7 +129,7 @@ export function ColumnChart({ columns, average, caption, height = 150, labels = 
   const bottom = 24
   const plotW = width - left - 8
   const plotH = height - top - bottom
-  const max = niceMax(Math.max(1, ...columns.map((c) => c.cents ?? 0), average?.cents ?? 0))
+  const max = niceMax(Math.max(1, ...columns.map((c) => c.cents ?? 0), average?.cents ?? 0, maxLine?.cents ?? 0))
   const lowest = Math.min(0, ...columns.map((c) => c.cents ?? 0))
   const min = lowest < 0 ? -niceMax(-lowest) : 0
   const band = plotW / Math.max(1, columns.length)
@@ -168,6 +172,7 @@ export function ColumnChart({ columns, average, caption, height = 150, labels = 
                 className={`${go ? 'cursor-pointer' : 'cursor-default'} outline-none`}>
                 <rect x={left + band * i} y={top - (showLabels ? 18 : 0)} width={band} height={plotH + bottom + (showLabels ? 18 : 0)} fill="transparent" />
                 {path && <path d={path} fill={fill(c)} opacity={active === null || active === i ? 1 : 0.55} />}
+                {path && c.highlight && c.tone && <path d={path} fill="none" stroke="var(--color-ink)" strokeWidth="1.5" />}
                 {active === i && <rect x={left + band * i + 1} y={top - 2} width={band - 2} height={plotH + 4} fill="none" stroke="var(--color-accent)" strokeWidth="2" rx="6" />}
               </g>
             )
@@ -195,6 +200,11 @@ export function ColumnChart({ columns, average, caption, height = 150, labels = 
               <line x1={left} x2={width - 8} y1={y(average.cents)} y2={y(average.cents)} stroke="var(--color-muted)" strokeWidth="1.5" strokeDasharray="6 4" />
             </g>
           )}
+          {maxLine && (
+            <g pointerEvents="none">
+              <line x1={left} x2={width - 8} y1={y(maxLine.cents)} y2={y(maxLine.cents)} stroke="var(--color-warn)" strokeWidth="1.5" strokeDasharray="6 4" />
+            </g>
+          )}
         </svg>
         {act && (
           <div role="status" className="pointer-events-none absolute z-10 -translate-x-1/2 rounded-lg border border-line bg-card px-2 py-1 text-sm shadow"
@@ -210,6 +220,19 @@ export function ColumnChart({ columns, average, caption, height = 150, labels = 
           {average.label}: <span className="num">{hide ? 'R$ •••' : formatCents(average.cents)}</span>
         </p>
       )}
+      {maxLine && (
+        <p className="flex items-center gap-2 text-xs font-semibold text-warn">
+          <svg width="22" height="6" aria-hidden="true"><line x1="0" x2="22" y1="3" y2="3" stroke="var(--color-warn)" strokeWidth="1.5" strokeDasharray="6 4" /></svg>
+          {maxLine.label}: <span className="num">{hide ? 'R$ •••' : formatCents(maxLine.cents)}</span>
+        </p>
+      )}
+      {legend && (
+        <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+          <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="size-2.5 rounded-sm bg-ok" />Até a média</span>
+          <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="size-2.5 rounded-sm bg-warn" />Acima da média</span>
+          <span className="inline-flex items-center gap-1"><span aria-hidden="true" className="size-2.5 rounded-sm bg-bad" />Maior mês</span>
+        </p>
+      )}
       <figcaption id={`${id}-cap`} className="sr-only">{caption}</figcaption>
       <TableToggle caption={caption}>
         <table className="w-full text-sm">
@@ -218,6 +241,7 @@ export function ColumnChart({ columns, average, caption, height = 150, labels = 
           <tbody className="divide-y divide-line">
             {columns.map((c) => <tr key={c.key}><td className="py-1">{c.label}{c.note ? ` (${c.note})` : ''}</td><td className="num text-right">{fmt(c.cents)}</td></tr>)}
             {average && <tr><td className="py-1">{average.label}</td><td className="num text-right">{fmt(average.cents)}</td></tr>}
+            {maxLine && <tr><td className="py-1">{maxLine.label}</td><td className="num text-right">{fmt(maxLine.cents)}</td></tr>}
           </tbody>
         </table>
       </TableToggle>

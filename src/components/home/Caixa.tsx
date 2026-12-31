@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useMedia } from '../../lib/useMedia'
 import { Link } from 'react-router'
 import type { TargetBar } from '../../domain/targetBar'
 import type { Cents } from '../../lib/money'
@@ -39,10 +40,10 @@ export function Caixa({ id, icon, title, badge, children, details, detailsTitle,
 }) {
   const [open, setOpen] = useState(false)
   return (
-    <section aria-labelledby={id} className="flex min-h-full min-w-0 flex-col gap-3 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] md:p-5">
-      <div className="flex min-w-0 items-center justify-between gap-2">
-        <h3 id={id} className="flex min-w-0 items-center gap-2 text-sm font-semibold text-muted">
-          <Icon name={icon} size={18} className="shrink-0 text-brand" /><span className="truncate">{title}</span>
+    <section aria-labelledby={id} className="flex min-h-full min-w-0 flex-1 flex-col gap-4 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] md:p-5">
+      <div className="flex min-w-0 items-start justify-between gap-2">
+        <h3 id={id} className="flex min-h-7 min-w-0 items-center gap-2 text-sm font-semibold text-muted">
+          <Icon name={icon} size={18} className="shrink-0 text-brand" /><span className="min-w-0 break-words">{title}</span>
         </h3>
         {badge && <span className="shrink-0">{badge}</span>}
       </div>
@@ -74,10 +75,10 @@ export function Bloco({ label, cents, text, tone = 'plain', icon, to }: {
   const body = (
     <>
       <span className="flex items-center gap-1 text-xs text-muted">{icon && <Icon name={icon} size={13} className="shrink-0" />}{label}</span>
-      <span className={`num whitespace-nowrap text-sm font-bold sm:text-base ${TEXT[tone]}`}>{cents !== undefined ? <Money cents={cents} /> : text}</span>
+      <span className={`num whitespace-nowrap text-[clamp(0.75rem,10.5cqi,1rem)] font-bold ${TEXT[tone]}`}>{cents !== undefined ? <Money cents={cents} /> : text}</span>
     </>
   )
-  const cls = `flex min-w-0 flex-col gap-0.5 rounded-2xl px-3 py-2 ${TONES[tone]}`
+  const cls = `@container flex min-w-0 flex-col justify-center gap-1 rounded-2xl px-3 py-2.5 ${TONES[tone]}`
   return to ? <Link to={to} className={`${cls} transition hover:brightness-95`}>{body}</Link> : <div className={cls}>{body}</div>
 }
 
@@ -87,7 +88,7 @@ const MARK = { media: 'média', max: 'máx', novoMax: 'novo máx' } as const
 /** Barra única com alvo que anda (verde até a média, laranja até o máximo, vermelho = novo máximo). */
 export function BarraAlvo({ bar, label }: { bar: TargetBar; label: string }) {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-1.5">
       <div role="img" aria-label={`${label}${bar.mark ? `: ${bar.tone === 'ok' ? 'abaixo da média' : bar.tone === 'warn' ? 'acima da média, abaixo do máximo' : 'novo máximo'}` : ''}`}
         className="relative h-2.5 rounded-full bg-card2">
         <span className={`absolute inset-y-0 left-0 rounded-full ${BAR[bar.tone]}`} style={{ width: `${bar.fillPct}%` }} />
@@ -103,4 +104,45 @@ export function BarraAlvo({ bar, label }: { bar: TargetBar; label: string }) {
 /** Valor grande das caixas (R$ pequeno, reais grandes, centavos pequenos). */
 export function Valor({ cents, tone }: { cents: Cents; tone?: 'bad' | 'ok' | undefined }) {
   return <p className={`leading-none ${tone ? TEXT[tone] : ''}`}><Money cents={cents} size="tile" /></p>
+}
+
+/**
+ * Lista que se ajusta à altura da linha (computador): mostra só as linhas que cabem ao lado das outras caixas,
+ * nunca menos de `min` nem mais de `max`; quem chama mostra o resto em "+N". No celular (uma caixa por vez) mostra `max`.
+ * Cada linha da lista leva `data-fit-row`.
+ */
+export function FitArea({ total, min = 3, max = 6, rowRem, moreRem = 1.75, children }: {
+  total: number; min?: number; max?: number
+  /** Altura aproximada de uma linha (com o espaço entre elas), usada até a primeira medição */
+  rowRem: number; moreRem?: number
+  children: (n: number) => ReactNode
+}) {
+  const wide = useMedia('(min-width: 768px)')
+  const ref = useRef<HTMLDivElement>(null)
+  const most = Math.min(total, max)
+  const [n, setN] = useState(most)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!wide || !el) { setN(most); return }
+    const calc = () => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+      const rows = el.querySelectorAll<HTMLElement>('[data-fit-row]')
+      const [r0, r1] = [rows[0], rows[1]]
+      const row = r0 && r1 ? r1.offsetTop - r0.offsetTop : r0 ? r0.offsetHeight : rowRem * rem
+      const fitAll = Math.floor(el.clientHeight / row)
+      const fit = fitAll >= total ? total : Math.floor((el.clientHeight - moreRem * rem) / row)
+      setN(Math.min(most, Math.max(Math.min(min, total), fit)))
+    }
+    calc()
+    const ro = new ResizeObserver(calc)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [wide, total, most, min, rowRem, moreRem])
+  if (!wide) return <>{children(most)}</>
+  const least = Math.min(min, total)
+  return (
+    <div ref={ref} className="relative flex-1" style={{ minHeight: `${least * rowRem + (total > least ? moreRem : 0)}rem` }}>
+      <div className="absolute inset-x-0 top-0">{children(n)}</div>
+    </div>
+  )
 }

@@ -46,7 +46,7 @@ export function LinhaContas({ meId, at, isCurrent, money, loading }: { meId: str
         details={<SaldoContas meId={meId} at={at} isCurrent={isCurrent} bank={money.bank} available={money.available} billsDue={money.billsDue} saved={money.saved} alwaysOpen />}>
         <div>
           <Valor cents={money.bank} tone={money.bank < 0 ? 'bad' : undefined} />
-          <p className="mt-1 text-sm text-muted">{isCurrent ? 'conta corrente' : `no fim de ${mes}`}</p>
+          <p className="mt-2 text-sm text-muted">{isCurrent ? 'conta corrente' : `no fim de ${mes}`}</p>
         </div>
         {isCurrent && (
           <div className="grid grid-cols-2 gap-2">
@@ -71,7 +71,7 @@ export function LinhaContas({ meId, at, isCurrent, money, loading }: { meId: str
         detailsTitle={`Fluxo de ${mes}`}>
         <div>
           <p className={`leading-none ${result < 0 ? 'text-bad' : ''}`}><span aria-hidden="true" className="text-xl font-extrabold">{result < 0 ? '−' : '+'}</span><Money cents={Math.abs(result)} size="tile" /></p>
-          <p className="mt-1 text-sm text-muted">{result < 0 ? 'saiu mais do que entrou' : 'entrou mais do que saiu'}{isCurrent ? ` até o dia ${Number(at.slice(8, 10))}` : ''}</p>
+          <p className="mt-2 text-sm text-muted">{result < 0 ? 'saiu mais do que entrou' : 'entrou mais do que saiu'}{isCurrent ? ` até o dia ${Number(at.slice(8, 10))}` : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-2">
           <Bloco label="Entradas" icon="up" cents={money.flow.income} tone="ok" to={`/lancamentos?origem=conta&mes=${month}`} />
@@ -87,7 +87,7 @@ export function LinhaContas({ meId, at, isCurrent, money, loading }: { meId: str
         projected={money.projection.projected} monthName={monthLabel(month)} endDay={endDay} vs={money.projectedVs} isCurrent usesPlans={money.usesPlans} alwaysOpen />}>
       <div>
         <Valor cents={money.projection.projected} tone={money.projection.projected < 0 ? 'bad' : undefined} />
-        <p className="mt-1 text-sm text-muted">no fim do mês ({endDay})</p>
+        <p className="mt-2 text-sm text-muted">no fim do mês ({endDay})</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Bloco label="+ A receber" cents={money.projection.expectedIncome} tone="ok" />

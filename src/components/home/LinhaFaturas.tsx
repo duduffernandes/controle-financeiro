@@ -24,7 +24,7 @@ export function LinhaFaturas({ meId, today, at, isCurrent }: { meId: string; tod
           badge={<Delta vs={s.vs} goodWhen="down" compact />} detailsTitle={`Cartão ${card.nickname}`}
           details={<CartaoDetalhes card={card} s={s} closed={closed} open={open} accounts={accounts} isCurrent={isCurrent} />}>
           <div>
-            <p className="text-sm text-muted">{isCurrent ? 'Fatura aberta' : `Fatura de ${monthLabel(s.month).toLowerCase()}`}</p>
+            <p className="mb-2 text-sm text-muted">{isCurrent ? 'Fatura aberta' : `Fatura de ${monthLabel(s.month).toLowerCase()}`}</p>
             <Valor cents={s.total} />
           </div>
           <BarraAlvo bar={targetBar(s.total, s.fullAverage, max)} label={`Fatura do ${card.nickname} contra a média e o máximo`} />
@@ -53,12 +53,17 @@ export function LinhaFaturas({ meId, today, at, isCurrent }: { meId: string; tod
     const total = list.reduce((t, x) => t + x.s.total, 0)
     const firstClosed = list.find((x) => x.closed.length > 0)
     slides.push({ key: 'total', name: 'Total', node: (
-      <Caixa id="cx-faturas-total" icon="receipt" title="Total das faturas"
-        badge={firstClosed?.closed[0] ? <span className="rounded-full bg-warn-bg px-2.5 py-1 text-xs font-bold text-warn">{firstClosed.card.nickname} fechada · vence {ddmm(firstClosed.closed[0].due)}</span> : undefined}>
+      <Caixa id="cx-faturas-total" icon="receipt" title="Total das faturas">
         <div>
           <Valor cents={total} />
-          <p className="mt-1 text-sm text-muted">{isCurrent ? 'em aberto' : `em ${monthLabel(list[0]?.s.month ?? '').toLowerCase()}`} nos {list.length} cartões</p>
+          <p className="mt-2 text-sm text-muted">{isCurrent ? 'em aberto' : `em ${monthLabel(list[0]?.s.month ?? '').toLowerCase()}`} nos {list.length} cartões</p>
         </div>
+        {firstClosed?.closed[0] && (
+          <p className="flex items-center gap-1.5 rounded-2xl bg-warn-bg px-3 py-2 text-sm text-ink">
+            <Icon name="risk" size={16} className="shrink-0 text-warn" />
+            <span>{firstClosed.card.nickname}: fatura fechada · Vence {ddmm(firstClosed.closed[0].due)}</span>
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-2">
           {list.map((x) => <Bloco key={x.card.id} label={x.card.nickname} icon="card" cents={x.s.total} />)}
         </div>
