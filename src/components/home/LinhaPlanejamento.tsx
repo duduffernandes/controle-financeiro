@@ -13,17 +13,42 @@ import { Money } from '../Money'
 import { Progress } from '../plan/common'
 import { useToast } from '../Toast'
 import { Bloco, Caixa, LinhaInicio, Valor } from './Caixa'
+import { PessoaChip } from '../ajustes/Pessoas'
+import { useAReceber, type AReceberData } from '../casa/useAReceber'
+import { monthOf } from '../../lib/months'
 
 const MES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
 const SHOW = 8
 
 /** Linha "Planejamento": Próximos 30 dias (com ✓ Paguei nas contas), Orçamento do mês e Meta mais próxima. */
 export function LinhaPlanejamento({ meId, today, upcoming, isCurrent }: { meId: string; today: string; upcoming: Upcoming[]; isCurrent: boolean }) {
+  const ar = useAReceber(meId, monthOf(today))
   const slides: Slide[] = []
   if (isCurrent) slides.push({ key: 'dias30', name: 'Próximos 30 dias', node: <Proximos items={upcoming} /> })
   slides.push({ key: 'orcamento', name: 'Orçamento', node: <Orcamento today={today} /> })
   slides.push({ key: 'meta', name: 'Meta', node: <Meta meId={meId} today={today} /> })
+  // "A receber": só aparece quando alguém deve algo (só a própria pessoa vê)
+  if (ar.totalOpen > 0) slides.push({ key: 'receber', name: 'A receber', node: <AReceberCaixa ar={ar} /> })
   return <LinhaInicio id="linha-plan" title="Planejamento" link={{ to: '/planejar', text: 'Ver em Planejamento' }} slides={slides} />
+}
+
+function AReceberCaixa({ ar }: { ar: AReceberData }) {
+  return (
+    <Caixa id="cx-receber" icon="users" title="A receber"
+      footer={<Link to="/casa?aba=receber" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline">Ver em Casa ›</Link>}>
+      <Valor cents={ar.totalOpen} />
+      <p className="text-sm text-muted">de {ar.owing.length} {ar.owing.length === 1 ? 'pessoa' : 'pessoas'} · não conta nos seus gastos</p>
+      <ul className="flex flex-col divide-y divide-line">
+        {ar.owing.slice(0, 4).map(({ person, m }) => (
+          <li key={person.id} className="flex min-h-11 items-center gap-2 py-1">
+            <PessoaChip person={person} size={28} />
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">{person.name}</span>
+            <Money cents={m.due} className="shrink-0 text-sm font-bold" />
+          </li>
+        ))}
+      </ul>
+    </Caixa>
+  )
 }
 
 function Proximos({ items }: { items: Upcoming[] }) {

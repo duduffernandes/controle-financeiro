@@ -98,6 +98,7 @@ export async function deleteMyData(client: Client, me: string): Promise<void> {
     ['importações', () => client.from('import_batches').delete().eq('owner_id', me)],
     ['cartões', () => client.from('cards').delete().eq('owner_id', me)],
     ['contas', () => client.from('accounts').delete().eq('owner_id', me)],
+    ['pessoas (A receber)', () => client.from('people').delete().eq('owner_id', me)],
   ]
   for (const [label, run] of steps) {
     const { error } = await run()

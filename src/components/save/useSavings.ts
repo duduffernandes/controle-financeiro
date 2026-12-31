@@ -3,6 +3,7 @@ import { labelOf } from '../../domain/categoryTree'
 import { toTx, useCategories, useHouseholdExpenses, useSuggestionActions, useTransactions } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
 import { futureInstallments } from '../../domain/planning'
+import { personShare } from '../../domain/receivables'
 import { buildSavings, realized, type Saving, type SpendItem } from '../../domain/savings'
 import { todayInSaoPaulo } from '../../lib/dates'
 import { monthOf, shiftMonth, type YearMonth } from '../../lib/months'
@@ -30,8 +31,11 @@ export function useSavings(view: SaveView) {
         dataMonths.add(monthOf(t.date))
         if (t.kind === 'income') incomeByMonth.set(monthOf(t.date), (incomeByMonth.get(monthOf(t.date)) ?? 0) + t.amount_cents)
         if (t.scope !== 'personal' || (t.kind !== 'expense' && t.kind !== 'refund')) continue
+        // "A receber": só a minha parte entra nas sugestões de economia
+        const mine = t.amount_cents - personShare({ kind: t.kind, amountCents: t.amount_cents, personId: t.person_id, personCents: t.person_cents })
+        if (mine <= 0) continue
         items.push({
-          id: t.id, date: t.date, cents: t.kind === 'refund' ? -t.amount_cents : t.amount_cents, description: t.description,
+          id: t.id, date: t.date, cents: t.kind === 'refund' ? -mine : mine, description: t.description,
           categoryId: t.category_id, installment: t.installment_total !== null, outsideAverage: t.outside_average,
         })
       }

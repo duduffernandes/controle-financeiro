@@ -45,3 +45,11 @@ describe('contas fixas encontradas no extrato', () => {
     expect([...notBillCategories(cats)].sort()).toEqual(['i', 'm'])
   })
 })
+
+describe('A receber nas contas fixas', () => {
+  it('conta toda da outra pessoa não vira sugestão; parte usa só o meu valor', () => {
+    const two = (p: Partial<Tx>) => [tx('2026-11-10', 12000, 'ESCOLA EXEMPLO', p), tx('2026-12-10', 12000, 'ESCOLA EXEMPLO', p)]
+    expect(suggestBills(two({ personId: 'mae' }), [], new Set(), today)).toEqual([])
+    expect(suggestBills(two({ personId: 'mae', personCents: 2000 }), [], new Set(), today)[0]?.amountCents).toBe(10000)
+  })
+})

@@ -3,6 +3,7 @@ import type { IsoDate } from '../lib/dates'
 import type { Cents } from '../lib/money'
 import { monthOf, shiftMonth } from '../lib/months'
 import { labelOf, type CatLite } from './categoryTree'
+import { mineOnly } from './receivables'
 import { merchantKey } from './suggest'
 import type { Tx } from './types'
 
@@ -27,7 +28,7 @@ export function suggestBills(
   const from = shiftMonth(monthOf(today), -(MONTHS - 1))
   const known = new Set(bills.map((b) => merchantKey(b.description)).filter(Boolean))
   const groups = new Map<string, Tx[]>()
-  for (const t of txs) {
+  for (const t of mineOnly(txs)) {
     if (t.kind !== 'expense' || t.cardId !== null || t.accountId === null || t.installmentTotal !== null) continue
     if (monthOf(t.date) < from || t.date > today) continue
     if ((t.categoryId !== null && skipCategories.has(t.categoryId)) || NOT_A_BILL.test(t.description)) continue

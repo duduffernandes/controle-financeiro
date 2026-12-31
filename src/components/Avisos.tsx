@@ -5,6 +5,7 @@ import { toTx, useAccounts, useCards, useCategories, useCommentCounts, useHouseh
 import { useViewer } from '../data/viewer'
 import { importReminders } from '../domain/importReminders'
 import { installmentEndingsIn, txMonthFor } from '../domain/installmentView'
+import { useAReceber } from './casa/useAReceber'
 import { monthLabel, monthOf, shiftMonth } from '../lib/months'
 import { useBudgetAlerts, useHomeMoney } from '../data/homeMoney'
 import { labelOf } from '../domain/categoryTree'
@@ -53,8 +54,20 @@ export function useNotices() {
     return { month, ...r, nextMonthName: monthLabel(shiftMonth(month, 1)).replace(/ de \d{4}$/, '').toLowerCase() }
   }, [txs.data, cards.data, today])
 
+  // "A receber": do dia 1º ao 5, quem ainda deve algo do mês que fechou (o que pagou neste mês já abate)
+  const ar = useAReceber(meId, monthOf(today))
+  const receivable = useMemo(() => {
+    const closed = shiftMonth(monthOf(today), -1)
+    return {
+      month: closed, day: Number(today.slice(8, 10)),
+      monthName: monthLabel(closed).replace(/ de \d{4}$/, '').toLowerCase(),
+      names: ar.list.filter((x) => x.m.previous - x.m.received > 0).map((x) => x.person.name),
+    }
+  }, [ar.list, today])
+
   const notices = useMemo(() => buildNotices({
     installmentEnd,
+    receivable,
     upcoming: money.upcoming,
     budgets: budgets.map(({ b, st }) => ({
       id: b.id, name: `${labelOf(categories.data ?? [], b.category_id)}${b.scope === 'household' ? ' (Casa)' : ''}`,
@@ -70,7 +83,7 @@ export function useNotices() {
       today,
     }),
     disputes,
-  }), [installmentEnd, disputes, money.upcoming, budgets, txs.data, categories.data, money.shortfall, cards.data, accounts.data, batches.data, today])
+  }), [installmentEnd, receivable, disputes, money.upcoming, budgets, txs.data, categories.data, money.shortfall, cards.data, accounts.data, batches.data, today])
   const v = visibleNotices(notices, prefs.muted, prefs.seen, today)
   return {
     ...v, loading: loading || prefs.loading,

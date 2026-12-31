@@ -4,6 +4,7 @@
  * valores a até 35% da mediana. Fica de fora parcela, receita e as categorias puladas (Investimentos, Mercado).
  */
 import { daysInMonth, type IsoDate } from '../lib/dates'
+import { mineOnly } from './receivables'
 import type { Cents } from '../lib/money'
 import { monthOf, shiftMonth, type YearMonth } from '../lib/months'
 import { SERVICES, UTILITY_RE } from './savings'
@@ -86,7 +87,7 @@ export function detectRecurring(input: RecurringInput): RecurringItem[] {
   const label = input.categoryLabel ?? (() => '')
   const from = shiftMonth(monthOf(today), -(WINDOW - 1))
   const groups = new Map<string, Tx[]>()
-  for (const t of input.txs) {
+  for (const t of mineOnly(input.txs)) {
     if (t.kind !== 'expense' || t.installmentTotal !== null || t.date > today || monthOf(t.date) < from) continue
     if (t.categoryId !== null && skip.has(t.categoryId)) continue
     const key = merchantKey(t.description)

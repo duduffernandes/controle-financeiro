@@ -15,6 +15,7 @@ export const NOTICE_TYPES = [
   { key: 'review', label: 'Lançamentos a revisar' },
   { key: 'dispute', label: 'Gasto da casa contestado' },
   { key: 'installment', label: 'Compras parceladas que terminam' },
+  { key: 'receivable', label: 'Mandar o resumo do “A receber”' },
 ] as const
 export type NoticeType = (typeof NOTICE_TYPES)[number]['key']
 
@@ -48,6 +49,8 @@ export function buildNotices(p: {
   disputes?: { transactionId: string; description: string; by: string }[]
   /** Compras parceladas cuja última parcela é deste mês (`installmentEndingsIn`) e o nome do mês seguinte */
   installmentEnd?: { month: string; count: number; freedCents: Cents; nextMonthName: string } | null
+  /** "A receber": mês que fechou, quem ainda deve e o dia de hoje (o aviso vale do dia 1º ao 5) */
+  receivable?: { month: string; monthName: string; names: string[]; day: number } | null
 }): Notice[] {
   const danger: Notice[] = []
   if (p.shortfall) {
@@ -82,6 +85,12 @@ export function buildNotices(p: {
   }
   for (const d of p.disputes ?? []) {
     risk.push({ key: `dispute:${d.transactionId}`, type: 'dispute', tone: 'risk', title: `${d.by} contestou: ${d.description}`, href: `/casa?aba=lancamentos&gasto=${d.transactionId}` })
+  }
+  const rc = p.receivable
+  if (rc && rc.names.length > 0 && rc.day >= 1 && rc.day <= 5) {
+    const names = rc.names.length === 1 ? rc.names[0] : `${rc.names.slice(0, -1).join(', ')} e ${rc.names[rc.names.length - 1] ?? ''}`
+    risk.push({ key: `receivable:${rc.month}`, type: 'receivable', tone: 'risk', href: `/casa?aba=receber&mes=${rc.month}`,
+      title: `${rc.monthName.charAt(0).toUpperCase()}${rc.monthName.slice(1)} fechou: mande o resumo para ${names ?? ''}` })
   }
   if (p.toReview > 0) risk.push({ key: 'review', type: 'review', tone: 'risk', title: `${p.toReview} ${p.toReview === 1 ? 'lançamento' : 'lançamentos'} a revisar`, href: '/lancamentos?revisar=1' })
   const good: Notice[] = []

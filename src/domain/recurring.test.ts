@@ -92,3 +92,11 @@ describe('compras que se repetem (Recorrentes)', () => {
     expect(run(monthly(['2026-03', '2026-04', '2026-05'], 5, 1000, 'LOJA X'))).toEqual([])
   })
 })
+
+describe('A receber nos recorrentes', () => {
+  it('cobrança toda da outra pessoa não é recorrente minha; parte usa só o meu valor', () => {
+    expect(run(monthly(['2026-10', '2026-11', '2026-12'], 8, 4990, 'PLANO CELULAR EXEMPLO', { personId: 'mae' }))).toEqual([])
+    const [r] = run(monthly(['2026-10', '2026-11', '2026-12'], 8, 10000, 'INTERNET EXEMPLO', { personId: 'mae', personCents: 4000 }))
+    expect(r).toMatchObject({ latest: 6000, last: [6000, 6000, 6000] })
+  })
+})

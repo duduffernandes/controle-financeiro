@@ -128,3 +128,29 @@ describe('entradas previstas na cópia', () => {
     expect(plan.insert.income_plans).toEqual([{ id: 'i1', owner_id: ME, description: 'Salário', amount_cents: 100, varies: false, day: 5, account_id: null, archived: false }])
   })
 })
+
+describe('cópia com "A receber"', () => {
+  it('guarda as pessoas e a pessoa do lançamento e da regra', () => {
+    const b = buildBackup(ME, {
+      people: [{ id: 'p1', owner_id: ME, name: 'Mãe Exemplo', color: 'pink', archived: false, household_id: 'h' }],
+      transactions: [{ id: 't1', owner_id: ME, person_id: 'p1', person_cents: 800 }],
+      category_rules: [{ id: 'r1', owner_id: ME, pattern: 'x', person_id: 'p1' }],
+    }, new Date(0))
+    expect(b.data.people).toEqual([{ id: 'p1', owner_id: ME, name: 'Mãe Exemplo', color: 'pink', archived: false }])
+    expect(b.data.transactions[0]).toMatchObject({ person_id: 'p1', person_cents: 800 })
+    expect(b.data.category_rules[0]).toMatchObject({ person_id: 'p1' })
+  })
+  it('restaurar: pessoa com o mesmo nome já existente é reaproveitada (sem duplicar)', () => {
+    const b = buildBackup(ME, {
+      people: [{ id: 'p-old', owner_id: ME, name: 'Mãe Exemplo', color: 'pink', archived: false }],
+      transactions: [{ id: 't1', owner_id: ME, person_id: 'p-old', fingerprint: 'f1' }],
+      category_rules: [{ id: 'r1', owner_id: ME, pattern: 'x', person_id: 'p-old' }],
+    }, new Date(0))
+    const current = empty()
+    current.people = [{ id: 'p-new', owner_id: ME, name: 'mãe exemplo' }]
+    const plan = planRestore(b, current, ME)
+    expect(plan.insert.people).toEqual([])
+    expect(plan.insert.transactions[0]?.person_id).toBe('p-new')
+    expect(plan.insert.category_rules[0]?.person_id).toBe('p-new')
+  })
+})

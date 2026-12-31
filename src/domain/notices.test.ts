@@ -76,7 +76,7 @@ describe('avisos vistos e desligados', () => {
   })
   it('cada aviso tem um tipo nomeado', () => {
     expect(all.map((n) => n.type)).toEqual(['bill', 'budget', 'review'])
-    expect(NOTICE_TYPES.map((t) => t.key)).toEqual(['shortfall', 'bill', 'invoice', 'budget', 'import', 'review', 'dispute', 'installment'])
+    expect(NOTICE_TYPES.map((t) => t.key)).toEqual(['shortfall', 'bill', 'invoice', 'budget', 'import', 'review', 'dispute', 'installment', 'receivable'])
   })
   it('desligados somem; vistos neste mês saem dos "novos"; no mês seguinte voltam', () => {
     const first = all[0]
@@ -99,5 +99,23 @@ describe('parcelas que terminam', () => {
   })
   it('sem nenhuma terminando, nada', () => {
     expect(buildNotices({ upcoming: [], budgets: [], toReview: 0, closedInvoices: [], installmentEnd: { month: '2026-12', count: 0, freedCents: 0, nextMonthName: 'janeiro' } })).toEqual([])
+  })
+})
+
+describe('aviso do A receber', () => {
+  const base = { upcoming: [], budgets: [], toReview: 0, closedInvoices: [] }
+  it('do dia 1º ao 5: mande o resumo do mês que fechou', () => {
+    const n = buildNotices({ ...base, receivable: { month: '2026-12', monthName: 'dezembro', names: ['Mãe Exemplo', 'Irmã Exemplo'], day: 3 } })
+    expect(n).toEqual([{ key: 'receivable:2026-12', type: 'receivable', tone: 'risk', href: '/casa?aba=receber&mes=2026-12',
+      title: 'Dezembro fechou: mande o resumo para Mãe Exemplo e Irmã Exemplo' }])
+    expect(buildNotices({ ...base, receivable: { month: '2026-12', monthName: 'dezembro', names: ['A', 'B', 'C'], day: 1 } })[0]?.title)
+      .toBe('Dezembro fechou: mande o resumo para A, B e C')
+  })
+  it('do dia 6 em diante, ou sem ninguém devendo, nada', () => {
+    expect(buildNotices({ ...base, receivable: { month: '2026-12', monthName: 'dezembro', names: ['Mãe Exemplo'], day: 6 } })).toEqual([])
+    expect(buildNotices({ ...base, receivable: { month: '2026-12', monthName: 'dezembro', names: [], day: 2 } })).toEqual([])
+  })
+  it('o tipo pode ser desligado em Ajustes', () => {
+    expect(NOTICE_TYPES.map((t) => t.key)).toContain('receivable')
   })
 })

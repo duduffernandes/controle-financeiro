@@ -100,3 +100,18 @@ export function shareText(name: string, monthName: string, items: readonly Share
   lines.push(`Total: ${formatCents(total)}`)
   return lines.join('\n')
 }
+
+/**
+ * Só a MINHA parte dos lançamentos (para recorrentes, contas fixas e sugestões): gasto todo de outra pessoa
+ * sai; com só uma parte, o valor vira o que sobra para mim.
+ */
+export function mineOnly<T extends ShareInput>(txs: readonly T[]): T[] {
+  const out: T[] = []
+  for (const t of txs) {
+    const share = personShare(t)
+    if (share === 0) { out.push(t); continue }
+    const mine = t.amountCents - share
+    if (mine > 0) out.push({ ...t, amountCents: mine })
+  }
+  return out
+}

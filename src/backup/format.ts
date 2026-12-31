@@ -16,12 +16,13 @@ export const TABLES = {
   accounts: ['id', 'owner_id', 'institution', 'nickname', 'type', 'reference_balance_cents', 'reference_date', 'archived', 'overdraft_limit_cents'],
   cards: ['id', 'owner_id', 'institution', 'nickname', 'last4', 'closing_day', 'due_day', 'payment_account_id', 'archived', 'credit_limit_cents'],
   income_plans: ['id', 'owner_id', 'description', 'amount_cents', 'varies', 'day', 'account_id', 'archived'],
+  people: ['id', 'owner_id', 'name', 'color', 'archived'],
   import_batches: ['id', 'owner_id', 'account_id', 'card_id', 'format', 'bank', 'period_start', 'period_end', 'row_count'],
   transactions: ['id', 'owner_id', 'kind', 'scope', 'date', 'amount_cents', 'account_id', 'card_id', 'transfer_account_id', 'direction',
     'category_id', 'description', 'original_description', 'notes', 'installment_group_id', 'installment_number', 'installment_total',
-    'outside_average', 'import_batch_id', 'external_id', 'fingerprint', 'needs_review', 'invoice_due'],
+    'outside_average', 'import_batch_id', 'external_id', 'fingerprint', 'needs_review', 'invoice_due', 'person_id', 'person_cents'],
   expense_comments: ['id', 'transaction_id', 'author_id', 'kind', 'body', 'created_at'],
-  category_rules: ['id', 'owner_id', 'pattern', 'category_id', 'scope', 'kind', 'use_count', 'last_used_at'],
+  category_rules: ['id', 'owner_id', 'pattern', 'category_id', 'scope', 'kind', 'person_id', 'use_count', 'last_used_at'],
   import_templates: ['id', 'owner_id', 'name', 'config'],
   household_settlements: ['id', 'from_id', 'to_id', 'amount_cents', 'date', 'note', 'created_by'],
   budgets: ['id', 'scope', 'owner_id', 'category_id', 'limit_cents'],
@@ -37,7 +38,7 @@ export const TABLE_ORDER = Object.keys(TABLES) as TableName[]
 export type BackupData = Record<TableName, Row[]>
 
 export const TABLE_LABEL: Record<TableName, string> = {
-  categories: 'categorias', accounts: 'contas', cards: 'cartões', income_plans: 'entradas previstas', import_batches: 'importações', transactions: 'lançamentos',
+  categories: 'categorias', accounts: 'contas', cards: 'cartões', income_plans: 'entradas previstas', people: 'pessoas (A receber)', import_batches: 'importações', transactions: 'lançamentos',
   expense_comments: 'comentários', category_rules: 'regras de categoria', import_templates: 'modelos de CSV',
   household_settlements: 'Pix de acerto', budgets: 'orçamentos', bills: 'contas a pagar', bill_payments: 'pagamentos de contas',
   goals: 'metas', goal_contributions: 'aportes', suggestion_actions: 'decisões sobre sugestões',
@@ -139,7 +140,15 @@ export function planRestore(backup: Backup, current: BackupData, me: string): Re
     catMap.set(id, id)
     byName.set(key, id)
   }
-  const mapCat = (r: Row): Row => ('category_id' in r && r.category_id ? { ...r, category_id: catMap.get(str(r.category_id)) ?? null } : r)
+  // "A receber": pessoa com o mesmo nome (sem diferenciar maiúsculas) já existe → usa a que existe
+  const personByName = new Map(current.people.map((p) => [str(p.name).trim().toLowerCase(), str(p.id)]))
+  const personMap = new Map<string, string>()
+  for (const p of backup.data.people) {
+    const same = personByName.get(str(p.name).trim().toLowerCase())
+    if (same && same !== str(p.id)) personMap.set(str(p.id), same)
+  }
+  const mapPerson = (r: Row): Row => ('person_id' in r && r.person_id && personMap.has(str(r.person_id)) ? { ...r, person_id: personMap.get(str(r.person_id)) } : r)
+  const mapCat = (r: Row): Row => mapPerson('category_id' in r && r.category_id ? { ...r, category_id: catMap.get(str(r.category_id)) ?? null } : r)
 
   const existing = (t: TableName) => new Set(current[t].map((r) => str(r.id)))
   const isMine = (t: TableName, r: Row): boolean => {
@@ -174,6 +183,7 @@ export function planRestore(backup: Backup, current: BackupData, me: string): Re
       if (!dup && t === 'bill_payments') dup = paymentKeys.has(`${str(r.bill_id)}|${str(r.due_date)}`) || !has('bills', r.bill_id)
       if (!dup && t === 'goal_contributions') dup = !has('goals', r.goal_id)
       if (!dup && t === 'expense_comments') dup = !has('transactions', r.transaction_id)
+      if (!dup && t === 'people') dup = personMap.has(id)
       if (!dup && t === 'suggestion_actions') dup = actionKeys.has(`${str(r.view)}|${str(r.key)}`)
       if (dup) { skipped++; continue }
       done.add(id)
