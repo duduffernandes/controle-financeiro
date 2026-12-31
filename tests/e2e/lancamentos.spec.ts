@@ -168,7 +168,7 @@ test('recorrentes: selos, totais e ações', async ({ page }) => {
   await page.goto('./#/lancamentos?aba=recorrentes')
   const servicos = page.getByRole('region', { name: /^Assinaturas e serviços/ })
   await expect(servicos).toContainText('Streaming exemplo')
-  await expect(servicos.getByRole('listitem').filter({ hasText: 'Musica exemplo' })).toContainText('aumentou 14%')
+  await expect(servicos.getByRole('listitem').filter({ hasText: 'Musica exemplo' })).toContainText('Aumentou 14%')
   await expect(servicos.getByRole('listitem').filter({ hasText: 'Clube exemplo' })).toContainText('Parou?')
   const casa = page.getByRole('region', { name: /^Contas da casa/ })
   await expect(casa.getByRole('listitem').filter({ hasText: 'Luz exemplo' })).toContainText('Valor varia')

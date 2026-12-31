@@ -112,7 +112,7 @@ function CardBox({ c, today, readOnly, active, onCheck, onEdit }: {
       <dl className="grid grid-cols-3 gap-2">
         <Tile label="Fecha">{formatDateBR(close).slice(0, 5)}</Tile>
         <Tile label="Vence">{formatDateBR(due).slice(0, 5)}</Tile>
-        <Tile label="Melhor dia" tone="ok">dia {best.day}</Tile>
+        <Tile label="Melhor dia" tone="ok">Dia {best.day}</Tile>
       </dl>
       <p className="text-xs text-muted">
         Última fatura importada: {c.last ? formatDateBR(c.last.created_at.slice(0, 10)).slice(0, 5) : 'nenhuma'}

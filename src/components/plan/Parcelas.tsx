@@ -196,7 +196,7 @@ function CardBlock({ card, o, today }: { card: CardRow; o: CardOverview; today: 
       <dl className="grid grid-cols-3 gap-2">
         <Tile label="Fecha">dia {card.closing_day}</Tile>
         <Tile label="Vence">dia {card.due_day}</Tile>
-        <Tile label="Melhor dia" tone="ok">dia {best.day}</Tile>
+        <Tile label="Melhor dia" tone="ok">Dia {best.day}</Tile>
       </dl>
       <p className="text-sm">Parcelas futuras: <Money cents={o.installmentsLeftCents} className="font-semibold" />
         <span className="text-muted"> · comprando no dia {best.day}, paga só em cerca de {best.daysToPay} dias</span></p>

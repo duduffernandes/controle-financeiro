@@ -121,7 +121,7 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   await toolbar.getByRole('button', { name: 'Mês anterior' }).click()
   await expect(page).toHaveURL(new RegExp(`mes=${prev}`))
   await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('R$ 2.500,00')
-  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText(`no fim de ${monthLabel(prev).toLowerCase().replace(/ de \d{4}$/, '')}`)
+  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText(`No fim de ${monthLabel(prev).toLowerCase().replace(/ de \d{4}$/, '')}`)
   await expect(page.getByRole('region', { name: 'Saldo no fim do mês' })).toHaveCount(0)
   await expect(page.getByRole('region', { name: `Fluxo de ${monthLabel(prev).toLowerCase().replace(/ de \d{4}$/, '')}` })).toContainText('R$ 1.500,00')
   await expect(page.getByRole('region', { name: 'Próximos 30 dias' })).toHaveCount(0)

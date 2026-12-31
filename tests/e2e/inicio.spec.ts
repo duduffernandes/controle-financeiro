@@ -102,7 +102,7 @@ test('Personalizar: esconder e mudar a ordem das linhas', async ({ page }) => {
 test('mês passado e ocultar valores', async ({ page }, info) => {
   await login(page)
   await page.goto(`./#/?mes=${shiftMonth(monthOf(today), -1)}`)
-  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('no fim de')
+  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('No fim de')
   await expect(page.getByRole('region', { name: 'Próximos 30 dias' })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Voltar para hoje' })).toBeVisible()
   if (info.project.name === 'computador-1440') {
