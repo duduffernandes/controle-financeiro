@@ -1,6 +1,7 @@
+import { KIND_LABEL } from '../../lib/labels'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
-  toTx, useBulkUpdate, useCategories, useCategoryRules, useDeleteRule, useEditRule, useSaveRule, useTransactions,
+  toTx, useBulkUpdate, useCategories, useCategoryRules, useDeleteRule, useEditRule, useSaveRule, useTransactions, type RuleKind,
   type Category, type CategoryRuleRow,
 } from '../../data/finance'
 import { useHomePrefs } from '../../data/homePrefs'
@@ -20,7 +21,7 @@ import { useToast } from '../Toast'
 import { Button, Field, Notice } from '../ui'
 
 type Scope = 'personal' | 'household' | null
-interface Draft { id?: string; text: string; categoryId: string; scope: Scope }
+interface Draft { id?: string; text: string; categoryId: string; scope: Scope; kind?: RuleKind | null }
 type Filter = 'todas' | 'sobrepostas' | 'semuso'
 
 const short = (id: string) => id.slice(0, 8)
@@ -41,7 +42,7 @@ export function useRegras() {
   const today = todayInSaoPaulo()
   const list = rules.data ?? []
   const cats = categories.data ?? []
-  const asRules = list.map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope }))
+  const asRules = list.map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind }))
   const ignored = new Set([...dismissed].filter((k) => k.startsWith('regra-nao:')).map((k) => k.slice(10)))
   const suggestions = suggestRules((txs.data ?? []).filter((t) => t.owner_id === meId && !t.needs_review)
     .map((t) => ({ description: t.description, kind: t.kind, categoryId: t.category_id, scope: t.scope })), asRules, ignored)
@@ -143,10 +144,10 @@ function Revisar({ r }: { r: R }) {
             {r.pairs.map((o) => (
               <li key={`${o.short.id}|${o.long.id}`} className="flex flex-wrap items-start justify-between gap-2 py-3">
                 <span className="min-w-0 flex-1 basis-64 text-sm">
-                  <span className="block text-base">“<strong>{upper(o.short.pattern)}</strong>” → {name(o.short.category_id)}</span>
-                  <span className="block text-base">“<strong>{upper(o.long.pattern)}</strong>” → {name(o.long.category_id)}</span>
+                  <span className="block text-base">“<strong>{upper(o.short.pattern)}</strong>” → {ruleTarget(r.cats, o.short)}</span>
+                  <span className="block text-base">“<strong>{upper(o.long.pattern)}</strong>” → {ruleTarget(r.cats, o.long)}</span>
                   <span className="text-muted">
-                    Uma compra “{upper(o.long.pattern)} …” combina com as duas. Vale a mais específica: <strong className="text-ink">{name(o.long.category_id)}</strong>.
+                    Uma compra “{upper(o.long.pattern)} …” combina com as duas. Vale a mais específica: <strong className="text-ink">{ruleTarget(r.cats, o.long)}</strong>.
                     {o.sameCategory && ' As duas dão a mesma categoria: juntar apaga a mais longa.'}
                   </span>
                 </span>
@@ -171,7 +172,7 @@ function Revisar({ r }: { r: R }) {
                 <input type="checkbox" className="size-5 shrink-0" checked={!unmarked.has(u.id)} aria-label={`Apagar a regra ${u.pattern}`}
                   onChange={(e) => setUnmarked((old) => { const n = new Set(old); if (e.target.checked) n.delete(u.id); else n.add(u.id); return n })} />
                 <span className="min-w-0 flex-1">
-                  <span className="block">“<strong>{upper(u.pattern)}</strong>” → {name(u.category_id)}</span>
+                  <span className="block">“<strong>{upper(u.pattern)}</strong>” → {ruleTarget(r.cats, u)}</span>
                   <span className="block text-sm text-muted">{u.last_used_at ? `Último uso: ${formatDateBR(todayInSaoPaulo(new Date(u.last_used_at)))}` : `Nunca usada (criada em ${formatDateBR(todayInSaoPaulo(new Date(u.created_at)))})`}</span>
                 </span>
                 <Button variant="ghost" onClick={() => dismiss(dismissKeys.keep(u.id))}>Manter<span className="sr-only"> {u.pattern}</span></Button>
@@ -188,6 +189,13 @@ function Revisar({ r }: { r: R }) {
   )
 }
 
+/** O que a regra faz: a categoria e, quando lembra o tipo, "Sempre Transferência" (ideia 7). */
+function ruleTarget(cats: Parameters<typeof labelOf>[0], x: Pick<CategoryRuleRow, 'category_id' | 'kind'>): string {
+  const kind = x.kind && x.kind !== 'expense' ? `Sempre ${KIND_LABEL[x.kind]}` : null
+  if (!x.category_id) return kind ?? '—'
+  return kind ? `${kind} · ${labelOf(cats, x.category_id)}` : labelOf(cats, x.category_id)
+}
+
 function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) => void }) {
   const del = useDeleteRule()
   const [query, setQuery] = useState('')
@@ -197,7 +205,7 @@ function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) =>
   const unusedIds = new Set(unusedRules(r.list, todayInSaoPaulo()).map((u) => u.id))
   const q = normalizeText(query)
   const shown = r.list
-    .map((x) => ({ ...x, label: labelOf(r.cats, x.category_id) }))
+    .map((x) => ({ ...x, label: ruleTarget(r.cats, x) }))
     .filter((x) => (!q || normalizeText(x.pattern).includes(q) || normalizeText(x.label).includes(q))
       && (filter === 'todas' || (filter === 'sobrepostas' ? overlapIds.has(x.id) : unusedIds.has(x.id)))
       && (!cat || x.category_id === cat))
@@ -207,8 +215,8 @@ function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) =>
     const d = todayInSaoPaulo(new Date(x.last_used_at))
     return d.slice(0, 4) === todayInSaoPaulo().slice(0, 4) ? formatDateBR(d).slice(0, 5) : `${d.slice(5, 7)}/${d.slice(0, 4)}`
   }
-  const usedCats = [...new Set(r.list.map((x) => x.category_id))].map((id) => ({ id, label: labelOf(r.cats, id) })).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
-  const cols = 'md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_5rem_4rem_5.5rem_10.5rem] md:items-center md:gap-3'
+  const usedCats = [...new Set(r.list.flatMap((x) => (x.category_id ? [x.category_id] : [])))].map((id) => ({ id, label: labelOf(r.cats, id) })).sort((a, b) => a.label.localeCompare(b.label, 'pt-BR'))
+  const cols = 'md:grid md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_7.5rem_5rem_4rem_5.5rem_10.5rem] md:items-center md:gap-3'
   return (
     <>
       <section aria-label="Filtros das regras" className={`${panel} md:flex-row md:flex-wrap md:items-end`}>
@@ -230,7 +238,7 @@ function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) =>
       <section aria-label="Lista de regras" className={`${panel} p-0 md:p-0`}>
         {wide && (
           <div aria-hidden="true" className={`${cols} rounded-t-3xl border-b border-line bg-card2 px-4 py-2.5 text-xs font-semibold text-muted`}>
-            <span>Começa com</span><span>Categoria</span><span>Pessoal/Casa</span><span className="text-right">Usos</span><span>Último uso</span><span />
+            <span>Começa com</span><span>Categoria</span><span>Tipo</span><span>Pessoal/Casa</span><span className="text-right">Usos</span><span>Último uso</span><span />
           </div>
         )}
         {shown.length === 0 ? <p className="p-4 text-sm text-muted">{r.list.length === 0 ? 'Nenhuma regra ainda. Crie uma ou, ao importar, marque “Lembrar para as próximas compras aqui”.' : 'Nenhuma regra com esse filtro.'}</p> : (
@@ -238,13 +246,14 @@ function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) =>
             {shown.map((x) => (
               <li key={x.id} className={`flex flex-col gap-1 px-4 py-3 ${cols}`}>
                 <span className="min-w-0 break-words font-bold">{upper(x.pattern)}{' '}
-                  {overlapIds.has(x.id) && <Badge tone="warn">sobreposta</Badge>}{' '}{unusedIds.has(x.id) && <Badge tone="muted">sem uso</Badge>}</span>
-                <span className="min-w-0 truncate">{x.label}</span>
+                  {overlapIds.has(x.id) && <Badge tone="warn">Sobreposta</Badge>}{' '}{unusedIds.has(x.id) && <Badge tone="muted">Sem uso</Badge>}</span>
+                <span className="min-w-0 truncate">{x.category_id ? labelOf(r.cats, x.category_id) : '—'}</span>
+                <span className="text-sm"><span className="md:sr-only text-muted">Tipo: </span>{x.kind ? KIND_LABEL[x.kind] : <span className="text-muted">Pelo extrato</span>}</span>
                 <span className="text-sm text-muted">{x.scope === 'household' ? 'Casa' : x.scope === 'personal' ? 'Pessoal' : '—'}</span>
                 <span className="num text-sm md:text-right"><span className="md:sr-only">Usos: </span>{x.use_count}</span>
                 <span className="num text-sm text-muted"><span className="md:sr-only">Último uso: </span>{lastUse(x)}</span>
                 <span className="flex gap-1 md:justify-end">
-                  <Button variant="ghost" className="px-3" onClick={() => onEdit({ id: x.id, text: x.pattern, categoryId: x.category_id, scope: x.scope })}>
+                  <Button variant="ghost" className="px-3" onClick={() => onEdit({ id: x.id, text: x.pattern, categoryId: x.category_id ?? '', scope: x.scope, kind: x.kind })}>
                     Editar<span className="sr-only"> regra {x.pattern}</span>
                   </Button>
                   <Button variant="ghost" className="px-3" disabled={del.isPending} onClick={() => del.mutate(x.id)}>Apagar<span className="sr-only"> regra {x.pattern}</span></Button>
@@ -259,6 +268,8 @@ function Todas({ r, wide, onEdit }: { r: R; wide: boolean; onEdit: (d: Draft) =>
 }
 
 /** Criar ou editar uma regra, com prévia e "aplicar aos que já existem" (muda só a categoria). */
+const RULE_KINDS: readonly RuleKind[] = ['expense', 'income', 'refund', 'transfer', 'card_payment']
+
 function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category[]; meId: string | null; onDone: () => void }) {
   const txs = useTransactions(meId)
   const save = useEditRule()
@@ -267,6 +278,8 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
   const [text, setText] = useState(draft.text)
   const [categoryId, setCategoryId] = useState(draft.categoryId)
   const [scope, setScope] = useState<Scope>(draft.scope)
+  const [kind, setKind] = useState<RuleKind | null>(draft.kind ?? null)
+  const noCat = kind === 'transfer' || kind === 'card_payment'
   const [apply, setApply] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const pattern = rulePattern(text)
@@ -280,14 +293,14 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
     e.preventDefault()
     setError(null)
     if (!pattern) return setError('Digite o começo da descrição, com letras (ex.: Farmácia).')
-    if (!categoryId) return setError('Escolha a categoria.')
+    if (!categoryId && !noCat) return setError('Escolha a categoria.')
     try {
-      await save.mutateAsync({ ...(draft.id ? { id: draft.id } : {}), pattern, category_id: categoryId, scope })
+      await save.mutateAsync({ ...(draft.id ? { id: draft.id } : {}), pattern, category_id: noCat ? null : categoryId, scope: noCat ? null : scope, kind })
     } catch (err) {
       const msg = err instanceof Error ? err.message : ''
       return setError(/duplicate|unique/i.test(msg) ? `Já existe uma regra para “${pattern}”. Edite a que existe.` : 'Não foi possível salvar. Verifique a conexão e tente de novo.')
     }
-    const ids = apply ? matches.toChange.map((t) => t.id) : []
+    const ids = apply && !noCat ? matches.toChange.map((t) => t.id) : []
     if (ids.length > 0) {
       try {
         await bulk.mutateAsync({ ids, patch: { category_id: categoryId, needs_review: false } })
@@ -305,13 +318,21 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
       <Field label="A descrição começa com" value={text} maxLength={60} onChange={(e) => setText(e.target.value)}
         placeholder="Ex.: Farmácia" hint={pattern ? `A regra procura: “${pattern}” (sem acento, até 3 palavras)` : 'Sem acento e até 3 palavras'} />
       <label className="flex flex-col gap-1">
+        <span className="text-sm font-medium">Tipo (na importação do extrato da conta)</span>
+        <select value={kind ?? ''} onChange={(e) => setKind(e.target.value === '' ? null : e.target.value as RuleKind)}
+          className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-ink">
+          <option value="">Pelo extrato (o app sugere)</option>
+          {RULE_KINDS.map((k) => <option key={k} value={k}>{KIND_LABEL[k]}</option>)}
+        </select>
+      </label>
+      {!noCat && <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Categoria</span>
         <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-ink">
           <option value="">Escolha…</option>
           {options.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
         </select>
-      </label>
-      <label className="flex flex-col gap-1">
+      </label>}
+      {!noCat && <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">Pessoal ou Casa (na importação)</span>
         <select value={scope ?? ''} onChange={(e) => setScope(e.target.value === '' ? null : e.target.value as Scope)}
           className="min-h-11 rounded-xl border border-line bg-card px-3 text-base text-ink">
@@ -319,7 +340,7 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
           <option value="personal">Pessoal</option>
           <option value="household">Casa</option>
         </select>
-      </label>
+      </label>}
       {pattern && (
         <div className="text-sm" aria-live="polite">
           {matches.all.length === 0 ? <p className="text-muted">Nenhum lançamento seu começa com “{pattern}” por enquanto.</p> : (
@@ -330,7 +351,7 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
                   <li key={t.id} className="flex justify-between gap-2"><span className="min-w-0 truncate">{formatDateBR(t.date)} · {t.description}</span><Money cents={t.amountCents} className="shrink-0" /></li>
                 ))}
               </ul>
-              {categoryId && matches.toChange.length > 0 && (
+              {categoryId && !noCat && matches.toChange.length > 0 && (
                 <label className="mt-2 flex min-h-11 items-center gap-3">
                   <input type="checkbox" className="size-5" checked={apply} onChange={(e) => setApply(e.target.checked)} />
                   Aplicar também a {matches.toChange.length === 1 ? 'esse lançamento' : `esses ${matches.toChange.length} lançamentos`} (muda só a categoria)

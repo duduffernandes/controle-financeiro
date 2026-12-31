@@ -379,10 +379,13 @@ const batchSchema = z.object({
 export type ImportBatch = z.infer<typeof batchSchema>
 
 const ruleSchema = z.object({
-  id: z.uuid(), pattern: z.string(), category_id: z.uuid(), scope: z.enum(['personal', 'household']).nullable(),
+  id: z.uuid(), pattern: z.string(), category_id: z.uuid().nullable(), scope: z.enum(['personal', 'household']).nullable(),
+  kind: z.enum(['expense', 'income', 'refund', 'transfer', 'card_payment']).nullable(),
   use_count: z.number(), last_used_at: z.string().nullable(), created_at: z.string(),
 })
 export type CategoryRuleRow = z.infer<typeof ruleSchema>
+/** Tipos que uma regra pode lembrar (ideia 7) */
+export type RuleKind = NonNullable<CategoryRuleRow['kind']>
 
 const templateSchema = z.object({ id: z.uuid(), name: z.string(), config: z.record(z.string(), z.unknown()) })
 export type TemplateRow = z.infer<typeof templateSchema>
@@ -405,7 +408,7 @@ export function useCategoryRules(ownerId: string | null) {
     queryKey: ['category_rules', ownerId],
     enabled: ownerId !== null,
     queryFn: async () => {
-      const { data, error } = await supabase.from('category_rules').select('id, pattern, category_id, scope, use_count, last_used_at, created_at').eq('owner_id', ownerId ?? '')
+      const { data, error } = await supabase.from('category_rules').select('id, pattern, category_id, scope, kind, use_count, last_used_at, created_at').eq('owner_id', ownerId ?? '')
       fail(error)
       return z.array(ruleSchema).parse(data)
     },
@@ -438,7 +441,7 @@ export function useSaveTemplate() {
 export function useSaveRule() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (r: { pattern: string; category_id: string; scope: 'personal' | 'household' | null }) => {
+    mutationFn: async (r: { pattern: string; category_id: string | null; scope: 'personal' | 'household' | null; kind?: RuleKind | null }) => {
       const { error } = await supabase.from('category_rules').upsert(r, { onConflict: 'owner_id,pattern' })
       fail(error)
     },
@@ -465,7 +468,7 @@ export function useMarkRulesUsed() {
 export function useEditRule() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, ...r }: { id?: string; pattern: string; category_id: string; scope: 'personal' | 'household' | null }) => {
+    mutationFn: async ({ id, ...r }: { id?: string; pattern: string; category_id: string | null; scope: 'personal' | 'household' | null; kind?: RuleKind | null }) => {
       const { error } = id
         ? await supabase.from('category_rules').update(r).eq('id', id)
         : await supabase.from('category_rules').insert(r)

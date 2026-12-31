@@ -67,7 +67,7 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
   // No celular a barra "Ações em lote / Importar" fica no lugar da barra de baixo
   useHideMobileNav(!wide)
 
-  const ruleList = useMemo(() => (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope })), [rules.data])
+  const ruleList = useMemo(() => (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind })), [rules.data])
   const plan = useMemo(() => buildPlan(rows, source), [rows, source])
   const noCategory = plan.inserts.filter((i) => i.needs_review).length
   const summary = reviewSummary(rows, { inserts: plan.inserts.length, links: plan.links.length, noCategory })
@@ -147,7 +147,10 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
       for (const i of remember) {
         const r = rows[i]
         const pattern = r ? merchantKey(r.row.description) : ''
-        if (r && pattern && r.categoryId) await saveRule.mutateAsync({ pattern, category_id: r.categoryId, scope: r.kind === 'expense' || r.kind === 'refund' ? r.scope : null }).catch(() => undefined)
+        // Na conta, a regra também lembra o TIPO (ideia 7): transferência e pagamento de fatura não têm categoria
+        const kind = source.type === 'account' && r && r.kind !== 'ignore' && r.kind !== 'settlement' ? r.kind : null
+        const noCat = kind === 'transfer' || kind === 'card_payment'
+        if (r && pattern && (r.categoryId || noCat)) await saveRule.mutateAsync({ pattern, category_id: noCat ? null : r.categoryId, scope: r.kind === 'expense' || r.kind === 'refund' ? r.scope : null, kind }).catch(() => undefined)
       }
       if (account && ledger && useLedger) await updateRef.mutateAsync({ id: account.id, cents: ledger.cents, date: ledger.date }).catch(() => undefined)
       if (fileLimit !== null && fileLimit !== savedLimit && useLimit) {
@@ -333,7 +336,7 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
         {kinds.map((k) => <option key={k} value={k}>{kindLabel(k)}</option>)}
       </select>
     ) : null
-    const lembrar = active && key && r.categoryId && (
+    const lembrar = active && key && (r.categoryId || (source.type === 'account' && (r.kind === 'transfer' || r.kind === 'card_payment'))) && (
       <label className="flex min-h-11 items-center gap-2 text-xs text-muted">
         <input type="checkbox" className="size-4" checked={remember.has(i)} onChange={(e) => setRemember((old) => {
           const s = new Set(old)

@@ -3,7 +3,7 @@ import { autoCategory } from './autoCategory'
 import type { CatLite } from '../domain/categoryTree'
 import { suggestFromHistory } from '../domain/suggest'
 import type { Scope, Tx } from '../domain/types'
-import { applyRules, guessKind, type CategoryRule, type ImportKind } from './classify'
+import { applyRules, guessKind, kindWithRule, type CategoryRule, type ImportKind } from './classify'
 import type { ExistingTx, RowStatus } from './dedupe'
 import { detectInstallment } from './installments'
 import type { ParsedRow } from './types'
@@ -78,8 +78,8 @@ export function buildReviewRows(input: {
   const { rows, fingerprints, statuses, source, rules, history } = input
   return rows.map((row, i) => {
     const status = statuses[i] ?? { kind: 'new' }
-    const kind = guessKind(row, source.type, { cardPaysFrom: Boolean(input.cardPaymentAccountId) })
     const rule = applyRules(row.description, rules)
+    const kind = kindWithRule(guessKind(row, source.type, { cardPaysFrom: Boolean(input.cardPaymentAccountId) }), rule, row, source.type)
     const txKind = kind === 'ignore' ? 'expense' : kind
     const sug = suggestFromHistory(history, row.description, txKind)
     const canHousehold = kind === 'expense' || kind === 'refund'

@@ -34,8 +34,11 @@ export function guessKind(row: ParsedRow, source: 'account' | 'card', opts: { ca
 
 export interface CategoryRule {
   pattern: string
-  categoryId: string
+  /** Nula quando a regra só lembra o tipo (ex.: sempre Transferência) */
+  categoryId: string | null
   scope: 'personal' | 'household' | null
+  /** Tipo lembrado; nulo = o app sugere o tipo pelo extrato */
+  kind?: Exclude<TxKind, 'settlement'> | null
 }
 
 /** Regras "fazer sempre assim para este estabelecimento". */
@@ -45,4 +48,16 @@ export function applyRules(description: string, rules: CategoryRule[]): Category
   // Duas regras sobrepostas ("posto" e "posto exemplo"): vale a mais específica, a de texto mais longo
   return rules.find((r) => r.pattern === key)
     ?? rules.filter((r) => key.startsWith(`${r.pattern} `)).sort((a, b) => b.pattern.length - a.pattern.length)[0] ?? null
+}
+
+const OUT_KINDS: ReadonlySet<ImportKind> = new Set(['expense', 'transfer', 'card_payment'])
+const IN_KINDS: ReadonlySet<ImportKind> = new Set(['income', 'refund', 'transfer'])
+/**
+ * Tipo final da linha: o da regra ("fazer sempre assim", ideia 7) quando houver, só no extrato da conta
+ * e só se combinar com o sentido do dinheiro (uma regra nunca vira saída em entrada). Linha ignorada continua ignorada.
+ */
+export function kindWithRule(guess: ImportKind, rule: Pick<CategoryRule, 'kind'> | null, row: Pick<ParsedRow, 'signedCents'>, source: 'account' | 'card'): ImportKind {
+  const k = rule?.kind
+  if (!k || guess === 'ignore' || source !== 'account') return guess
+  return (row.signedCents < 0 ? OUT_KINDS : IN_KINDS).has(k) ? k : guess
 }

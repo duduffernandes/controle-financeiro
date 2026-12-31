@@ -51,6 +51,21 @@ describe('uso das regras', () => {
   })
 })
 
+describe('regra lembra o tipo (ideia 7)', () => {
+  it('aceita só o tipo; transferência e pagamento de fatura sem categoria; recusa regra vazia e tipo inválido', async () => {
+    const category_id = await newCat({ name: 'Regra tipo exemplo', kind: 'expense' })
+    const ins = (v: object) => eduardo.from('category_rules').insert({ household_id: hid, ...v }).select('kind, category_id').single<{ kind: string | null; category_id: string | null }>()
+    const t = await ins({ pattern: 'PIX TRANSF EXEMPLO', kind: 'transfer' })
+    expect(t.error).toBeNull()
+    expect(t.data).toEqual({ kind: 'transfer', category_id: null })
+    expect((await ins({ pattern: 'PIX QRS EXEMPLO', kind: 'expense', category_id })).error).toBeNull()
+    expect((await ins({ pattern: 'SEM NADA EXEMPLO' })).error).not.toBeNull()
+    expect((await ins({ pattern: 'TIPO RUIM EXEMPLO', kind: 'settlement', category_id })).error).not.toBeNull()
+    expect((await ins({ pattern: 'TRANSF COM CAT EXEMPLO', kind: 'transfer', category_id })).error).not.toBeNull()
+    expect((await camila.from('category_rules').select('id').eq('pattern', 'pix transf exemplo')).data).toEqual([])
+  })
+})
+
 describe('mover subcategoria', () => {
   it('muda o grupo e os lançamentos continuam ligados; recusa tipo diferente e nome repetido', async () => {
     const g1 = await newCat({ name: 'Grupo A exemplo', kind: 'expense' })

@@ -35,7 +35,7 @@ export function suggestRules(txs: readonly SuggestTx[], rules: readonly Category
   return out.sort((a, b) => b.count - a.count || a.pattern.localeCompare(b.pattern))
 }
 
-interface RuleRef { id: string; pattern: string; category_id: string }
+interface RuleRef { id: string; pattern: string; category_id: string | null }
 /** Regras em que o texto de uma começa com o da outra ("posto" e "posto exemplo"). */
 export function overlappingRules<R extends RuleRef>(rules: readonly R[]): { short: R; long: R; sameCategory: boolean }[] {
   const out: { short: R; long: R; sameCategory: boolean }[] = []
