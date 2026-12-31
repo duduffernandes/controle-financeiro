@@ -3,6 +3,9 @@ import { Acerto } from '../components/casa/Acerto'
 import { LancamentosCasa, NO_FILTERS, type CasaFilters } from '../components/casa/LancamentosCasa'
 import { Resumo } from '../components/casa/Resumo'
 import { useCasa } from '../components/casa/useCasa'
+import { AReceber } from '../components/casa/AReceber'
+import { useAReceber } from '../components/casa/useAReceber'
+import { useViewer } from '../data/viewer'
 import { Icon } from '../components/icons'
 import { PageTop } from '../components/layout/PageTop'
 import { SectionTabs, pickTab, type TabItem } from '../components/layout/SectionTabs'
@@ -12,14 +15,16 @@ import { formatCents } from '../lib/money'
 import { monthLabel, monthOf, type YearMonth } from '../lib/months'
 import { todayInSaoPaulo } from '../lib/dates'
 
-type Tab = 'resumo' | 'lancamentos' | 'acerto'
+type Tab = 'resumo' | 'lancamentos' | 'acerto' | 'receber'
 
-/** Casa: Resumo, Lançamentos da casa e Acerto 50/50. Os dois veem tudo; só `household_expenses` (nada pessoal). */
+/** Casa: Resumo, Lançamentos da casa, Acerto 50/50 (os dois veem tudo; só `household_expenses`) e A receber (só de quem está logado). */
 export function Casa() {
   const [params, setParams] = useSearchParams()
   const today = todayInSaoPaulo()
   const month: YearMonth = params.get('mes') ?? monthOf(today)
   const d = useCasa(month)
+  const { meId } = useViewer()
+  const ar = useAReceber(meId, month)
   const set = (p: Record<string, string | null>) => {
     const n = new URLSearchParams(params)
     for (const [k, v] of Object.entries(p)) { if (v === null) n.delete(k); else n.set(k, v) }
@@ -30,6 +35,7 @@ export function Casa() {
     { id: 'resumo', label: 'Resumo' },
     { id: 'lancamentos', label: 'Lançamentos da casa', badge: disputedHere },
     { id: 'acerto', label: 'Acerto 50/50' },
+    { id: 'receber', label: 'A receber' },
   ]
   const tab = pickTab(tabs, params.get('aba'), 'resumo')
   const filters: CasaFilters = {
@@ -41,7 +47,8 @@ export function Casa() {
   })
   const monthName = (monthLabel(month).split(' ')[0] ?? '').toLowerCase()
 
-  const subtitle = d.loading ? undefined
+  const subtitle = tab === 'receber' ? (ar.loading ? undefined : `${formatCents(ar.totalOpen)} a receber${ar.owing.length ? ` de ${ar.owing.length} ${ar.owing.length === 1 ? 'pessoa' : 'pessoas'}` : ''}`)
+    : d.loading ? undefined
     : tab === 'acerto' ? `Saldo pendente: ${d.owesText(d.pending.total)}`
       : tab === 'lancamentos' ? `${d.inMonth.length} ${d.inMonth.length === 1 ? 'lançamento' : 'lançamentos'}${disputedHere ? ` · ${disputedHere} contestado${disputedHere > 1 ? 's' : ''}` : ''}`
         : `${formatCents(d.stats.total)} em ${monthName} · ${d.owesText(d.summary.owed)}`
@@ -56,9 +63,11 @@ export function Casa() {
           <Icon name="plus" size={18} /> Lançar gasto da casa
         </Link>
       </>} />
-      <SectionTabs label="Seções da Casa" tabs={tabs} value={tab} onChange={(t) => set({ aba: t === 'resumo' ? null : t, gasto: null, pix: null })} />
+      <SectionTabs label="Seções da Casa" tabs={tabs} value={tab} onChange={(t) => set({ aba: t === 'resumo' ? null : t, gasto: null, pix: null, pessoa: null })} />
 
-      {d.error ? (
+      {tab === 'receber' ? (
+        meId && <AReceber meId={meId} d={ar} month={month} selected={params.get('pessoa')} onSelect={(id) => set({ pessoa: id })} />
+      ) : d.error ? (
         <Notice tone="warn"><p>Não foi possível carregar os gastos da casa.</p><Button variant="secondary" className="mt-2" onClick={d.refetch}>Tentar de novo</Button></Notice>
       ) : d.loading ? (
         <p className="text-sm text-muted">Carregando…</p>
@@ -76,10 +85,15 @@ export function Casa() {
 
       <p className="flex items-start gap-2 rounded-3xl bg-card px-4 py-3 text-sm text-muted shadow-[var(--shadow-soft)]">
         <Icon name="eye" size={16} className="mt-0.5 shrink-0" />
-        <span>
+        {tab === 'receber' ? (
+          <span>
+            <strong className="text-ink">Quem vê o quê: </strong>
+            O “A receber” é só seu: nem o outro membro da casa vê as pessoas, os gastos marcados ou os recebimentos.
+          </span>
+        ) : <span>
           <strong className="text-ink">Quem vê o quê: </strong>
           Aqui aparecem só data, descrição, valor, categoria, parcela e quem pagou. Os dois veem tudo desta tela; contas, cartões e saldos continuam só seus.
-        </span>
+        </span>}
       </p>
     </div>
   )
