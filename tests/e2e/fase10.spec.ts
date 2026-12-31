@@ -109,7 +109,7 @@ test('Entradas previstas: sugestão a partir das receitas, criar e ela vira entr
   await expect(page.getByText('Entrada cadastrada.')).toBeVisible()
   const lista = page.getByRole('list', { name: 'Entradas previstas' })
   await expect(lista).toContainText('Salário')
-  await expect(lista).toContainText('Todo dia 5')
+  await expect(lista).toContainText('todo dia 5')
   await expect(page.getByRole('heading', { name: 'Encontramos entradas que se repetem' })).toHaveCount(0)
 })
 
@@ -164,7 +164,7 @@ test('Parcelas: resumo das que terminam nos próximos meses', async ({ page }) =
   ])
   await login(page)
   await page.goto('./#/planejar?aba=parcelas')
-  const resumo = page.getByRole('region', { name: 'Parcelas que terminam nas próximas 6 faturas' })
+  const resumo = page.getByRole('region', { name: 'Terminam logo' })
   await expect(resumo).toContainText('acabam 2 parcelas')
   await expect(resumo).toContainText('R$ 150,00')
 })

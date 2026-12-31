@@ -1,16 +1,25 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { useContributions, useGoals, useWriteGoal, type GoalRow } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
-import { goalProgress } from '../../domain/planning'
+import { goalBadge, goalProgress, type GoalBadge } from '../../domain/planning'
 import { formatDateBR, todayInSaoPaulo } from '../../lib/dates'
 import { formatCents, parseBRLToCents } from '../../lib/money'
 import { Money } from '../Money'
 import { useToast } from '../Toast'
-import { Button, Field, Notice } from '../ui'
-import { Card, Progress, type PlanScope } from './common'
+import { Button, Esqueleto, Field, Notice } from '../ui'
+import { TwoCol } from '../layout/TwoCol'
+import { Badge, PaceBar, Panel, Tile, Tiles, panel } from './parts'
+import type { PlanScope } from './common'
 import { SugestaoMetas } from './SugestaoMetas'
 
-export function Metas({ scope }: { scope: PlanScope }) {
+const BADGE: Record<GoalBadge, { label: string; tone: 'ok' | 'bad' | 'warn' | 'info' | 'muted' }> = {
+  done: { label: 'alcançada', tone: 'ok' }, on_track: { label: 'no ritmo', tone: 'ok' }, late: { label: 'atrasada', tone: 'bad' },
+  almost: { label: 'quase lá', tone: 'warn' }, not_started: { label: 'não começou', tone: 'muted' },
+}
+const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+const shortDate = (d: string) => `${MES[Number(d.slice(5, 7)) - 1] ?? ''}/${d.slice(2, 4)}`
+
+export function Metas({ scope, onSummary }: { scope: PlanScope; onSummary: (s: string) => void }) {
   const { meId, nameOf } = useViewer()
   const goals = useGoals()
   const contributions = useContributions()
@@ -21,43 +30,51 @@ export function Metas({ scope }: { scope: PlanScope }) {
   const [contributing, setContributing] = useState<string | null>(null)
   const [history, setHistory] = useState<string | null>(null)
   const list = (goals.data ?? []).filter((g) => g.scope === scope && !g.archived && (scope === 'household' || g.owner_id === meId))
+  const itemsOf = (id: string) => (contributions.data ?? []).filter((c) => c.goal_id === id)
+  const progress = list.map((g) => ({ g, items: itemsOf(g.id), p: goalProgress(g.target_cents, itemsOf(g.id).map((c) => c.amount_cents), g.target_date, today) }))
+  const saved = progress.reduce((t, x) => t + x.p.saved, 0)
+  const target = list.reduce((t, g) => t + g.target_cents, 0)
+  const loading = goals.isPending || contributions.isPending
 
-  if (goals.isPending || contributions.isPending) return <p>Carregando…</p>
+  useEffect(() => {
+    if (loading) return
+    onSummary(list.length === 0 ? 'Nenhuma meta ainda' : `${list.length} ${list.length === 1 ? 'meta' : 'metas'} · ${formatCents(saved)} juntados`)
+  }, [loading, list.length, saved, onSummary])
 
-  return (
-    <div className="flex flex-col gap-4">
+  if (loading) return <Esqueleto linhas={3} texto="Carregando metas…" />
+
+  const main = (
+    <>
       <p className="text-sm text-muted">Aporte não é gasto: é dinheiro que você separou. Ele não entra no custo do mês.</p>
-      {scope === 'personal' && (
-        <SugestaoMetas goals={list} today={today} needs={list.map((g) => {
-          const p = goalProgress(g.target_cents, (contributions.data ?? []).filter((c) => c.goal_id === g.id).map((c) => c.amount_cents), g.target_date, today)
-          return { id: g.id, perMonth: p.missing > 0 ? p.perMonth : null, missing: p.missing }
-        })} />
-      )}
       {list.length === 0 && !adding && <Notice>Nenhuma meta. Ex.: reserva de emergência, viagem, troca de carro.</Notice>}
-      <ul className="flex flex-col gap-2">
-        {list.map((g) => {
-          const items = (contributions.data ?? []).filter((c) => c.goal_id === g.id)
-          const p = goalProgress(g.target_cents, items.map((c) => c.amount_cents), g.target_date, today)
+      {adding && <GoalForm scope={scope} onDone={() => setAdding(false)} />}
+      <ul className={`grid min-w-0 gap-4 ${list.length > 1 ? "xl:grid-cols-2" : ""}`}>
+        {progress.map(({ g, items, p }) => {
+          const badge = goalBadge(g.target_cents, items.map((c) => ({ date: c.date, cents: c.amount_cents })), g.target_date, today)
           return (
-            <Card key={g.id}>
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <span className="font-medium">{g.name}</span>
-                <span className="num text-sm"><Money cents={p.saved} /> de <Money cents={g.target_cents} /> ({Math.round(p.pct)}%)</span>
+            <li key={g.id} className={panel}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <h3 className="min-w-0 font-bold">{g.name}</h3>
+                <span className="flex flex-wrap gap-1">
+                  {badge && <Badge tone={BADGE[badge].tone}>{BADGE[badge].label}</Badge>}
+                  {g.scope === 'household' && <Badge tone="info">Casa</Badge>}
+                </span>
               </div>
-              <Progress pct={p.pct} tone={p.missing === 0 ? 'ok' : 'brand'} label={`${g.name}: ${Math.round(p.pct)}%`} />
+              <p className="num"><Money cents={p.saved} size="lg" /> <span className="text-sm text-muted">de <Money cents={g.target_cents} /></span></p>
+              <PaceBar pct={p.pct} tone={p.missing === 0 ? 'ok' : badge === 'late' ? 'warn' : 'brand'} label={`${g.name}: ${Math.round(p.pct)}%`} />
               <p className="text-sm text-muted">
-                {p.missing === 0 ? 'Meta alcançada!' : <>Faltam <Money cents={p.missing} />.</>}
-                {g.target_date && p.perMonth !== null && p.missing > 0 && (
-                  <> Para chegar até {formatDateBR(g.target_date)}, guarde <Money cents={p.perMonth} /> por mês ({p.monthsLeft} {p.monthsLeft === 1 ? 'mês' : 'meses'}).</>
-                )}
+                <span className="font-semibold text-ink">{Math.round(p.pct)}%</span>
+                {p.missing === 0 ? ' · meta alcançada!' : <> · faltam <Money cents={p.missing} /></>}
+                {g.target_date && <> · até {shortDate(g.target_date)}</>}
+                {p.perMonth !== null && p.missing > 0 && <> · <Money cents={p.perMonth} />/mês</>}
               </p>
               {contributing === g.id ? <ContributionForm goal={g} onDone={() => setContributing(null)} /> : (
                 <div className="flex flex-wrap gap-1">
-                  <Button variant="secondary" onClick={() => setContributing(g.id)}>Registrar aporte</Button>
+                  <Button variant="secondary" onClick={() => setContributing(g.id)}>+ Registrar aporte<span className="sr-only"> em {g.name}</span></Button>
                   {items.length > 0 && <Button variant="ghost" aria-expanded={history === g.id} onClick={() => setHistory(history === g.id ? null : g.id)}>Histórico ({items.length})</Button>}
                   <Button variant="ghost" onClick={() => write.mutate({ table: 'goals', kind: 'update', id: g.id, values: { archived: true } }, {
                     onSuccess: () => toast({ message: 'Meta arquivada.', actionLabel: 'Desfazer', onAction: () => write.mutate({ table: 'goals', kind: 'update', id: g.id, values: { archived: false } }) }),
-                  })}>Arquivar</Button>
+                  })}>Arquivar<span className="sr-only"> {g.name}</span></Button>
                 </div>
               )}
               {history === g.id && (
@@ -72,13 +89,30 @@ export function Metas({ scope }: { scope: PlanScope }) {
                   ))}
                 </ul>
               )}
-            </Card>
+            </li>
           )
         })}
       </ul>
-      {adding ? <GoalForm scope={scope} onDone={() => setAdding(false)} /> : <Button className="w-fit" onClick={() => setAdding(true)}>+ Nova meta</Button>}
-    </div>
+    </>
   )
+
+  const side = (
+    <>
+      {scope === 'personal' && (
+        <SugestaoMetas goals={list} today={today} needs={progress.map(({ g, p }) => ({ id: g.id, perMonth: p.missing > 0 ? p.perMonth : null, missing: p.missing }))} />
+      )}
+      <Panel id="suas-metas" title={scope === 'household' ? 'Metas da Casa' : 'Suas metas'} icon="gift">
+        <Tiles>
+          <Tile label="Juntado" tone="ok"><Money cents={saved} /></Tile>
+          <Tile label="Objetivo"><Money cents={target} /></Tile>
+        </Tiles>
+        {target > 0 && <PaceBar pct={(saved / target) * 100} tone="ok" label={`Juntado ${Math.round((saved / target) * 100)}% do objetivo`} />}
+        {!adding && <Button className="w-fit" onClick={() => setAdding(true)}>+ Criar meta</Button>}
+      </Panel>
+    </>
+  )
+
+  return <TwoCol main={main} side={side} sideLabel="Resumo das metas" />
 }
 
 function ContributionForm({ goal, onDone }: { goal: GoalRow; onDone: () => void }) {

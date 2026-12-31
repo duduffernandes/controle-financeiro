@@ -37,6 +37,42 @@ export function budgetStatus(spent: Cents, limit: Cents, month: YearMonth, today
   return { spent, limit, pct, level: pct >= 100 ? 'over' : pct >= 80 ? 'warn' : 'ok', remaining, perDay }
 }
 
+export interface BudgetPace {
+  /** Parte do limite já usada (%) */
+  pct: number
+  /** Parte do mês que já passou (%): a marca de "hoje" na barra */
+  todayPct: number
+  /** Cor da barra: verde abaixo de 80%, laranja até 100%, vermelha acima */
+  tone: 'ok' | 'warn' | 'bad'
+  /** Quanto daria no fim do mês no ritmo de agora */
+  projected: Cents
+  /** Perto do limite: já usou 80% ou, no ritmo atual, passa do limite até o fim do mês */
+  near: boolean
+  over: boolean
+}
+
+/** Ritmo do orçamento no dia `day` de um mês com `days` dias (mês fechado: day = days). */
+export function budgetPace(spent: Cents, limit: Cents, day: number, days: number): BudgetPace {
+  const pct = limit > 0 ? (spent / limit) * 100 : 0
+  const todayPct = Math.round((Math.min(day, days) / days) * 100)
+  const over = spent > limit
+  const projected = day > 0 ? Math.round((spent * days) / Math.min(day, days)) : spent
+  const tone = over ? 'bad' : pct >= 80 ? 'warn' : 'ok'
+  return { pct, todayPct, tone, projected, over, near: !over && limit > 0 && (pct >= 80 || projected > limit) }
+}
+
+/** Semanas do mês para o calendário, começando na segunda; dias de fora do mês = null. */
+export function monthGrid(month: YearMonth): (IsoDate | null)[][] {
+  const [y, m] = month.split('-').map(Number) as [number, number]
+  const total = daysInMonth(y, m)
+  const lead = (new Date(Date.UTC(y, m - 1, 1)).getUTCDay() + 6) % 7
+  const cells: (IsoDate | null)[] = [...Array<null>(lead).fill(null), ...Array.from({ length: total }, (_, i) => ymd(y, m, i + 1))]
+  while (cells.length % 7 !== 0) cells.push(null)
+  const weeks: (IsoDate | null)[][] = []
+  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7))
+  return weeks
+}
+
 /**
  * Limite sugerido = média dos últimos `n` meses completos COM dados, arredondada para cima em R$ 10.
  * Sem histórico, não sugere (null).
@@ -285,6 +321,25 @@ export function goalProgress(target: Cents, contributions: Cents[], targetDate: 
     perMonth = missing === 0 ? 0 : Math.ceil(missing / monthsLeft)
   }
   return { saved, pct: target > 0 ? Math.min(100, (saved / target) * 100) : 0, missing, monthsLeft, perMonth }
+}
+
+export type GoalBadge = 'done' | 'not_started' | 'late' | 'almost' | 'on_track'
+
+/**
+ * Selo da meta: alcançada; não começou (sem aporte); atrasada (prazo passou, ou os aportes dos últimos
+ * 3 meses, em média, não chegam ao que o prazo pede por mês); quase lá (≥ 90%); no ritmo. Sem prazo e
+ * abaixo de 90%: sem selo de ritmo (null).
+ */
+export function goalBadge(target: Cents, contributions: { date: IsoDate; cents: Cents }[], targetDate: IsoDate | null, today: IsoDate): GoalBadge | null {
+  const p = goalProgress(target, contributions.map((c) => c.cents), targetDate, today)
+  if (p.missing === 0) return 'done'
+  if (p.saved <= 0) return 'not_started'
+  if (targetDate && targetDate < today) return 'late'
+  if (p.pct >= 90) return 'almost'
+  if (p.perMonth === null) return null
+  const from = shiftMonth(monthOf(today), -2) + '-01'
+  const recent = contributions.filter((c) => c.date >= from && c.date <= today).reduce((s, c) => s + c.cents, 0) / 3
+  return recent >= p.perMonth ? 'on_track' : 'late'
 }
 
 // ----------------------------------------------------------------------------

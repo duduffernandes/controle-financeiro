@@ -1,17 +1,19 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { CategoryOptions } from '../CategorySelect'
 import { toTx, useBillPayments, useBills, useCards, useCategories, useTransactions, useWriteBill, type BillRow } from '../../data/finance'
 import { useHomePrefs } from '../../data/homePrefs'
 import { notBillCategories, suggestBills, type BillSuggestion } from '../../domain/billSuggest'
 import { dayIn } from '../../domain/incomePlans'
 import { useViewer } from '../../data/viewer'
-import { billState, buildIcs, occurrences, openOccurrences, type Bill } from '../../domain/planning'
+import { billState, buildIcs, monthGrid, occurrences, openOccurrences, type Bill, type BillOccurrence } from '../../domain/planning'
 import { formatDateBR, todayInSaoPaulo } from '../../lib/dates'
 import { formatCents, parseBRLToCents } from '../../lib/money'
-import { monthOf, shiftMonth } from '../../lib/months'
+import { monthLabel, monthOf, shiftMonth } from '../../lib/months'
+import { TwoCol } from '../layout/TwoCol'
+import { Badge, Panel, Tile, panel } from './parts'
 import { Money } from '../Money'
 import { useToast } from '../Toast'
-import { Button, Field, Notice } from '../ui'
+import { Button, Esqueleto, Field, Info, Notice } from '../ui'
 import { selectClass, type PlanScope } from './common'
 
 export const toBill = (b: BillRow): Bill => ({
@@ -38,7 +40,72 @@ export function StateBadge({ state }: { state: keyof typeof STATE_LABEL }) {
   return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATE_CLASS[state]}`}>{STATE_LABEL[state]}</span>
 }
 
-export function ContasPagar({ scope }: { scope: PlanScope }) {
+const addDays = (iso: string, d: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10)
+const lastOfMonth = (today: string) => dayIn(monthOf(today), 31)
+/** Até onde a lista de "em aberto" vai: o fim do mês, ou 7 dias para frente se o mês acaba antes. */
+const horizon = (today: string) => { const a = lastOfMonth(today); const b = addDays(today, 7); return a > b ? a : b }
+
+/** Número no selo da aba: atrasadas + as que vencem hoje (minhas ou da Casa, conforme a visão). */
+export function useContasBadge(scope: PlanScope): number {
+  const { rows, paidKeys } = useMyBills()
+  const today = todayInSaoPaulo()
+  return openOccurrences(rows.filter((b) => b.scope === scope).map(toBill), paidKeys, today, today).length
+}
+
+const WEEK = ['S', 'T', 'Q', 'Q', 'S', 'S', 'D']
+const WEEK_FULL = ['segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado', 'domingo']
+
+/** Calendário pequeno do mês: bolinha vermelha = atrasada, laranja = vence hoje, azul = em aberto. Clicar no dia filtra a lista. */
+function Calendario({ today, open, day, onDay }: { today: string; open: BillOccurrence[]; day: string | null; onDay: (d: string | null) => void }) {
+  const month = monthOf(today)
+  const byDay = new Map<string, BillOccurrence[]>()
+  for (const o of open) if (monthOf(o.due) === month) byDay.set(o.due, [...(byDay.get(o.due) ?? []), o])
+  const dot = (d: string) => {
+    const list = byDay.get(d)
+    if (!list) return null
+    return list.some((o) => o.state === 'overdue') ? 'bg-bad' : list.some((o) => o.state === 'today') ? 'bg-warn' : 'bg-brand'
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <table className="w-full table-fixed text-center text-sm">
+        <caption className="pb-2 text-left font-semibold">{monthLabel(month)}</caption>
+        <thead>
+          <tr>{WEEK.map((w, i) => <th key={i} scope="col" className="pb-1 text-xs font-semibold text-muted"><abbr title={WEEK_FULL[i]} className="no-underline">{w}</abbr></th>)}</tr>
+        </thead>
+        <tbody>
+          {monthGrid(month).map((week, i) => (
+            <tr key={i}>
+              {week.map((d, j) => {
+                if (d === null) return <td key={j} />
+                const n = byDay.get(d)?.length ?? 0
+                const color = dot(d)
+                const chosen = day === d
+                const label = `${Number(d.slice(8))} de ${monthLabel(month).toLowerCase()}${n ? `: ${n} ${n === 1 ? 'conta' : 'contas'} em aberto` : ''}${d === today ? ', hoje' : ''}`
+                return (
+                  <td key={j} className="p-0.5">
+                    <button type="button" aria-pressed={chosen} aria-label={label} disabled={n === 0 && !chosen}
+                      onClick={() => onDay(chosen ? null : d)}
+                      className={`relative flex h-10 w-full flex-col items-center justify-center rounded-xl text-sm ${chosen ? 'bg-brand text-brand-ink' : d === today ? 'font-bold ring-2 ring-brand' : ''} ${n === 0 ? 'text-muted' : 'font-semibold hover:bg-card2'}`}>
+                      <span className="num">{Number(d.slice(8))}</span>
+                      {color && <span aria-hidden="true" className={`absolute bottom-1 h-1.5 w-1.5 rounded-full ${chosen ? 'bg-brand-ink' : color}`} />}
+                    </button>
+                  </td>
+                )
+              })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
+        <span className="flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-bad" />atrasada</span>
+        <span className="flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-warn" />vence hoje</span>
+        <span className="flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand" />em aberto</span>
+      </p>
+    </div>
+  )
+}
+
+export function ContasPagar({ scope, onSummary }: { scope: PlanScope; onSummary: (s: string) => void }) {
   const { meId, nameOf } = useViewer()
   const { rows, paidKeys, payments, loading } = useMyBills()
   const write = useWriteBill()
@@ -47,19 +114,45 @@ export function ContasPagar({ scope }: { scope: PlanScope }) {
   const [editing, setEditing] = useState<BillRow | 'new' | null>(null)
   /** Conta criada a partir de uma sugestão do extrato */
   const [prefill, setPrefill] = useState<BillSuggestion | null>(null)
+  const [day, setDay] = useState<string | null>(null)
   const txs = useTransactions(scope === 'personal' ? meId : null)
+  const cards = useCards(meId)
   const prefs = useHomePrefs()
   const categories = useCategories()
-  const [paying, setPaying] = useState<string | null>(null)
   const visible = rows.filter((b) => b.scope === scope)
   const byId = new Map(visible.map((b) => [b.id, b]))
+  const cardName = new Map((cards.data ?? []).map((c) => [c.id, c.nickname]))
 
-  // Em aberto (atrasadas + até o fim do mês que vem) e pagas neste mês
-  const open = openOccurrences(visible.map(toBill), paidKeys, today, lastOfNextMonth(today))
+  const open = openOccurrences(visible.map(toBill), paidKeys, today, horizon(today))
   const paidThisMonth = payments.filter((p) => byId.has(p.bill_id) && monthOf(p.paid_on) === monthOf(today))
+  const active = visible.filter((b) => !b.archived)
+  const week = addDays(today, 7)
+  const shown = day ? open.filter((o) => o.due === day) : open
+  const groups = [
+    { id: 'atrasadas', title: 'Atrasadas', items: shown.filter((o) => o.due < today) },
+    { id: 'proximos-7', title: 'Próximos 7 dias', items: shown.filter((o) => o.due >= today && o.due <= week) },
+    { id: 'fim-do-mes', title: 'Até o fim do mês', items: shown.filter((o) => o.due > week) },
+  ].filter((g) => g.items.length > 0)
+  const openTotal = open.reduce((t, o) => t + o.amountCents, 0)
+  const lateCount = open.filter((o) => o.due < today).length
+  const paidTotal = paidThisMonth.reduce((t, p) => t + p.amount_cents, 0)
+  const monthName = monthLabel(monthOf(today)).split(' ')[0]?.toLowerCase() ?? ''
+
+  useEffect(() => {
+    if (loading) return
+    onSummary(active.length === 0 ? 'Nenhuma conta cadastrada'
+      : `${formatCents(openTotal)} em aberto${lateCount ? ` · ${lateCount} ${lateCount === 1 ? 'atrasada' : 'atrasadas'}` : ''}`)
+  }, [loading, active.length, openTotal, lateCount, onSummary])
+
+  function pay(b: BillRow, due: string) {
+    write.mutate({ table: 'bill_payments', kind: 'insert', values: { bill_id: b.id, due_date: due, paid_on: today, amount_cents: b.amount_cents } }, {
+      onSuccess: () => toast({ message: `${b.description} marcada como paga.` }),
+      onError: () => toast({ message: 'Não foi possível salvar.' }),
+    })
+  }
 
   function downloadIcs() {
-    const ics = buildIcs(visible.filter((b) => !b.archived).map((b) => ({
+    const ics = buildIcs(active.map((b) => ({
       id: b.id, description: b.description, firstDue: b.first_due, recurrence: b.recurrence, endDate: b.end_date,
       amountText: `${b.estimated ? '~' : ''}${formatCents(b.amount_cents)}`,
     })), new Date())
@@ -75,13 +168,92 @@ export function ContasPagar({ scope }: { scope: PlanScope }) {
   const suggestions = scope === 'personal' && !editing
     ? suggestBills((txs.data ?? []).map(toTx), rows.filter((b) => b.scope === 'personal'), prefs.dismissed, today, notBillCategories(categories.data ?? [])).slice(0, 5) : []
 
-  if (loading) return <p>Carregando…</p>
+  if (loading) return <Esqueleto linhas={4} texto="Carregando contas…" />
 
-  return (
-    <div className="flex flex-col gap-4">
+  const paidWith = (b: BillRow) => scope === 'household'
+    ? b.payer_id ? `costuma pagar: ${b.payer_id === meId ? 'você' : nameOf(b.payer_id)}` : 'quem pagar'
+    : b.card_id ? cardName.get(b.card_id) ?? 'cartão' : 'conta'
+  const grid = 'xl:grid xl:grid-cols-[4rem_minmax(0,1fr)_9rem_7rem_7rem_7.5rem] xl:items-center xl:gap-3'
+
+  const main = (
+    <>
+      {editing && (
+        <BillForm scope={scope} initial={editing === 'new' ? null : editing} prefill={editing === 'new' ? prefill : null}
+          onDone={() => { setEditing(null); setPrefill(null) }} onSaved={() => { if (editing === 'new' && prefill) prefs.dismiss(prefill.key) }} />
+      )}
+      {day && (
+        <p className="flex flex-wrap items-center gap-2 text-sm">
+          Mostrando só o dia <strong>{formatDateBR(day)}</strong>.
+          <Button variant="ghost" onClick={() => setDay(null)}>Mostrar todos os dias</Button>
+        </p>
+      )}
+      {open.length === 0 ? <Notice tone="ok">Nada a pagar até o fim do mês.</Notice> : (
+        <section aria-labelledby="em-aberto" className={panel}>
+          <h2 id="em-aberto" className="font-bold">Em aberto</h2>
+          <div aria-hidden="true" className={`hidden border-b border-line pb-2 text-xs font-semibold text-muted ${grid}`}>
+            <span>Vence</span><span>Conta</span><span>Paga com</span><span>Situação</span><span className="text-right">Valor</span><span />
+          </div>
+          {groups.map((g) => (
+            <section key={g.id} aria-labelledby={`grupo-${g.id}`} className="flex flex-col">
+              <h3 id={`grupo-${g.id}`} className={`flex justify-between gap-2 border-b border-line py-2 text-sm font-bold ${g.id === 'atrasadas' ? 'text-bad' : ''}`}>
+                <span>{g.title} · {g.items.length}</span><Money cents={g.items.reduce((t, o) => t + o.amountCents, 0)} />
+              </h3>
+              <ul className="flex flex-col divide-y divide-line">
+                {g.items.map((o) => {
+                  const b = byId.get(o.billId)
+                  if (!b) return null
+                  return (
+                    <li key={`${o.billId}|${o.due}`} className="py-3">
+                      {/* Celular: nome e valor em cima; vencimento, como paga e situação embaixo */}
+                      <div className="flex flex-col gap-2 xl:hidden">
+                        <div className="flex items-start justify-between gap-3">
+                          <span className="flex min-w-0 flex-wrap items-center gap-2 font-semibold">{b.description}{b.scope === 'household' && <Badge tone="info">Casa</Badge>}</span>
+                          <span className="shrink-0 font-semibold">{b.estimated && <span className="text-sm text-muted">~</span>}<Money cents={b.amount_cents} /></span>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="flex flex-wrap items-center gap-2 text-sm text-muted"><StateBadge state={billState(o.due, false, today)} />vence {formatDateBR(o.due).slice(0, 5)} · {paidWith(b)}</span>
+                          <Button disabled={write.isPending} onClick={() => pay(b, o.due)}>✓ Paguei<span className="sr-only">: {b.description}, vence {formatDateBR(o.due)}</span></Button>
+                        </div>
+                      </div>
+                      <div className={`hidden ${grid}`}>
+                        <span className="num text-sm text-muted">{formatDateBR(o.due).slice(0, 5)}</span>
+                        <span className="flex min-w-0 items-center gap-2"><span className="truncate font-semibold">{b.description}</span>{b.scope === 'household' && <Badge tone="info">Casa</Badge>}</span>
+                        <span className="truncate text-sm text-muted">{paidWith(b)}</span>
+                        <span><StateBadge state={billState(o.due, false, today)} /></span>
+                        <span className="text-right font-semibold">{b.estimated && <span className="text-sm text-muted">~</span>}<Money cents={b.amount_cents} /></span>
+                        <Button className="w-fit justify-self-end" disabled={write.isPending} onClick={() => pay(b, o.due)}>✓ Paguei<span className="sr-only">: {b.description}, vence {formatDateBR(o.due)}</span></Button>
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))}
+          {shown.length === 0 && <p className="text-sm text-muted">Nenhuma conta em aberto neste dia.</p>}
+        </section>
+      )}
+
+      {paidThisMonth.length > 0 && (
+        <section aria-labelledby="pagas" className={panel}>
+          <h2 id="pagas" className="flex justify-between gap-2 font-bold"><span>Pagas em {monthName} · {paidThisMonth.length}</span><Money cents={paidTotal} /></h2>
+          <ul className="flex flex-col divide-y divide-line">
+            {paidThisMonth.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
+                <span className="min-w-0"><StateBadge state="paid" /> <strong>{byId.get(p.bill_id)?.description}</strong> · venc. {formatDateBR(p.due_date)} · paga em {formatDateBR(p.paid_on)}</span>
+                <span className="flex items-center gap-2"><Money cents={p.amount_cents} />
+                  <Button variant="ghost" onClick={() => write.mutate({ table: 'bill_payments', kind: 'delete', id: p.id }, { onSuccess: () => toast({ message: 'Pagamento desfeito.' }) })}>
+                    Desfazer<span className="sr-only">: {byId.get(p.bill_id)?.description}</span>
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {suggestions.length > 0 && (
         <section aria-labelledby="sug-contas" className="flex flex-col gap-3 rounded-3xl bg-card2 p-4">
-          <h3 id="sug-contas" className="text-lg font-bold">Encontramos contas que se repetem</h3>
+          <h2 id="sug-contas" className="text-lg font-bold">Encontramos contas que se repetem</h2>
           <p className="text-sm text-muted">Saíram da sua conta em meses diferentes. Cadastre para lembrar do vencimento e entrar no saldo previsto.</p>
           <ul className="flex flex-col gap-2">
             {suggestions.map((s) => (
@@ -99,128 +271,55 @@ export function ContasPagar({ scope }: { scope: PlanScope }) {
           </ul>
         </section>
       )}
-      <section aria-labelledby="em-aberto">
-        <h3 id="em-aberto" className="mb-2 font-semibold">Em aberto</h3>
-        {open.length === 0 ? <Notice tone="ok">Nada a pagar até o fim do mês que vem.</Notice> : (
-          <ul className="flex flex-col divide-y divide-line rounded-3xl bg-card shadow-[var(--shadow-soft)]">
-            {open.map((o) => {
-              const b = byId.get(o.billId)
-              if (!b) return null
-              const key = `${o.billId}|${o.due}`
-              return (
-                <li key={key} className="flex flex-col gap-2 px-4 py-3">
-                  <div className="flex items-start justify-between gap-3">
-                    <span className="min-w-0">
-                      <span className="block font-medium">{b.description}</span>
-                      <span className="flex flex-wrap items-center gap-2 text-sm text-muted">
-                        <StateBadge state={billState(o.due, false, today)} /> vence {formatDateBR(o.due)}
-                        {b.card_id && ' · no cartão'}
-                        {b.payer_id && ` · costuma pagar: ${b.payer_id === meId ? 'você' : nameOf(b.payer_id)}`}
-                      </span>
-                    </span>
-                    <span className="shrink-0 text-right font-medium">{b.estimated && <span className="text-sm text-muted">~</span>}<Money cents={b.amount_cents} /></span>
-                  </div>
-                  {paying === key ? (
-                    <PayForm bill={b} due={o.due} onDone={() => setPaying(null)} />
-                  ) : (
-                    <Button variant="secondary" className="w-fit" onClick={() => setPaying(key)}>Marcar como paga</Button>
-                  )}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-      </section>
 
-      {paidThisMonth.length > 0 && (
-        <section aria-labelledby="pagas">
-          <h3 id="pagas" className="mb-2 font-semibold">Pagas neste mês</h3>
-          <ul className="flex flex-col divide-y divide-line rounded-3xl bg-card shadow-[var(--shadow-soft)]">
-            {paidThisMonth.map((p) => (
-              <li key={p.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm">
-                <span><StateBadge state="paid" /> {byId.get(p.bill_id)?.description} · venc. {formatDateBR(p.due_date)} · paga em {formatDateBR(p.paid_on)}</span>
-                <span className="flex items-center gap-2"><Money cents={p.amount_cents} />
-                  <Button variant="ghost" onClick={() => write.mutate({ table: 'bill_payments', kind: 'delete', id: p.id }, { onSuccess: () => toast({ message: 'Pagamento desfeito.' }) })}>Desfazer</Button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section aria-labelledby="cadastro-contas" className="flex flex-col gap-2">
-        <h3 id="cadastro-contas" className="font-semibold">Contas cadastradas</h3>
-        {visible.filter((b) => !b.archived).length === 0 && <p className="text-sm text-muted">Nenhuma ainda. Cadastre aluguel, luz, internet, escola, assinaturas…</p>}
-        <ul className="flex flex-col gap-1 text-sm">
-          {visible.filter((b) => !b.archived).map((b) => (
-            <li key={b.id} className="flex flex-wrap items-center justify-between gap-2">
-              <span>
+      <section aria-labelledby="cadastro-contas" className={panel}>
+        <h2 id="cadastro-contas" className="font-bold">Contas cadastradas · {active.length}</h2>
+        {active.length === 0 && <p className="text-sm text-muted">Nenhuma ainda. Cadastre aluguel, luz, internet, escola, assinaturas…</p>}
+        <ul className="flex flex-col divide-y divide-line text-sm">
+          {active.map((b) => (
+            <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-1">
+              <span className="min-w-0">
                 <strong>{b.description}</strong> · {b.estimated ? 'cerca de ' : ''}<Money cents={b.amount_cents} /> ·{' '}
                 {b.recurrence === 'monthly' ? `todo dia ${Number(b.first_due.slice(8))}` : b.recurrence === 'yearly' ? `todo ano em ${formatDateBR(b.first_due).slice(0, 5)}` : `uma vez, ${formatDateBR(b.first_due)}`}
                 {b.end_date && ` até ${formatDateBR(b.end_date)}`}
               </span>
               <span className="flex gap-1">
-                <Button variant="ghost" onClick={() => setEditing(b)}>Editar</Button>
+                <Button variant="ghost" onClick={() => setEditing(b)}>Editar<span className="sr-only"> {b.description}</span></Button>
                 <Button variant="ghost" onClick={() => write.mutate({ table: 'bills', kind: 'update', id: b.id, values: { archived: true } }, {
                   onSuccess: () => toast({ message: 'Conta arquivada.', actionLabel: 'Desfazer', onAction: () => write.mutate({ table: 'bills', kind: 'update', id: b.id, values: { archived: false } }) }),
-                })}>Arquivar</Button>
+                })}>Arquivar<span className="sr-only"> {b.description}</span></Button>
               </span>
             </li>
           ))}
         </ul>
-        {editing ? (
-          <BillForm scope={scope} initial={editing === 'new' ? null : editing} prefill={editing === 'new' ? prefill : null}
-            onDone={() => { setEditing(null); setPrefill(null) }} onSaved={() => { if (editing === 'new' && prefill) prefs.dismiss(prefill.key) }} />
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setEditing('new')}>+ Nova conta a pagar</Button>
-            {visible.some((b) => !b.archived) && <Button variant="secondary" onClick={downloadIcs}>Exportar para o calendário (.ics)</Button>}
-          </div>
-        )}
-        <p className="text-sm text-muted">
+      </section>
+    </>
+  )
+
+  const side = (
+    <>
+      <Panel id="contas-resumo" title="Resumo das contas" icon="calendar">
+        <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+          <Tile label="Em aberto"><Money cents={openTotal} /></Tile>
+          <Tile label="Pagas no mês" tone="ok"><Money cents={paidTotal} /></Tile>
+          <Tile label="Atrasadas" tone={lateCount > 0 ? 'bad' : undefined}>{lateCount}</Tile>
+          <Tile label="Cadastradas">{active.length}</Tile>
+        </dl>
+        <Calendario today={today} open={open} day={day} onDay={setDay} />
+        <p className="text-xs text-muted">Contas que você pagou no cartão entram na fatura e não somam de novo no saldo. “✓ Paguei” só marca a conta: o gasto vem do extrato.</p>
+        <div className="flex flex-wrap gap-2">
+          {!editing && <Button onClick={() => setEditing('new')}>+ Nova conta</Button>}
+          {active.length > 0 && <Button variant="secondary" onClick={downloadIcs}>Exportar para o calendário (.ics)</Button>}
+        </div>
+        <Info sobre="do arquivo .ics">
           O arquivo .ics cria os vencimentos no calendário do celular com alerta na véspera, às 9h. Abra o arquivo baixado e confirme a importação.
           Se mudar uma conta, exporte de novo (a mesma conta é atualizada, não duplicada, na maioria dos calendários).
-        </p>
-      </section>
-    </div>
+        </Info>
+      </Panel>
+    </>
   )
-}
 
-function lastOfNextMonth(today: string): string {
-  const ym = shiftMonth(monthOf(today), 1)
-  const [y, m] = ym.split('-').map(Number) as [number, number]
-  return `${ym}-${new Date(Date.UTC(y, m, 0)).getUTCDate().toString().padStart(2, '0')}`
-}
-
-function PayForm({ bill, due, onDone }: { bill: BillRow; due: string; onDone: () => void }) {
-  const write = useWriteBill()
-  const toast = useToast()
-  const [amount, setAmount] = useState(formatCents(bill.amount_cents).replace('R$', '').trim())
-  const [date, setDate] = useState(todayInSaoPaulo())
-  const [error, setError] = useState<string | null>(null)
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    const cents = parseBRLToCents(amount)
-    if (cents === null || cents <= 0) return setError('Valor inválido.')
-    try {
-      await write.mutateAsync({ table: 'bill_payments', kind: 'insert', values: { bill_id: bill.id, due_date: due, paid_on: date, amount_cents: cents } })
-      toast({ message: 'Marcada como paga.' })
-      onDone()
-    } catch {
-      setError('Não foi possível salvar.')
-    }
-  }
-  return (
-    <form onSubmit={(e) => void submit(e)} className="flex flex-col gap-2 sm:flex-row sm:items-end">
-      <Field label="Valor pago" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} error={error} />
-      <Field label="Pago em" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      <div className="flex gap-2">
-        <Button type="submit" disabled={write.isPending}>Confirmar</Button>
-        <Button type="button" variant="secondary" onClick={onDone}>Cancelar</Button>
-      </div>
-      <p className="text-sm text-muted sm:hidden">Isto só marca a conta. O gasto em si vem do extrato ou do lançamento.</p>
-    </form>
-  )
+  return <TwoCol main={main} side={side} sideLabel="Resumo e calendário das contas" />
 }
 
 /** Próxima data (hoje ou depois) que cai neste dia do mês. */

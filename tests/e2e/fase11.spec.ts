@@ -26,7 +26,7 @@ test('Parcelas e faturas por cartão: filtro, limite, parcelas que terminam e si
   ])
   await login(page)
   await page.goto('./#/planejar?aba=parcelas')
-  await expect(page.getByRole('heading', { name: 'Resumo dos cartões' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Todos os cartões' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Cartão A', level: 3 })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Cartão B', level: 3 })).toBeVisible()
 
@@ -35,19 +35,21 @@ test('Parcelas e faturas por cartão: filtro, limite, parcelas que terminam e si
   await expect(page).toHaveURL(new RegExp(`cartao=${a.data?.id ?? ''}`))
   await expect(page.getByRole('heading', { name: 'Cartão B', level: 3 })).toHaveCount(0)
   const bloco = page.getByRole('region', { name: 'Cartão A' })
-  await expect(bloco).toContainText('Melhor dia para comprar: dia 31')
+  await expect(bloco.getByText('dia 31', { exact: true })).toBeVisible() // melhor dia = fechamento + 1
   // Limite 5.000; usado = fatura aberta (100) + 3 parcelas futuras (300) = 400
-  await expect(bloco).toContainText('Disponível R$ 4.600,00')
+  await expect(bloco).toContainText('disponível R$ 4.600,00')
+  await bloco.getByText('Faturas e parcelamentos').click()
   const tv = bloco.getByRole('listitem').filter({ hasText: 'TV EXEMPLO' })
   await expect(tv).toContainText('2 de 5 já faturadas')
   await expect(tv).toContainText('ainda faltam R$ 300,00')
-  await expect(bloco.getByRole('region', { name: 'Parcelas que terminam nas próximas 6 faturas' })).toContainText('acaba 1 parcela')
+  await expect(page.getByRole('region', { name: 'Terminam logo' })).toContainText('Cartão A: acaba 1 parcela')
 
   // Simulador: R$ 1.000 em 2x
-  await bloco.getByText('Simular uma compra parcelada').click()
-  await bloco.getByLabel('Valor total em R$').fill('1.000,00')
-  await bloco.getByLabel('Número de parcelas').selectOption('2')
-  await expect(bloco).toContainText('Limite disponível depois da compra: R$ 3.600,00')
+  const sim = page.getByRole('region', { name: 'Posso parcelar?' })
+  await sim.getByLabel('Cartão').selectOption({ label: 'Cartão A' })
+  await sim.getByLabel('Valor total em R$').fill('1.000,00')
+  await sim.getByLabel('Número de parcelas').selectOption('2')
+  await expect(sim).toContainText(/Limite depois\s*R\$ 3\.600,00/)
   // Acessibilidade (WCAG AA) com dados, no claro
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 100)).join(' | ')}`)).toEqual([])

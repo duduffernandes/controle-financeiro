@@ -1,18 +1,19 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { budgetKeys, labelOf } from '../../domain/categoryTree'
 import { Link } from 'react-router'
 import { toTx, useBudgets, useCategories, useHouseholdExpenses, useTransactions, useWriteBudget, type Category } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
-import { budgetStatus, suggestLimit } from '../../domain/planning'
+import { budgetPace, budgetStatus, suggestLimit } from '../../domain/planning'
 import { spendingEffect } from '../../domain/rules'
 import { todayInSaoPaulo } from '../../lib/dates'
 import { formatCents, parseBRLToCents } from '../../lib/money'
 import { monthLabel, monthOf, type YearMonth } from '../../lib/months'
 import { Money } from '../Money'
-import { MonthPicker } from '../MonthPicker'
+import { TwoCol } from '../layout/TwoCol'
 import { useToast } from '../Toast'
-import { Button, Field, Notice } from '../ui'
-import { Card, Progress, selectClass, type PlanScope } from './common'
+import { Button, Esqueleto, Field, Notice } from '../ui'
+import { selectClass, type PlanScope } from './common'
+import { PaceBar, Panel, Tile, Tiles, panel } from './parts'
 
 /** Gasto por categoria e por mês: pessoal = meus gastos pessoais; Casa = gastos da casa. */
 export function useMonthlyByCategory(scope: PlanScope) {
@@ -49,14 +50,15 @@ export function useMonthlyByCategory(scope: PlanScope) {
   }, [scope, txs.data, txs.isPending, household.data, household.isPending, categories.data])
 }
 
-export function Orcamento({ scope }: { scope: PlanScope }) {
+const daysIn = (m: YearMonth) => new Date(Date.UTC(Number(m.slice(0, 4)), Number(m.slice(5, 7)), 0)).getUTCDate()
+
+export function Orcamento({ scope, month, onSummary }: { scope: PlanScope; month: YearMonth; onSummary: (s: string) => void }) {
   const { meId } = useViewer()
   const budgets = useBudgets()
   const categories = useCategories()
   const write = useWriteBudget()
   const toast = useToast()
   const today = todayInSaoPaulo()
-  const [month, setMonth] = useState<YearMonth>(monthOf(today))
   const [adding, setAdding] = useState(false)
   const [editing, setEditing] = useState<string | null>(null)
   const { byCategory, dataMonths, loading } = useMonthlyByCategory(scope)
@@ -68,74 +70,137 @@ export function Orcamento({ scope }: { scope: PlanScope }) {
   const suggestionOf = (cat: string) => suggestLimit(byCategory.get(cat) ?? new Map(), monthOf(today), dataMonths)
   const link = (cat: string) => scope === 'personal' ? `/lancamentos?mes=${month}&categoria=${cat}` : `/casa?mes=${month}&categoria=${cat}#lista-casa`
 
-  const totals = mine.reduce((s, b) => ({ limit: s.limit + b.limit_cents, spent: s.spent + spentOf(b.category_id) }), { limit: 0, spent: 0 })
+  // Dia do mês para o ritmo: mês atual = hoje; mês passado = mês inteiro; mês futuro = nada ainda
+  const days = daysIn(month)
+  const day = month === monthOf(today) ? Number(today.slice(8)) : month < monthOf(today) ? days : 0
+  const rows = mine.map((b) => ({ b, st: budgetStatus(spentOf(b.category_id), b.limit_cents, month, today), pace: budgetPace(spentOf(b.category_id), b.limit_cents, day, days) }))
+    .sort((x, y) => y.pace.pct - x.pace.pct)
+  const totals = rows.reduce((s, r) => ({ limit: s.limit + r.b.limit_cents, spent: s.spent + r.st.spent }), { limit: 0, spent: 0 })
+  const total = budgetPace(totals.spent, totals.limit, day, days)
+  const counts = {
+    ok: rows.filter((r) => !r.pace.over && !r.pace.near).length,
+    near: rows.filter((r) => r.pace.near).length,
+    over: rows.filter((r) => r.pace.over).length,
+  }
+  const used = new Set(mine.map((b) => b.category_id))
+  // Grupos sem limite (só os de cima, para não sugerir grupo e subcategoria juntos)
+  const tops = expenseCats.filter((c) => c.parent_id === null && !used.has(c.id))
+  const noLimit = tops.filter((c) => spentOf(c.id) > 0).length
+  const suggestions = tops.map((c) => ({ c, v: suggestionOf(c.id) })).filter((x): x is { c: Category; v: number } => x.v !== null && x.v > 0)
+    .sort((a, b) => b.v - a.v).slice(0, 4)
+  const monthName = monthLabel(month).split(' ')[0]?.toLowerCase() ?? ''
 
-  return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted">
-          {scope === 'personal' ? 'Conta só os seus gastos pessoais de cada categoria.' : 'Conta os gastos da Casa de cada categoria, pagos por qualquer um.'}
-        </p>
-        <MonthPicker value={month} onChange={setMonth} />
-      </div>
+  useEffect(() => {
+    if (loading || budgets.isPending) return
+    onSummary(mine.length === 0 ? 'Ainda sem limites'
+      : `${formatCents(totals.spent)} de ${formatCents(totals.limit)} · ${mine.length} ${mine.length === 1 ? 'categoria' : 'categorias'} com limite`)
+  }, [loading, budgets.isPending, mine.length, totals.spent, totals.limit, onSummary])
 
-      {loading || budgets.isPending ? <p>Carregando…</p> : mine.length === 0 && !adding ? (
+  if (loading || budgets.isPending) return <Esqueleto linhas={4} texto="Carregando o orçamento…" />
+
+  const main = (
+    <>
+      <p className="text-sm text-muted">
+        {scope === 'personal' ? 'Conta só os seus gastos pessoais de cada categoria.' : 'Conta os gastos da Casa de cada categoria, pagos por qualquer um.'}
+        {day > 0 && day < days && <> O risco preto na barra é hoje ({total.todayPct}% do mês).</>}
+      </p>
+      {mine.length === 0 && !adding ? (
         <Notice>Nenhum limite ainda. Comece pelas categorias em que você mais gasta: o app sugere um valor pela sua média.</Notice>
-      ) : (
-        <>
-          {mine.length > 0 && (
-            <p className="text-sm">
-              Total em {monthLabel(month)}: <Money cents={totals.spent} /> de <Money cents={totals.limit} />
-            </p>
-          )}
-          <ul className="flex flex-col gap-2">
-            {mine.map((b) => {
-              const st = budgetStatus(spentOf(b.category_id), b.limit_cents, month, today)
-              const tone = st.level === 'over' ? 'bad' : st.level === 'warn' ? 'warn' : 'brand'
+      ) : mine.length > 0 && (
+        <section aria-labelledby="limites" className={panel}>
+          <h2 id="limites" className="sr-only">Limites por categoria</h2>
+          <div aria-hidden="true" className="hidden grid-cols-[minmax(0,12rem)_minmax(0,1fr)_11rem_8rem_6rem] gap-4 border-b border-line pb-2 text-xs font-semibold text-muted xl:grid">
+            <span>Categoria</span><span>Usado do limite{day > 0 && day < days ? ` · risco preto = hoje (${total.todayPct}% do mês)` : ''}</span><span className="text-right">Gasto / limite</span><span>Situação</span><span />
+          </div>
+          <ul className="flex flex-col divide-y divide-line">
+            {rows.map(({ b, st, pace }) => {
+              const name = catName(b.category_id)
+              const text = pace.over ? 'text-bad' : pace.near ? 'text-warn' : 'text-muted'
               return (
-                <Card key={b.id}>
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <Link to={link(b.category_id)} className="font-medium underline-offset-2 hover:underline">{catName(b.category_id)}</Link>
-                    <span className="num text-sm"><Money cents={st.spent} /> de <Money cents={st.limit} /> ({Math.round(st.pct)}%)</span>
-                  </div>
-                  <Progress pct={st.pct} tone={tone} label={`${catName(b.category_id)}: ${Math.round(st.pct)}% do limite`} />
-                  <p className={`text-sm ${st.level === 'over' ? 'font-medium text-bad' : st.level === 'warn' ? 'font-medium text-warn' : 'text-muted'}`}>
-                    {st.level === 'over' ? <>Passou do limite em <Money cents={-st.remaining} />.</>
-                      : st.level === 'warn' ? <>Atenção: já usou {Math.round(st.pct)}%. Restam <Money cents={st.remaining} />.</>
-                        : <>Restam <Money cents={st.remaining} />.</>}
-                    {st.perDay !== null && st.remaining > 0 && <> Dá para gastar <Money cents={st.perDay} /> por dia até o fim do mês.</>}
-                  </p>
+                <li key={b.id} className="flex flex-col gap-2 py-3 xl:grid xl:grid-cols-[minmax(0,12rem)_minmax(0,1fr)_11rem_8rem_6rem] xl:items-center xl:gap-4">
+                  <Link to={link(b.category_id)} className="min-w-0 truncate font-semibold underline-offset-2 hover:underline">{name}</Link>
+                  <PaceBar pct={pace.pct} todayPct={day > 0 && day < days ? pace.todayPct : null} tone={pace.tone}
+                    label={`${name}: ${Math.round(pace.pct)}% do limite${day > 0 && day < days ? `, com ${pace.todayPct}% do mês passado` : ''}`} />
+                  <span className="num text-sm xl:text-right"><Money cents={st.spent} /> <span className="text-muted">/ <Money cents={st.limit} /></span></span>
+                  <span className={`text-sm font-semibold ${text}`}>
+                    {pace.over ? <>Passou <Money cents={-st.remaining} /></> : <>Restam <Money cents={st.remaining} /></>}
+                    {!pace.over && pace.near && <span className="block text-xs font-medium">perto do limite</span>}
+                  </span>
                   {editing === b.id ? (
-                    <LimitForm initial={b.limit_cents} suggestion={suggestionOf(b.category_id)} onCancel={() => setEditing(null)}
-                      onSave={async (cents) => {
-                        await write.mutateAsync({ table: 'budgets', kind: 'update', id: b.id, values: { limit_cents: cents } })
-                        setEditing(null)
-                        toast({ message: 'Limite atualizado.' })
-                      }} />
-                  ) : (
-                    <div className="flex gap-1">
-                      <Button variant="ghost" onClick={() => setEditing(b.id)}>Mudar limite</Button>
-                      <Button variant="ghost" onClick={() => write.mutate({ table: 'budgets', kind: 'delete', id: b.id }, { onSuccess: () => toast({ message: 'Limite removido.' }) })}>Remover</Button>
+                    <div className="xl:col-span-5">
+                      <LimitForm initial={b.limit_cents} suggestion={suggestionOf(b.category_id)} onCancel={() => setEditing(null)}
+                        onRemove={() => write.mutate({ table: 'budgets', kind: 'delete', id: b.id }, { onSuccess: () => { setEditing(null); toast({ message: 'Limite removido.' }) } })}
+                        onSave={async (cents) => {
+                          await write.mutateAsync({ table: 'budgets', kind: 'update', id: b.id, values: { limit_cents: cents } })
+                          setEditing(null)
+                          toast({ message: 'Limite atualizado.' })
+                        }} />
                     </div>
+                  ) : (
+                    <Button variant="ghost" className="w-fit" onClick={() => setEditing(b.id)}>Mudar<span className="sr-only"> limite de {name}</span></Button>
                   )}
-                </Card>
+                </li>
               )
             })}
           </ul>
-        </>
+        </section>
       )}
-
-      {adding ? (
-        <NewBudget scope={scope} used={new Set(mine.map((b) => b.category_id))} categories={expenseCats} suggestionOf={suggestionOf}
-          onDone={() => setAdding(false)} />
-      ) : (
-        <Button className="w-fit" onClick={() => setAdding(true)}>+ Novo limite</Button>
+      {adding && (
+        <NewBudget scope={scope} used={used} categories={expenseCats} suggestionOf={suggestionOf} onDone={() => setAdding(false)} />
       )}
-    </div>
+    </>
   )
+
+  const side = (
+    <>
+      <Panel id="orc-resumo" title={`Orçamento de ${monthName}`} icon="pie">
+        <Tiles>
+          <Tile label="Limites"><Money cents={totals.limit} /></Tile>
+          <Tile label="Gasto" tone={total.over ? 'bad' : total.near ? 'warn' : undefined}><Money cents={totals.spent} /></Tile>
+        </Tiles>
+        {totals.limit > 0 && (
+          <>
+            <PaceBar pct={total.pct} todayPct={day > 0 && day < days ? total.todayPct : null} tone={total.tone}
+              label={`Total: ${Math.round(total.pct)}% dos limites`} />
+            <p className="text-sm">
+              {Math.round(total.pct)}% usado
+              {day > 0 && day < days ? <> com {total.todayPct}% do mês passado: {total.pct > total.todayPct ? <strong className="text-warn">acima do ritmo</strong> : <strong className="text-ok">dentro do ritmo</strong>}.</> : '.'}
+            </p>
+          </>
+        )}
+        <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
+          <Tile label="No limite" tone="ok">{counts.ok}</Tile>
+          <Tile label="Perto" tone="warn">{counts.near}</Tile>
+          <Tile label="Passou" tone="bad">{counts.over}</Tile>
+          <Tile label="Sem limite">{noLimit}</Tile>
+        </dl>
+        {!adding && <Button className="w-fit" onClick={() => setAdding(true)}>+ Novo limite</Button>}
+      </Panel>
+      {suggestions.length > 0 && (
+        <Panel id="orc-sugestao" title="Sugestão de limites" icon="sliders" note="pela sua média">
+          <ul className="flex flex-col divide-y divide-line text-sm">
+            {suggestions.map(({ c, v }) => (
+              <li key={c.id} className="flex items-center justify-between gap-2 py-1">
+                <span className="min-w-0 truncate">{c.name}</span>
+                <span className="flex shrink-0 items-center gap-1">
+                  <Money cents={v} className="font-semibold" />
+                  <Button variant="ghost" disabled={write.isPending} onClick={() => write.mutate(
+                    { table: 'budgets', kind: 'insert', values: { scope, category_id: c.id, limit_cents: v } },
+                    { onSuccess: () => toast({ message: 'Limite criado.' }), onError: () => toast({ message: 'Não foi possível salvar.' }) },
+                  )}>Usar<span className="sr-only"> {formatCents(v)} para {c.name}</span></Button>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
+    </>
+  )
+
+  return <TwoCol main={main} side={side} sideLabel="Resumo do orçamento" />
 }
 
-function LimitForm({ initial, suggestion, onSave, onCancel }: { initial?: number; suggestion: number | null; onSave: (cents: number) => Promise<void>; onCancel: () => void }) {
+function LimitForm({ initial, suggestion, onSave, onCancel, onRemove }: { initial?: number; suggestion: number | null; onSave: (cents: number) => Promise<void>; onCancel: () => void; onRemove?: () => void }) {
   const [value, setValue] = useState(initial ? formatCents(initial).replace('R$', '').trim() : '')
   const [error, setError] = useState<string | null>(null)
   async function submit(e: FormEvent) {
@@ -159,6 +224,7 @@ function LimitForm({ initial, suggestion, onSave, onCancel }: { initial?: number
       <div className="flex gap-2">
         <Button type="submit">Salvar</Button>
         <Button type="button" variant="secondary" onClick={onCancel}>Cancelar</Button>
+        {onRemove && <Button type="button" variant="ghost" onClick={onRemove}>Remover limite</Button>}
       </div>
     </form>
   )

@@ -37,7 +37,7 @@ test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', 
   await expect(page.getByRole('navigation', { name: 'Seções do planejamento' }).getByRole('button', { name: 'Economizar' })).toHaveAttribute('aria-current', 'page')
   const list = page.getByRole('list', { name: 'Sugestões' })
   const streaming = list.getByRole('listitem').filter({ hasText: '2 serviços de streaming' })
-  await expect(streaming).toContainText('R$ 406,80/ano') // cancelando o mais barato: 33,90 × 12
+  await expect(streaming.getByRole('definition').nth(1)).toHaveText('R$ 406,80') // Economia/ano: cancelando o mais barato, 33,90 × 12
   await expect(streaming).toContainText('R$ 33,90 × 12 = R$ 406,80')
   await streaming.getByRole('button', { name: /Ver os lançamentos/ }).click()
   await expect(streaming.getByRole('link', { name: /DISNEY PLUS/ })).toBeVisible()
@@ -47,14 +47,14 @@ test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', 
   await expect(list).not.toContainText('CLUBE DO VINHO')
 
   await streaming.getByRole('button', { name: 'Vou fazer' }).click()
-  await expect(page.getByRole('heading', { name: 'Vou fazer: acompanhamento' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Você está fazendo · 1' })).toBeVisible()
   await expect(page.getByText(/A economia aparece quando fechar o primeiro mês completo/)).toBeVisible()
 
   const netflix = list.getByRole('listitem').filter({ hasText: 'Cobrança recorrente: NETFLIX' })
-  await netflix.getByRole('button', { name: /Mais opções/ }).click()
-  await netflix.getByRole('button', { name: 'Ignorar' }).click()
+  await netflix.getByRole('button', { name: /^Ignorar/ }).click()
   await expect(netflix).toHaveCount(0)
-  await page.getByRole('button', { name: 'Adiadas e ignoradas (1)' }).click()
+  await expect(page.getByRole('heading', { name: 'Ignoradas e adiadas · 1' })).toBeVisible()
+  await page.getByRole('button', { name: 'Ver e voltar a mostrar' }).click()
   await page.getByRole('button', { name: 'Voltar a mostrar' }).click()
   await expect(list.getByRole('listitem').filter({ hasText: 'Cobrança recorrente: NETFLIX' })).toBeVisible()
 
@@ -75,5 +75,5 @@ test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', 
   await expect(page.getByText('NETFLIX')).toHaveCount(0)
   await page.goto('./#/economizar?de=casa')
   await expect(page.getByRole('list', { name: 'Sugestões' }).getByRole('listitem').filter({ hasText: 'CLUBE DO VINHO' })).toBeVisible()
-  await expect(page.getByText('Vou fazer: acompanhamento')).toHaveCount(0)
+  await expect(page.getByText('Você está fazendo')).toHaveCount(0)
 })

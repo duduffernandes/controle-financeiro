@@ -40,15 +40,15 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
   await page.getByLabel('Categoria').selectOption({ label: 'Alimentação › Mercado' })
   await page.getByLabel('Limite por mês').fill('100,00')
   await page.getByRole('button', { name: 'Salvar' }).click()
-  await expect(page.getByText('Atenção: já usou 85%')).toBeVisible()
-  await expect(page.getByRole('progressbar', { name: /Mercado: 85%/ })).toBeVisible()
+  await expect(page.getByRole('img', { name: /Mercado: 85% do limite/ })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'Mercado' })).toContainText('perto do limite')
   expect(await noHorizontalScroll(page)).toBe(true)
 
   // Conta da Casa vencendo hoje
   await page.getByRole('button', { name: 'Contas a pagar' }).click()
   await page.getByRole('radio', { name: 'Casa' }).click()
   await expect(page.getByText('Visível e editável pelos dois.')).toBeVisible()
-  await page.getByRole('button', { name: '+ Nova conta a pagar' }).click()
+  await page.getByRole('button', { name: '+ Nova conta' }).click()
   await page.getByLabel('Nome').fill('Aluguel')
   await page.getByLabel('Valor', { exact: true }).fill('1.000,00')
   await page.getByLabel('Vencimento').fill(today)
@@ -83,12 +83,12 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
 
   // Marca como paga: sai do disponível
   await page.goto('./#/planejar?aba=contas&de=casa')
-  await item.getByRole('button', { name: 'Marcar como paga' }).click()
-  await page.getByRole('button', { name: 'Confirmar' }).click()
-  await expect(page.getByText('Pagas neste mês')).toBeVisible()
+  await item.getByRole('button', { name: /✓ Paguei/ }).click()
+  await expect(page.getByRole('heading', { name: /^Pagas em / })).toBeVisible()
 
   // Parcelas: 3/10 importada (na fatura aberta) projeta as 7 que faltam
   await page.getByRole('button', { name: 'Parcelas e faturas' }).click()
+  await page.getByText('Faturas e parcelamentos').click()
   await expect(page.getByText(/3 de 10 já faturadas/)).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Cartão Teste', level: 3 })).toBeVisible()
   expect(await noHorizontalScroll(page)).toBe(true)
@@ -96,14 +96,14 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
   // Meta da Casa
   await page.getByRole('button', { name: 'Metas' }).click()
   await page.getByRole('radio', { name: 'Casa' }).click()
-  await page.getByRole('button', { name: '+ Nova meta' }).click()
+  await page.getByRole('button', { name: '+ Criar meta' }).click()
   await page.getByLabel('Nome da meta').fill('Sofá novo')
   await page.getByLabel('Quanto quer juntar').fill('3.000,00')
   await page.getByRole('button', { name: 'Criar meta' }).click()
   await page.getByRole('button', { name: 'Registrar aporte' }).click()
   await page.getByLabel('Valor', { exact: true }).fill('500,00')
   await page.getByRole('button', { name: 'Salvar' }).click()
-  await expect(page.getByRole('progressbar', { name: 'Sofá novo: 17%' })).toBeVisible()
+  await expect(page.getByRole('img', { name: 'Sofá novo: 17%' })).toBeVisible()
 
   await page.goto('./#/ajustes')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
@@ -114,7 +114,7 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
   await page.goto('./#/planejar?aba=contas&de=casa')
   await expect(page.getByText('Aluguel').first()).toBeVisible()
   await page.goto('./#/planejar?aba=metas&de=casa')
-  await expect(page.getByText('Sofá novo')).toBeVisible()
+  await expect(page.getByText('Sofá novo').first()).toBeVisible()
   await page.goto('./#/planejar?aba=orcamento&de=meu')
   await expect(page.getByText(/Nenhum limite ainda/)).toBeVisible()
 })

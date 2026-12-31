@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  invoiceDebt, installmentEndings,
+  invoiceDebt, installmentEndings, budgetPace, monthGrid, goalBadge,
   billState, billsDueThisMonth, nearestGoal, budgetStatus, buildIcs, cardInvoices, invoiceMonthFromDue, futureInstallments, goalProgress,
   invoiceDue, invoiceMonthOf, occurrences, openOccurrences, suggestLimit, type Bill,
 } from './planning'
@@ -209,5 +209,80 @@ describe('fim das parcelas', () => {
   it('agrupa as que terminam em cada um dos próximos 6 meses e soma o que libera', () => {
     const r = installmentEndings([p('2027-01', 10000), p('2027-01', 5000), p('2027-03', 2000), p('2027-09', 1000)], '2026-12-28')
     expect(r).toEqual([{ month: '2027-01', count: 2, freedCents: 15000 }, { month: '2027-03', count: 1, freedCents: 2000 }])
+  })
+})
+
+describe('ritmo do orçamento', () => {
+  it('cor pela parte usada: verde abaixo de 80%, laranja até 100%, vermelho acima', () => {
+    expect(budgetPace(7900, 10000, 31, 31).tone).toBe('ok')
+    expect(budgetPace(8000, 10000, 31, 31).tone).toBe('warn')
+    expect(budgetPace(10000, 10000, 31, 31).tone).toBe('warn')
+    expect(budgetPace(10001, 10000, 31, 31).tone).toBe('bad')
+  })
+  it('a marca de hoje é a parte do mês que já passou', () => {
+    expect(budgetPace(0, 10000, 15, 30).todayPct).toBe(50)
+    expect(budgetPace(0, 10000, 31, 31).todayPct).toBe(100)
+  })
+  it('perto do limite considera o ritmo: no ritmo atual passa do limite até o fim do mês', () => {
+    // 60% gastos com 1/3 do mês: no ritmo, termina em 180%
+    const p = budgetPace(6000, 10000, 10, 30)
+    expect(p.tone).toBe('ok')
+    expect(p.near).toBe(true)
+    expect(p.projected).toBe(18000)
+    // 40% gastos com metade do mês: ritmo tranquilo
+    expect(budgetPace(4000, 10000, 15, 30).near).toBe(false)
+    // já passou: não é "perto", é "passou"
+    expect(budgetPace(12000, 10000, 15, 30).near).toBe(false)
+    expect(budgetPace(12000, 10000, 15, 30).over).toBe(true)
+    // 85% usado é perto mesmo no ritmo certo
+    expect(budgetPace(8500, 10000, 28, 30).near).toBe(true)
+  })
+  it('sem limite não quebra', () => {
+    expect(budgetPace(500, 0, 10, 30)).toMatchObject({ pct: 0, tone: 'bad', near: false, over: true })
+  })
+})
+
+describe('calendário das contas', () => {
+  it('semanas começam na segunda; dias de fora do mês ficam vazios', () => {
+    // dezembro de 2026 começa numa terça
+    const g = monthGrid('2026-12')
+    expect(g[0]).toEqual([null, '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05', '2026-12-06'])
+    expect(g.at(-1)).toEqual(['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', null, null, null])
+    expect(g.every((w) => w.length === 7)).toBe(true)
+    expect(g.flat().filter(Boolean)).toHaveLength(31)
+  })
+  it('mês que começa na segunda não tem semana vazia antes', () => {
+    // fevereiro de 2027 começa numa segunda
+    expect(monthGrid('2027-02')[0]?.[0]).toBe('2027-02-01')
+    expect(monthGrid('2027-02')).toHaveLength(4)
+  })
+})
+
+describe('selo da meta', () => {
+  const today = '2026-12-15'
+  const c = (date: string, cents: number) => ({ date, cents })
+  it('alcançada quando juntou tudo', () => {
+    expect(goalBadge(1000_00, [c('2026-10-01', 1000_00)], '2027-06-30', today)).toBe('done')
+  })
+  it('não começou sem nenhum aporte', () => {
+    expect(goalBadge(1000_00, [], '2027-06-30', today)).toBe('not_started')
+  })
+  it('atrasada quando o prazo passou e falta dinheiro', () => {
+    expect(goalBadge(1000_00, [c('2026-01-01', 100_00)], '2026-11-30', today)).toBe('late')
+  })
+  it('quase lá a partir de 90%', () => {
+    expect(goalBadge(1000_00, [c('2026-01-01', 900_00)], null, today)).toBe('almost')
+  })
+  it('no ritmo quando a média dos 3 últimos meses cobre o que o prazo pede', () => {
+    // faltam 600 em 6 meses (dez a mai... jun/27 dia 30 conta) → 100/mês; aportes recentes de 120/mês
+    const list = [c('2026-10-05', 120_00), c('2026-11-05', 120_00), c('2026-12-05', 120_00), c('2026-01-01', 40_00)]
+    expect(goalBadge(1000_00, list, '2027-05-31', today)).toBe('on_track')
+  })
+  it('atrasada quando os aportes recentes não alcançam o que o prazo pede', () => {
+    const list = [c('2026-03-05', 300_00)]
+    expect(goalBadge(1000_00, list, '2027-05-31', today)).toBe('late')
+  })
+  it('sem prazo e longe do objetivo: sem selo de ritmo', () => {
+    expect(goalBadge(1000_00, [c('2026-03-05', 300_00)], null, today)).toBeNull()
   })
 })

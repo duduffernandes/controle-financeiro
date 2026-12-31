@@ -276,7 +276,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   telas aprovadas em `docs/superpowers/specs/telas-redesign/`. Trabalho no ramo `redesenho`; vai para `main` tela por tela, só com o ok do Eduardo.
 - Nomes: "Importar arquivo" (não "Importar extrato"), "Planejamento" (curto "Planos"); rota `/planejar` continua. App instalado = "Finanças FW".
 - Peças de layout em `src/components/layout/`: `SectionTabs` (+ `pickTab`), `Sheet` (janela que sobe de baixo no celular; ao lado/centro no
-  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos) entram em `WIDE` (`Layout.tsx`, até 1280 px).
+  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos, Planejamento) entram em `WIDE` (`Layout.tsx`, até 1280 px).
 - Letra por aparelho: `cf-prefs.fontScale` (Normal/Grande/Maior = 100/112,5/125% na raiz), em Ajustes → Aparência.
 - `user_preferences`: `weather_city` (clima do Início, Open-Meteo — só o nome da cidade sai do aparelho; CSP libera só os 2 hosts),
   `muted_notices` (tipos de aviso desligados, `NOTICE_TYPES`), `seen_notices` (vistos: `seenKey` = chave|aaaa-mm, volta no mês seguinte),
@@ -308,6 +308,16 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   ±35% da mediana; selos aumentou/varia/parou?/conta fixa/parecido). "Não é recorrente" grava `dismissed` `rec-nao:<loja>`; "Marcar como
   cancelada" grava `rec-cancelada:<aaaa-mm>:<loja>` (volta se cobrar de novo depois); "Virar conta fixa" abre o `BillForm` preenchido.
   `Sheet` devolve o foco a quem abriu.
+- Planejamento (`src/pages/Planejar.tsx`, `src/components/plan/`): `PageTop` com resumo por aba (cada aba manda o texto por `onSummary`),
+  Meu/Casa (`?de=casa`; Entradas e Parcelas são só pessoais) e mês (`?mes=`, em Orçamento e Entradas). Abas `?aba=economizar|orcamento|
+  entradas|contas|parcelas|metas` com número: Economizar = sugestões abertas; Contas a pagar = atrasadas + vencem hoje (`useContasBadge`).
+  Peças em `plan/parts.tsx` (`Panel`, `Tile`, `Badge`, `PaceBar` com a marca de hoje). Orçamento: `budgetPace` (verde < 80%, laranja ≤ 100%,
+  vermelho acima; "perto" = ≥ 80% ou passa do limite no ritmo atual). Contas: grupos Atrasadas / Próximos 7 dias / Até o fim do mês / Pagas;
+  "✓ Paguei" grava `bill_payments` com o valor e a data de hoje, num clique (não cria lançamento); calendário `monthGrid` começando na segunda,
+  clicar no dia filtra. Parcelas: caixa por cartão, tabela das 6 próximas faturas, "Terminam logo", "Posso parcelar?" com escolha do cartão.
+  Metas: selos `goalBadge` (alcançada, não começou, atrasada — prazo passou ou aportes dos últimos 3 meses abaixo do que o prazo pede —,
+  quase lá ≥ 90%, no ritmo). Badge de aba: texto escondido "(n)" com espaço FORA do span (o jsdom junta as palavras) e botão `relative`
+  (o `sr-only` absoluto fora de um pai posicionado alargava a página no celular).
 - **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
 ## Lembretes no celular (Web Push)

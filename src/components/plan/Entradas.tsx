@@ -1,21 +1,29 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { toTx, useAccounts, useTransactions } from '../../data/finance'
 import { useHomePrefs } from '../../data/homePrefs'
 import { toIncomePlan, useArchiveIncomePlan, useIncomePlans, useSaveIncomePlan, type IncomePlanRow } from '../../data/incomePlans'
 import { useViewer } from '../../data/viewer'
-import { receivedPlans, suggestIncomePlans, type IncomeSuggestion } from '../../domain/incomePlans'
+import { dayIn, receivedPlans, suggestIncomePlans, type IncomeSuggestion } from '../../domain/incomePlans'
 import { todayInSaoPaulo } from '../../lib/dates'
 import { formatCents, parseBRLToCents } from '../../lib/money'
-import { monthOf } from '../../lib/months'
+import { monthLabel, type YearMonth } from '../../lib/months'
+import { TwoCol } from '../layout/TwoCol'
+import { Badge, PaceBar, Panel, Tile, Tiles, panel } from './parts'
 import { Money } from '../Money'
 import { useToast } from '../Toast'
-import { Button, Field, Notice } from '../ui'
+import { Button, Esqueleto, Field, Notice } from '../ui'
 import { selectClass } from './common'
 
 type Draft = { id?: string; /** Veio de uma sugestão: ao salvar, ela não volta */ suggestionKey?: string; description: string; amountCents: number | null; varies: boolean; day: number; accountId: string | null }
 
 /** Planejar → Entradas: o que vai entrar na conta (salário, freelas...). Pessoal; usado no saldo previsto e no alerta. */
-export function Entradas() {
+type IncomeState = 'received' | 'late' | 'expected'
+const STATE: Record<IncomeState, { label: string; tone: 'ok' | 'bad' | 'muted' }> = {
+  received: { label: 'recebida', tone: 'ok' }, late: { label: 'não caiu ainda', tone: 'bad' }, expected: { label: 'a receber', tone: 'muted' },
+}
+
+/** Planejar → Entradas: o que vai entrar na conta (salário, freelas...). Pessoal; usado no saldo previsto e no alerta. */
+export function Entradas({ month, onSummary }: { month: YearMonth; onSummary: (s: string) => void }) {
   const { meId } = useViewer()
   const plans = useIncomePlans(meId)
   const txs = useTransactions(meId)
@@ -30,20 +38,66 @@ export function Entradas() {
   const incomes = useMemo(() => (txs.data ?? []).map(toTx).filter((t) => t.kind === 'income')
     .map((t) => ({ date: t.date, amountCents: t.amountCents, description: t.description })), [txs.data])
   const suggestions = useMemo(() => suggestIncomePlans(incomes, rows.map(toIncomePlan), prefs.dismissed), [incomes, rows, prefs.dismissed])
-  const received = useMemo(() => receivedPlans(rows.map(toIncomePlan), incomes, monthOf(today)), [rows, incomes, today])
+  const received = useMemo(() => receivedPlans(rows.map(toIncomePlan), incomes, month), [rows, incomes, month])
   const active = rows.filter((r) => !r.archived)
   const archived = rows.filter((r) => r.archived)
+  const accName = new Map((accounts.data ?? []).map((a) => [a.id, a.nickname]))
+  const stateOf = (r: IncomePlanRow): IncomeState => received.has(r.id) ? 'received' : dayIn(month, r.day) < today ? 'late' : 'expected'
+  const sum = (f: (r: IncomePlanRow) => boolean) => active.filter(f).reduce((t, r) => t + r.amount_cents, 0)
+  const planned = sum(() => true)
+  const got = sum((r) => stateOf(r) === 'received')
+  const late = sum((r) => stateOf(r) === 'late')
+  const monthName = monthLabel(month).split(' ')[0]?.toLowerCase() ?? ''
+
+  useEffect(() => {
+    if (plans.isPending) return
+    onSummary(active.length === 0 ? 'Nenhuma entrada cadastrada' : `${formatCents(got)} de ${formatCents(planned)} já entrou`)
+  }, [plans.isPending, active.length, got, planned, onSummary])
 
   const fromSuggestion = (s: IncomeSuggestion): Draft =>
     ({ suggestionKey: s.key, description: s.description, amountCents: s.amountCents, varies: s.varies, day: s.day, accountId: null })
   const fromRow = (r: IncomePlanRow): Draft =>
     ({ id: r.id, description: r.description, amountCents: r.amount_cents, varies: r.varies, day: r.day, accountId: r.account_id })
+  const newDraft = (): Draft => ({ description: '', amountCents: null, varies: false, day: Number(today.slice(8)), accountId: null })
 
-  return (
-    <div className="flex min-w-0 flex-col gap-4">
-      <p className="text-muted">
-        Cadastre o que costuma entrar na sua conta. O app usa isso no saldo previsto e avisa se o saldo não for cobrir uma conta ou fatura.
-      </p>
+  const main = (
+    <>
+      {editing && (
+        <IncomeForm draft={editing} accounts={(accounts.data ?? []).filter((a) => !a.archived && (a.type === 'checking' || a.type === 'cash'))}
+          onDone={() => setEditing(null)} onSaved={() => { if (editing.suggestionKey) prefs.dismiss(editing.suggestionKey) }} />
+      )}
+      {plans.isPending ? <Esqueleto linhas={3} texto="Carregando entradas…" />
+        : plans.isError ? <Notice tone="bad">Não foi possível carregar as entradas.</Notice>
+          : active.length === 0 ? <Notice tone="info">Nenhuma entrada cadastrada. Enquanto isso, o saldo previsto usa a média do que entrou nos últimos meses.</Notice>
+            : (
+              <section aria-labelledby="entradas-previstas" className={panel}>
+                <h2 id="entradas-previstas" className="font-bold">Entradas previstas</h2>
+                <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_9rem_8rem_8rem_11rem] gap-3 border-b border-line pb-2 text-xs font-semibold text-muted xl:grid">
+                  <span>Entrada prevista</span><span>Conta</span><span>{monthName}</span><span className="text-right">Valor</span><span />
+                </div>
+                <ul aria-label="Entradas previstas" className="flex flex-col divide-y divide-line">
+                  {active.map((r) => {
+                    const st = STATE[stateOf(r)]
+                    return (
+                      <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 xl:grid-cols-[minmax(0,1fr)_9rem_8rem_8rem_11rem]">
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold">{r.description}</span>
+                          <span className="block text-sm text-muted">todo dia {r.day}{r.varies ? ' · varia' : ''}</span>
+                        </span>
+                        <span className="hidden truncate text-sm text-muted xl:block">{r.account_id ? accName.get(r.account_id) ?? '—' : '—'}</span>
+                        <span className="order-3 xl:order-none"><Badge tone={st.tone}>{st.label}</Badge></span>
+                        <Money cents={r.amount_cents} className="text-right font-semibold" />
+                        <span className="order-4 flex justify-end gap-1 xl:order-none">
+                          <Button type="button" variant="ghost" onClick={() => setEditing(fromRow(r))} aria-label={`Editar ${r.description}`}>Editar</Button>
+                          <Button type="button" variant="ghost" aria-label={`Arquivar ${r.description}`}
+                            onClick={() => archive.mutate({ id: r.id, archived: true }, { onSuccess: () => toast({ message: 'Entrada arquivada.' }) })}>Arquivar</Button>
+                        </span>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </section>
+            )}
 
       {suggestions.length > 0 && !editing && (
         <section aria-labelledby="sug-entradas" className="flex flex-col gap-3 rounded-3xl bg-card2 p-4">
@@ -56,7 +110,7 @@ export function Entradas() {
                   <p className="text-sm text-muted">Perto do dia {s.day} · <Money cents={s.amountCents} />{s.varies ? ' (varia)' : ''}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button type="button" onClick={() => setEditing(fromSuggestion(s))} aria-label={`Criar entrada ${s.description}`}>Criar</Button>
+                  <Button type="button" onClick={() => setEditing(fromSuggestion(s))} aria-label={`Criar entrada ${s.description}`}>Criar entrada</Button>
                   <Button type="button" variant="secondary" onClick={() => prefs.dismiss(s.key)} aria-label={`Agora não: ${s.description}`}>Agora não</Button>
                 </div>
               </li>
@@ -64,39 +118,6 @@ export function Entradas() {
           </ul>
         </section>
       )}
-
-      {editing ? (
-        <IncomeForm draft={editing} accounts={(accounts.data ?? []).filter((a) => !a.archived && (a.type === 'checking' || a.type === 'cash'))}
-          onDone={() => setEditing(null)} onSaved={() => { if (editing.suggestionKey) prefs.dismiss(editing.suggestionKey) }} />
-      ) : (
-        <Button type="button" className="self-start" onClick={() => setEditing({ description: '', amountCents: null, varies: false, day: Number(today.slice(8)), accountId: null })}>
-          + Nova entrada
-        </Button>
-      )}
-
-      {plans.isPending ? <p aria-live="polite">Carregando…</p>
-        : plans.isError ? <Notice tone="bad">Não foi possível carregar as entradas.</Notice>
-          : active.length === 0 ? <Notice tone="info">Nenhuma entrada cadastrada. Enquanto isso, o saldo previsto usa a média do que entrou nos últimos meses.</Notice>
-            : (
-              <ul aria-label="Entradas previstas" className="flex flex-col gap-2">
-                {active.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]">
-                    <div className="min-w-0">
-                      <p className="truncate font-semibold">{r.description}</p>
-                      <p className="text-sm text-muted">
-                        Todo dia {r.day} · <Money cents={r.amount_cents} />{r.varies ? ' (varia)' : ''}
-                        {received.has(r.id) ? ' · já entrou este mês' : ''}
-                      </p>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button type="button" variant="secondary" onClick={() => setEditing(fromRow(r))} aria-label={`Editar ${r.description}`}>Editar</Button>
-                      <Button type="button" variant="secondary" aria-label={`Arquivar ${r.description}`}
-                        onClick={() => archive.mutate({ id: r.id, archived: true }, { onSuccess: () => toast({ message: 'Entrada arquivada.' }) })}>Arquivar</Button>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
 
       {archived.length > 0 && (
         <details className="rounded-3xl bg-card p-4">
@@ -111,8 +132,26 @@ export function Entradas() {
           </ul>
         </details>
       )}
-    </div>
+    </>
   )
+
+  const side = (
+    <Panel id="entradas-resumo" title={`Entradas de ${monthName}`} icon="wallet">
+      <Tiles>
+        <Tile label="Previsto"><Money cents={planned} /></Tile>
+        <Tile label="Já entrou" tone="ok"><Money cents={got} /></Tile>
+      </Tiles>
+      {planned > 0 && <PaceBar pct={(got / planned) * 100} tone="ok" label={`Já entrou ${Math.round((got / planned) * 100)}% do previsto`} />}
+      <Tiles>
+        <Tile label="Falta entrar"><Money cents={planned - got} /></Tile>
+        <Tile label="Atrasada" tone={late > 0 ? 'bad' : undefined}><Money cents={late} /></Tile>
+      </Tiles>
+      <p className="text-sm text-muted">O saldo previsto do Início usa estas entradas. Cadastre o que costuma entrar na sua conta; o app avisa se o saldo não for cobrir uma conta ou fatura.</p>
+      {!editing && <Button type="button" className="w-fit" onClick={() => setEditing(newDraft())}>+ Nova entrada</Button>}
+    </Panel>
+  )
+
+  return <TwoCol main={main} side={side} sideLabel="Resumo das entradas" />
 }
 
 function IncomeForm({ draft, accounts, onDone, onSaved }: { draft: Draft; accounts: { id: string; nickname: string }[]; onDone: () => void; onSaved: () => void }) {
