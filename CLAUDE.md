@@ -357,6 +357,24 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   banco de produção. Tela ou aba nova entra na lista `PAGES` (axe) E na lista do teste de letra Maior (`fase14`).
 - **Combinado para o fim do app (Eduardo, 31/12/26):** passar a ter dois repositórios — um PRIVADO com código, docs e histórico,
   e um PÚBLICO só com o site pronto (GitHub Pages gratuito exige repositório público). Até lá o histórico fica como está.
+- Melhorias visuais (31/12/26, spec `docs/superpowers/specs/2026-12-31-melhorias-visuais-design.md`):
+  - Caixas da mesma linha com a MESMA altura (`Carrossel` sem altura fixa com mais de 1 por vez; `Caixa` `min-h-full`); valores
+    encolhem para caber (`@container` + `clamp(...cqi...)`); títulos sem cortar. Listas da Análise rápida usam `FitArea` (3 a 6 linhas
+    conforme a altura da linha, "+N grupos").
+  - "Por mês": `columnTones` (`src/domain/columnTones.ts`): verde até a média, laranja acima, vermelho o maior mês acima da média;
+    `ColumnChart` com `max` (linha tracejada "Maior mês") e `legend`. Selo do Mês × média mostra "+12% · R$ X acima".
+  - Topo do Início (`TopoInicio`): fundo céu claro (`--color-sky`), clima com a condição, "Mês" e "Comparar com" com nome, e 4 números
+    (Saldo nas contas, Faturas em aberto, Livre após faturas, Gastos do mês × média com % e R$).
+  - Parcelas (`src/domain/installmentView.ts`, sobre `installmentChains`; mês da fatura no cartão via `txMonthFor`): selo roxo
+    "Parcela 2 de 4" + "Faltam N · Termina mmm/aa", "De R$ total", última em verde; filtro "Só compras parceladas" (`?parcelados=1`)
+    com resumo; o lançamento aberto mostra a compra inteira (`lanc/Parcela.tsx`). Aviso verde `installment` (`NOTICE_TYPES`) quando a
+    última parcela cai no mês ("sobram R$ X por mês").
+  - Nome limpo SÓ na exibição (`src/domain/cleanName.ts`; o banco guarda o original, mostrado pequeno embaixo quando muda). Não separa
+    palavras grudadas (não é confiável). Coluna Pessoal/Casa mostra o tipo nos outros (Entrada, Transferência, Pagamento de fatura, Pix de acerto).
+  - Regra lembra o tipo: `category_rules.kind` (nulo = o app sugere; transferência/pagamento de fatura sem categoria). `kindWithRule`
+    só no extrato da CONTA e só se combinar com o sentido do dinheiro. Ajustes → Regras tem a coluna Tipo.
+  - Textos: **só a 1ª letra maiúscula** em selos, rótulos, subtítulos e cabeçalhos ("Dentro da média", "Vence hoje", "Hoje, 22 dez");
+    sem `uppercase` em títulos pequenos. Meio de frase continua minúsculo.
 - **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
 ## Lembretes no celular (Web Push)
