@@ -118,7 +118,7 @@ export function Recorrentes({ txs, categories, cards, accounts, own, today }: {
                       {r.badges.map((b) => <span key={b} className={`rounded-full px-2 py-0.5 text-xs font-bold ${BADGE[b][1]}`}>{b === 'aumentou' ? `↑ Aumentou ${r.increasePct}%` : BADGE[b][0]}</span>)}
                       {r.scope === 'household' && <span className="rounded-full bg-card2 px-2 py-0.5 text-xs font-semibold">Casa</span>}
                     </p>
-                    <p className="text-sm text-muted">todo mês, {approx ? '~' : ''}dia {r.day} · {sourceOf(r)}
+                    <p className="text-sm text-muted">Todo mês, {approx ? '~' : ''}dia {r.day} · {sourceOf(r)}
                       {r.badges.includes('parecido') && r.similar.length > 0 && ` · parecido com ${r.similar.map(name).join(', ')}`}</p>
                     <p className="num text-sm text-muted">
                       <span className="sr-only">Últimos meses: </span>{r.last.map(reais).join(' · ')}

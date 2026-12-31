@@ -87,7 +87,7 @@ export function LinhaContas({ meId, at, isCurrent, money, loading }: { meId: str
         projected={money.projection.projected} monthName={monthLabel(month)} endDay={endDay} vs={money.projectedVs} isCurrent usesPlans={money.usesPlans} alwaysOpen />}>
       <div>
         <Valor cents={money.projection.projected} tone={money.projection.projected < 0 ? 'bad' : undefined} />
-        <p className="mt-2 text-sm text-muted">no fim do mês ({endDay})</p>
+        <p className="mt-2 text-sm text-muted">No fim do mês ({endDay})</p>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <Bloco label="+ A receber" cents={money.projection.expectedIncome} tone="ok" />

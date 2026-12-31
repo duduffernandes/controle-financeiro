@@ -82,7 +82,7 @@ export function Entradas({ month, onSummary }: { month: YearMonth; onSummary: (s
                       <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 xl:grid-cols-[minmax(0,1fr)_9rem_8rem_8rem_11rem]">
                         <span className="min-w-0">
                           <span className="block truncate font-semibold">{r.description}</span>
-                          <span className="block text-sm text-muted">todo dia {r.day}{r.varies ? ' · varia' : ''}</span>
+                          <span className="block text-sm text-muted">Todo dia {r.day}{r.varies ? ' · varia' : ''}</span>
                         </span>
                         <span className="hidden truncate text-sm text-muted xl:block">{r.account_id ? accName.get(r.account_id) ?? '—' : '—'}</span>
                         <span className="order-3 xl:order-none"><Badge tone={st.tone}>{st.label}</Badge></span>

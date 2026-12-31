@@ -109,7 +109,7 @@ test('Entradas previstas: sugestão a partir das receitas, criar e ela vira entr
   await expect(page.getByText('Entrada cadastrada.')).toBeVisible()
   const lista = page.getByRole('list', { name: 'Entradas previstas' })
   await expect(lista).toContainText('Salário')
-  await expect(lista).toContainText('todo dia 5')
+  await expect(lista).toContainText('Todo dia 5')
   await expect(page.getByRole('heading', { name: 'Encontramos entradas que se repetem' })).toHaveCount(0)
 })
 

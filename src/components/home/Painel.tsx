@@ -115,7 +115,7 @@ export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, sa
         <p className="text-sm font-semibold text-ok">
           <span aria-hidden="true">≈ </span><Money cents={available} /> livres depois de pagar as faturas{billsDue > 0 ? ' e contas' : ''}
         </p>
-      ) : <p className="text-sm text-muted">no fim de {monthLabel(monthOf(at)).toLowerCase()}</p>}
+      ) : <p className="text-sm text-muted">No fim de {monthLabel(monthOf(at)).toLowerCase()}</p>}
       <p><Delta vs={data.vs} goodWhen="up" compact /></p>
       {!alwaysOpen && <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo" controls="saldo-cc-detalhes" />}
       {open && <div id="saldo-cc-detalhes" className="flex flex-col gap-4">
@@ -216,7 +216,7 @@ function CartaoResumo({ card, s, closed, open, chosen, accounts, isCurrent }: {
         <p className="leading-none"><Money cents={s.total} size="tile" /></p>
       </div>
       <p><Delta vs={s.vs} goodWhen="down" compact /></p>
-      <p className="text-xs text-muted">fecha {ddmm(s.closing)} · vence {ddmm(s.due)}</p>
+      <p className="text-xs text-muted">Fecha {ddmm(s.closing)} · vence {ddmm(s.due)}</p>
       {!isCurrent && chosen && chosen.total > 0 && (
         <p className={`text-sm font-semibold ${paid ? 'text-ok' : 'text-warn'}`}>{paid ? 'Paga' : `Falta pagar ${formatCents(chosen.total - chosen.paid)}`}</p>
       )}

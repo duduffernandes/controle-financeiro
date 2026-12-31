@@ -173,12 +173,12 @@ function CardBlock({ card, o, today }: { card: CardRow; o: CardOverview; today: 
     <section aria-labelledby={id} className={panel}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={id} className="flex items-center gap-2 text-lg font-bold"><Icon name="card" size={18} className="text-muted" />{card.nickname}</h3>
-        {card.last4 && <span className="text-xs text-muted">final {card.last4}</span>}
+        {card.last4 && <span className="text-xs text-muted">Final {card.last4}</span>}
       </div>
       <div>
         <p className="text-xs font-semibold text-muted">Fatura aberta</p>
         <Money cents={o.openExpectedCents} size="lg" />
-        {o.openProjectedCents > 0 && <p className="text-xs text-muted">inclui <Money cents={o.openProjectedCents} /> de parcelas estimadas (ainda não importadas)</p>}
+        {o.openProjectedCents > 0 && <p className="text-xs text-muted">Inclui <Money cents={o.openProjectedCents} /> de parcelas estimadas (ainda não importadas)</p>}
       </div>
       {closed > 0 && <p className="text-sm font-medium text-warn">Fechada a pagar: <Money cents={closed} /></p>}
       {o.limit ? (

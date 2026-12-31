@@ -102,7 +102,7 @@ function CardBox({ c, today, readOnly, active, onCheck, onEdit }: {
       </div>
       <p className="text-xs text-muted">{r.institution} · fatura aberta</p>
       <p className="num text-3xl font-extrabold"><Money cents={c.o.openExpectedCents} /></p>
-      {c.o.openProjectedCents > 0 && <p className="text-xs text-muted">inclui <Money cents={c.o.openProjectedCents} /> de parcelas estimadas</p>}
+      {c.o.openProjectedCents > 0 && <p className="text-xs text-muted">Inclui <Money cents={c.o.openProjectedCents} /> de parcelas estimadas</p>}
       {c.o.limit ? (
         <>
           <PaceBar pct={usedPct} tone={c.o.limit.available < 0 ? 'bad' : usedPct >= 80 ? 'warn' : 'ok'} label={`${r.nickname}: ${Math.round(usedPct)}% do limite usado`} />

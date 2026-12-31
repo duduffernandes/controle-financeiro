@@ -118,7 +118,7 @@ export function Colunas({ text, templates, invertDefault, onCancel, onDone, wide
           <li key={i} className="flex items-center justify-between gap-3 py-2">
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">Coluna {letter(i)}{header[i] ? ` · ${header[i].slice(0, 16)}` : ''}</span>
-              <span className="block truncate text-xs text-muted">ex.: {sample[0]?.[i] ?? '—'}</span>
+              <span className="block truncate text-xs text-muted">Ex.: {sample[0]?.[i] ?? '—'}</span>
             </span>
             {roleSelect(i, 'w-40 shrink-0')}
           </li>

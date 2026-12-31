@@ -72,7 +72,7 @@ test('detalhamento ao lado da descrição e saldo do dia em Conta corrente', asy
   await page.goto('./#/lancamentos?origem=conta')
   const header = page.locator('ol > li').first().locator('div').first()
   await expect(header).toContainText('R$ 300,00')
-  await expect(header).toContainText('saldo R$ 700,00')
+  await expect(header).toContainText('Saldo R$ 700,00')
   const axe = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()
   expect(axe.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.html.slice(0, 100)).join(' | ')}`)).toEqual([])
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
