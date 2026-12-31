@@ -74,6 +74,6 @@ test('limite da fatura em PDF é guardado no cartão ao importar', async ({ page
   await expect(page.getByLabel('Guardar este limite no cartão')).toBeChecked()
   await page.getByRole('button', { name: /Confirmar \d+ novo/ }).click()
   await expect(page.getByRole('button', { name: 'Importar outro arquivo' })).toBeVisible()
-  await page.goto('./#/contas')
-  await expect(page.getByText('Limite: R$ 8.000,00')).toBeVisible()
+  await page.goto('./#/contas?aba=cartoes')
+  await expect(page.getByText(/do limite de R\$ 8\.000,00/)).toBeVisible()
 })

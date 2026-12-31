@@ -18,20 +18,21 @@ test('gasto da Casa aparece para o outro só com os campos permitidos', async ({
   // Cadastra conta e cartão
   await page.goto('./#/contas')
   await page.getByRole('button', { name: '+ Nova conta' }).click()
-  await page.getByLabel('Banco').fill('Banco Fictício')
+  await page.getByLabel('Banco', { exact: true }).fill('Banco Fictício')
   await page.getByLabel('Apelido').fill(`Corrente ${tag}`)
   await page.getByLabel('Saldo em R$').fill('1.000,00')
   await page.getByRole('button', { name: 'Salvar' }).click()
-  await expect(page.getByText(`Corrente ${tag}`)).toBeVisible()
+  await expect(page.getByRole('heading', { name: `Corrente ${tag}`, exact: true })).toBeVisible()
 
+  await page.goto('./#/contas?aba=cartoes')
   await page.getByRole('button', { name: '+ Novo cartão' }).click()
-  await page.getByLabel('Banco').fill('Banco Fictício')
+  await page.getByLabel('Banco', { exact: true }).fill('Banco Fictício')
   await page.getByLabel('Apelido').fill(cardName)
   await page.getByLabel('4 últimos dígitos (opcional)').fill('9876')
   await page.getByLabel('Dia de fechamento').fill('3')
   await page.getByLabel('Dia de vencimento').fill('10')
   await page.getByRole('button', { name: 'Salvar' }).click()
-  await expect(page.getByText(`${cardName} •••• 9876`)).toBeVisible()
+  await expect(page.getByRole('heading', { name: new RegExp(`^${cardName}.*9876$`) })).toBeVisible()
 
   // Lançamento rápido: valor primeiro, Casa, cartão, categoria
   await page.goto('./#/novo')

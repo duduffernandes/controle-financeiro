@@ -14,15 +14,15 @@ async function login(page: Page) {
 }
 
 async function newCard(page: Page, nickname: string, last4: string) {
-  await page.goto('./#/contas')
+  await page.goto('./#/contas?aba=cartoes')
   await page.getByRole('button', { name: '+ Novo cartão' }).click()
-  await page.getByLabel('Banco').fill('Itaú')
+  await page.getByLabel('Banco', { exact: true }).fill('Itaú')
   await page.getByLabel('Apelido').fill(nickname)
   await page.getByLabel('4 últimos dígitos (opcional)').fill(last4)
   await page.getByLabel('Dia de fechamento').fill('30')
   await page.getByLabel('Dia de vencimento').fill('7')
   await page.getByRole('button', { name: 'Salvar' }).click()
-  await expect(page.getByText(nickname)).toBeVisible()
+  await expect(page.getByRole('heading', { name: new RegExp(`^${nickname}`) })).toBeVisible()
 }
 
 test.describe.configure({ mode: 'serial' })

@@ -276,7 +276,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   telas aprovadas em `docs/superpowers/specs/telas-redesign/`. Trabalho no ramo `redesenho`; vai para `main` tela por tela, só com o ok do Eduardo.
 - Nomes: "Importar arquivo" (não "Importar extrato"), "Planejamento" (curto "Planos"); rota `/planejar` continua. App instalado = "Finanças FW".
 - Peças de layout em `src/components/layout/`: `SectionTabs` (+ `pickTab`), `Sheet` (janela que sobe de baixo no celular; ao lado/centro no
-  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos, Planejamento, Casa) entram em `WIDE` (`Layout.tsx`, até 1280 px).
+  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos, Planejamento, Casa, Contas) entram em `WIDE` (`Layout.tsx`, até 1280 px).
 - Letra por aparelho: `cf-prefs.fontScale` (Normal/Grande/Maior = 100/112,5/125% na raiz), em Ajustes → Aparência.
 - `user_preferences`: `weather_city` (clima do Início, Open-Meteo — só o nome da cidade sai do aparelho; CSP libera só os 2 hosts),
   `muted_notices` (tipos de aviso desligados, `NOTICE_TYPES`), `seen_notices` (vistos: `seenKey` = chave|aaaa-mm, volta no mês seguinte),
@@ -327,6 +327,13 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   o outro comenta ou contesta. Aviso `dispute` no sino/Início só para quem PAGOU o gasto contestado. Acerto 50/50: meses (Fechar mês nos
   passados abertos, Ver a conta nos outros), aviso de ajuste depois do fechamento, Pix registrados (só o autor desfaz), Saldo pendente e
   formulário de Pix sempre à mostra (`?pix=1` foca o valor). "+ Lançar gasto da casa" abre `/novo?casa=1` (já em Casa).
+- Contas e cartões (`src/pages/Contas.tsx`, `src/components/contas/`, dados em `useContas`): abas `?aba=contas|cartoes|arquivados`,
+  `?conta=` escolhe a conta do gráfico "Saldo no fim do mês" e das importações, `?editar=<id>|nova-conta|novo-cartao` abre o formulário
+  numa `Sheet`, `?de=<id>` mostra as contas de quem liberou (só ver). Conferir saldo/fatura (`checkAgainstBank` em
+  `src/domain/accountsView.ts`): só mostra se bate ou a diferença, com atalho para Importar arquivo; **não cria lançamento e não guarda o
+  valor digitado**. A fatura conferida = aberta sem as parcelas estimadas. Aviso "N dias sem extrato" após 10 dias (`staleImportDays`, só
+  corrente/dinheiro já importadas); "Por mês" = média dos 3 meses completos anteriores com lançamentos (`perMonthCount`). Arquivados lista
+  contas e cartões com Reativar (sem data de arquivamento: a coluna não existe). Arquivar fica no formulário de edição.
 - **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
 ## Lembretes no celular (Web Push)
