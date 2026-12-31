@@ -376,7 +376,10 @@ const batchSchema = z.object({
 })
 export type ImportBatch = z.infer<typeof batchSchema>
 
-const ruleSchema = z.object({ id: z.uuid(), pattern: z.string(), category_id: z.uuid(), scope: z.enum(['personal', 'household']).nullable() })
+const ruleSchema = z.object({
+  id: z.uuid(), pattern: z.string(), category_id: z.uuid(), scope: z.enum(['personal', 'household']).nullable(),
+  use_count: z.number(), last_used_at: z.string().nullable(), created_at: z.string(),
+})
 export type CategoryRuleRow = z.infer<typeof ruleSchema>
 
 const templateSchema = z.object({ id: z.uuid(), name: z.string(), config: z.record(z.string(), z.unknown()) })
@@ -400,7 +403,7 @@ export function useCategoryRules(ownerId: string | null) {
     queryKey: ['category_rules', ownerId],
     enabled: ownerId !== null,
     queryFn: async () => {
-      const { data, error } = await supabase.from('category_rules').select('id, pattern, category_id, scope').eq('owner_id', ownerId ?? '')
+      const { data, error } = await supabase.from('category_rules').select('id, pattern, category_id, scope, use_count, last_used_at, created_at').eq('owner_id', ownerId ?? '')
       fail(error)
       return z.array(ruleSchema).parse(data)
     },
@@ -436,6 +439,21 @@ export function useSaveRule() {
     mutationFn: async (r: { pattern: string; category_id: string; scope: 'personal' | 'household' | null }) => {
       const { error } = await supabase.from('category_rules').upsert(r, { onConflict: 'owner_id,pattern' })
       fail(error)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['category_rules'] }),
+  })
+}
+
+/** Conta o uso das regras depois de uma importação (só as linhas que ficaram com a categoria da regra). */
+export function useMarkRulesUsed() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (uses: { id: string; count: number }[]) => {
+      const now = new Date().toISOString()
+      for (const u of uses) {
+        const { error } = await supabase.from('category_rules').update({ use_count: u.count, last_used_at: now }).eq('id', u.id)
+        fail(error)
+      }
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['category_rules'] }),
   })

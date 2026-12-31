@@ -3,7 +3,7 @@ import { CategoryOptions } from '../components/CategorySelect'
 import { Link } from 'react-router'
 import {
   toTx, useAccounts, useCards, useCategories, useCategoryRules, useImportBatches, useImportTemplates,
-  useRunImport, useSaveRule, useSaveTemplate, useTransactions, useUndoImport, useUpdateAccountReference, useUpdateLimit,
+  useMarkRulesUsed, useRunImport, useSaveRule, useSaveTemplate, useTransactions, useUndoImport, useUpdateAccountReference, useUpdateLimit,
   type AccountRow, type CardRow, type Category,
 } from '../data/finance'
 import { useViewer } from '../data/viewer'
@@ -21,7 +21,8 @@ import { todayInSaoPaulo } from '../lib/dates'
 import { applyCsvTemplate, detectDelimiter, parseCsv, type CsvTemplate } from '../import/csv'
 import { classifyRows, fingerprints } from '../import/dedupe'
 import { detectInstallment } from '../import/installments'
-import type { ImportKind } from '../import/classify'
+import { applyRules, type ImportKind } from '../import/classify'
+import { ruleUses } from '../domain/ruleInsights'
 import { buildPlan, buildReviewRows, existingForSource, sourceKey, type ReviewRow, type Source, type StoredTx } from '../import/plan'
 import type { ParseResult } from '../import/types'
 import { formatDateBR } from '../lib/dates'
@@ -456,6 +457,8 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
   onDone: (r: { batchId: string; inserted: number; skipped: number; linked: number }) => void
 }) {
   const run = useRunImport()
+  const markUsed = useMarkRulesUsed()
+  const rules = useCategoryRules(useViewer().meId)
   const saveRule = useSaveRule()
   const updateRef = useUpdateAccountReference()
   const updateLimit = useUpdateLimit()
@@ -537,6 +540,11 @@ function Review({ parsed, initialRows, source, sourceLabel, account, accounts, c
         inserts: plan.inserts,
         links: plan.links,
       })
+      // Uso das regras: só conta a linha que ficou com a categoria que a regra deu
+      const ruleList = (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope }))
+      const used = ruleUses(plan.inserts.filter((t) => t.category_id !== null && applyRules(t.description, ruleList)?.categoryId === t.category_id).map((t) => t.description), ruleList)
+      const uses = (rules.data ?? []).filter((r) => used.has(r.pattern)).map((r) => ({ id: r.id, count: r.use_count + (used.get(r.pattern) ?? 0) }))
+      if (uses.length > 0) await markUsed.mutateAsync(uses).catch(() => undefined)
       for (const i of remember) {
         const r = rows[i]
         const pattern = r ? merchantKey(r.row.description) : ''

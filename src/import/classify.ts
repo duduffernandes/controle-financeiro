@@ -42,5 +42,7 @@ export interface CategoryRule {
 export function applyRules(description: string, rules: CategoryRule[]): CategoryRule | null {
   const key = merchantKey(description)
   if (!key) return null
-  return rules.find((r) => r.pattern === key) ?? rules.find((r) => key.startsWith(`${r.pattern} `)) ?? null
+  // Duas regras sobrepostas ("posto" e "posto exemplo"): vale a mais específica, a de texto mais longo
+  return rules.find((r) => r.pattern === key)
+    ?? rules.filter((r) => key.startsWith(`${r.pattern} `)).sort((a, b) => b.pattern.length - a.pattern.length)[0] ?? null
 }
