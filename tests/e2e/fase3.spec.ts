@@ -80,8 +80,8 @@ test('importar OFX, reimportar sem duplicar e desfazer', async ({ page }, info) 
   await page.getByRole('button', { name: 'Cancelar' }).click()
 
   // A regra aparece em Ajustes
-  await page.goto('./#/ajustes')
-  await expect(page.getByText(`padaria ficticia ${tag}`)).toBeVisible()
+  await page.goto('./#/ajustes?aba=regras&regras=todas')
+  await expect(page.getByRole('region', { name: 'Lista de regras' }).getByRole('listitem').filter({ hasText: new RegExp(`padaria ficticia ${tag}`, 'i') })).toHaveCount(1)
 
   // Desfazer a importação apaga os 3 lançamentos; importar de novo volta a ter 3 novos
   await page.goto('./#/importar')

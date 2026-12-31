@@ -147,7 +147,7 @@ test('Acerto 50/50: a Camila fecha o mês e registra o Pix; o Eduardo vê e não
   expect(await noHorizontalScroll(page)).toBe(true)
   await shot(page, 'acerto')
 
-  await page.goto('./#/ajustes')
+  await page.goto('./#/ajustes?aba=seguranca')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
   await login(page, 'eduardo')

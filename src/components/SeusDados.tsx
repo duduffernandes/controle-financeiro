@@ -5,7 +5,13 @@ import { deleteMyData, exportBackup, previewRestore, runRestore } from '../backu
 import { supabase } from '../lib/supabase'
 import { todayInSaoPaulo } from '../lib/dates'
 import { useToast } from './Toast'
-import { Button, Field, Notice, Section } from './ui'
+import { useAccounts, useCards, useCategoryRules, useGoals, useTransactions } from '../data/finance'
+import { useHomePrefs } from '../data/homePrefs'
+import { backupReminder } from '../domain/ruleInsights'
+import { formatDateBR } from '../lib/dates'
+import { TwoCol } from './layout/TwoCol'
+import { Panel, Tile, Tiles } from './plan/parts'
+import { Button, Field, Notice } from './ui'
 
 function download(name: string, content: string, type: string) {
   const url = URL.createObjectURL(new Blob([content], { type }))
@@ -25,6 +31,18 @@ export function SeusDados({ meId }: { meId: string }) {
   const [confirmText, setConfirmText] = useState('')
   const [deleting, setDeleting] = useState(false)
   const date = todayInSaoPaulo()
+  const { lastBackupAt, setLastBackupAt } = useHomePrefs()
+  const txs = useTransactions(meId)
+  const accounts = useAccounts(meId)
+  const cards = useCards(meId)
+  const rules = useCategoryRules(meId)
+  const goals = useGoals()
+  const counts = {
+    tx: (txs.data ?? []).filter((t) => t.owner_id === meId).length,
+    sources: (accounts.data ?? []).length + (cards.data ?? []).length,
+    rules: (rules.data ?? []).length,
+    goals: (goals.data ?? []).filter((g) => g.owner_id === meId).length,
+  }
 
   async function guard(label: string, fn: () => Promise<void>) {
     setBusy(label)
@@ -41,6 +59,7 @@ export function SeusDados({ meId }: { meId: string }) {
   const exportJson = () => guard('json', async () => {
     const b = await exportBackup(supabase, meId)
     download(`controle-financeiro-copia-${date}.json`, JSON.stringify(b, null, 1), 'application/json')
+    setLastBackupAt(new Date().toISOString())
     toast({ message: 'Cópia baixada.' })
   })
 
@@ -53,6 +72,7 @@ export function SeusDados({ meId }: { meId: string }) {
       source: (r) => src.get(String(r.card_id ?? r.account_id ?? '')) ?? '',
     })
     download(`lancamentos-${date}.csv`, csv, 'text/csv;charset=utf-8')
+    setLastBackupAt(new Date().toISOString())
     toast({ message: 'Planilha baixada.' })
   })
 
@@ -87,73 +107,85 @@ export function SeusDados({ meId }: { meId: string }) {
 
   const toInsert = restore ? TABLE_ORDER.map((t) => [t, restore.plan.insert[t].length] as const).filter(([, n]) => n > 0) : []
 
-  return (
-    <Section title="Seus dados" id="seus-dados">
-      <div className="flex flex-col gap-4">
-        <p className="text-sm text-muted">
-          O arquivo é gerado aqui no aparelho e baixado direto para você: não passa por nenhum outro lugar.
-          Ele contém seus dados financeiros; guarde em lugar seguro e não mande por e-mail ou mensagem sem necessidade.
-        </p>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => void exportJson()} disabled={busy !== null}>{busy === 'json' ? 'Preparando…' : 'Baixar cópia completa (JSON)'}</Button>
-          <Button variant="secondary" onClick={() => void exportCsv()} disabled={busy !== null}>{busy === 'csv' ? 'Preparando…' : 'Baixar lançamentos (planilha CSV)'}</Button>
-        </div>
-        <p className="text-sm text-muted">
-          O JSON serve para restaurar. O CSV abre no Excel ou no Planilhas Google (separado por ponto e vírgula, valores com vírgula).
-        </p>
-
-        <div className="flex flex-col gap-2 border-t border-line pt-4">
-          <h3 className="font-semibold">Restaurar de uma cópia</h3>
-          <p className="text-sm text-muted">Só acrescenta o que falta. Não apaga nem altera nada que já está aqui, e não duplica.</p>
-          <label className="inline-flex min-h-11 w-fit cursor-pointer items-center rounded-lg border border-line bg-card px-4 font-medium focus-within:outline-2">
+  const last = lastBackupAt ? formatDateBR(todayInSaoPaulo(new Date(lastBackupAt))) : null
+  const reminder = backupReminder(lastBackupAt, date)
+  const main = (
+    <>
+      <div className="grid min-w-0 gap-4 md:grid-cols-3">
+        <Panel id="baixar-copia" title="Baixar uma cópia" icon="down">
+          <p className="text-sm text-muted">JSON para restaurar ou CSV para abrir no Excel (ponto e vírgula, valores com vírgula). Guarde em lugar seguro: ele tem seus dados financeiros.</p>
+          <p className="text-xs text-muted">{last ? `Última cópia: ${last}` : 'Você ainda não baixou uma cópia.'}</p>
+          <div className="flex flex-col gap-2">
+            <Button onClick={() => void exportJson()} disabled={busy !== null}>{busy === 'json' ? 'Preparando…' : 'Baixar cópia completa (JSON)'}</Button>
+            <Button variant="secondary" onClick={() => void exportCsv()} disabled={busy !== null}>{busy === 'csv' ? 'Preparando…' : 'Baixar lançamentos (planilha CSV)'}</Button>
+          </div>
+        </Panel>
+        <Panel id="restaurar" title="Restaurar de uma cópia" icon="upload">
+          <p className="text-sm text-muted">Só acrescenta o que falta. Não apaga nem altera nada que já está aqui, e não duplica. Cada um restaura a própria cópia.</p>
+          <label className="inline-flex min-h-11 w-fit cursor-pointer items-center rounded-full bg-card2 px-5 font-semibold focus-within:outline-2 focus-within:outline-brand">
             Escolher arquivo .json
             <input type="file" accept="application/json,.json" className="sr-only" onChange={(e) => void onFile(e)} disabled={busy !== null} />
           </label>
-          {restore && (
-            <div className="flex flex-col gap-2 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-4" role="region" aria-label="Prévia da restauração">
-              <p className="text-sm">Cópia de {new Date(restore.backup.exportedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.</p>
-              {toInsert.length === 0 && restore.plan.newCategories.length === 0 ? (
-                <Notice tone="ok">Já está tudo aqui. Nada a restaurar.</Notice>
-              ) : (
-                <ul className="list-disc pl-5 text-sm">
-                  {restore.plan.newCategories.length > 0 && <li>categorias novas: {restore.plan.newCategories.length}</li>}
-                  {toInsert.map(([t, n]) => <li key={t}>{TABLE_LABEL[t]}: {n}</li>)}
-                </ul>
-              )}
-              {restore.plan.skipped > 0 && <p className="text-sm text-muted">{restore.plan.skipped} itens já existiam e ficam como estão.</p>}
-              <div className="flex gap-2">
-                {(toInsert.length > 0 || restore.plan.newCategories.length > 0) && (
-                  <Button onClick={() => void doRestore()} disabled={busy !== null}>{busy && busy !== 'ler' ? busy : 'Restaurar'}</Button>
-                )}
-                <Button variant="secondary" onClick={() => setRestore(null)} disabled={busy !== null}>Cancelar</Button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="flex flex-col gap-2 border-t border-line pt-4">
-          <h3 className="font-semibold">Excluir meus dados</h3>
+        </Panel>
+        <Panel id="excluir" title="Excluir meus dados" icon="x">
           <p className="text-sm text-muted">
-            Apaga seus lançamentos (inclusive os marcados como Casa, que somem da Casa também), contas, cartões,
-            importações, regras e o seu planejamento pessoal. O que é da Casa no Planejamento e os Pix de acerto ficam.
-            Seu login continua. <strong>Baixe uma cópia antes.</strong>
+            Apaga seus lançamentos (inclusive os da Casa), contas, cartões, importações, regras e o planejamento pessoal.
+            O que é da Casa no Planejamento e os Pix de acerto ficam. Não dá para desfazer: <strong className="text-ink">baixe uma cópia antes.</strong>
           </p>
-          {!deleting ? (
-            <Button variant="secondary" className="w-fit" onClick={() => setDeleting(true)}>Excluir meus dados…</Button>
-          ) : (
-            <div className="flex flex-col gap-2 rounded-xl border border-bad p-4">
-              <Field label='Para confirmar, digite EXCLUIR' value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />
-              <div className="flex gap-2">
-                <Button variant="danger" onClick={() => void doDelete()} disabled={confirmText.trim() !== 'EXCLUIR' || busy !== null}>
-                  {busy === 'excluir' ? 'Excluindo…' : 'Excluir definitivamente'}
-                </Button>
-                <Button variant="secondary" onClick={() => { setDeleting(false); setConfirmText('') }}>Cancelar</Button>
-              </div>
-            </div>
-          )}
-        </div>
-        {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+          {!deleting && <Button variant="danger" className="w-fit" onClick={() => setDeleting(true)}>Excluir meus dados…</Button>}
+        </Panel>
       </div>
-    </Section>
+      {restore && (
+        <div className="flex flex-col gap-2 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]" role="region" aria-label="Prévia da restauração">
+          <p className="text-sm">Cópia de {new Date(restore.backup.exportedAt).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}.</p>
+          {toInsert.length === 0 && restore.plan.newCategories.length === 0 ? (
+            <Notice tone="ok">Já está tudo aqui. Nada a restaurar.</Notice>
+          ) : (
+            <ul className="list-disc pl-5 text-sm">
+              {restore.plan.newCategories.length > 0 && <li>categorias novas: {restore.plan.newCategories.length}</li>}
+              {toInsert.map(([t, n]) => <li key={t}>{TABLE_LABEL[t]}: {n}</li>)}
+            </ul>
+          )}
+          {restore.plan.skipped > 0 && <p className="text-sm text-muted">{restore.plan.skipped} itens já existiam e ficam como estão.</p>}
+          <div className="flex gap-2">
+            {(toInsert.length > 0 || restore.plan.newCategories.length > 0) && (
+              <Button onClick={() => void doRestore()} disabled={busy !== null}>{busy && busy !== 'ler' ? busy : 'Restaurar'}</Button>
+            )}
+            <Button variant="secondary" onClick={() => setRestore(null)} disabled={busy !== null}>Cancelar</Button>
+          </div>
+        </div>
+      )}
+      {deleting && (
+        <div className="flex flex-col gap-2 rounded-3xl border border-bad bg-card p-4" role="region" aria-label="Confirmar exclusão">
+          <Field label='Para confirmar, digite EXCLUIR' value={confirmText} onChange={(e) => setConfirmText(e.target.value)} autoComplete="off" />
+          <div className="flex gap-2">
+            <Button variant="danger" onClick={() => void doDelete()} disabled={confirmText.trim() !== 'EXCLUIR' || busy !== null}>
+              {busy === 'excluir' ? 'Excluindo…' : 'Excluir definitivamente'}
+            </Button>
+            <Button variant="secondary" onClick={() => { setDeleting(false); setConfirmText('') }}>Cancelar</Button>
+          </div>
+        </div>
+      )}
+      {error && <p role="alert" className="text-sm text-bad">{error}</p>}
+      <Panel id="guardado" title="O que está guardado" icon="chart">
+        <Tiles>
+          <Tile label="Lançamentos"><span className="num">{counts.tx}</span></Tile>
+          <Tile label="Contas e cartões"><span className="num">{counts.sources}</span></Tile>
+          <Tile label="Regras"><span className="num">{counts.rules}</span></Tile>
+          <Tile label="Metas"><span className="num">{counts.goals}</span></Tile>
+        </Tiles>
+      </Panel>
+    </>
   )
+  const side = (
+    <>
+      <Panel id="onde-ficam" title="Onde ficam seus dados" icon="info">
+        <p className="text-sm text-muted">Só no banco de dados do app, protegido por login e por regras que impedem uma pessoa de ler o que é da outra. O arquivo de cópia é gerado aqui no aparelho e baixado direto para você.</p>
+      </Panel>
+      {reminder && (
+        <Notice tone="warn">{reminder.days === null ? 'Você ainda não baixou nenhuma cópia.' : `Faz ${reminder.days} dias desde a última cópia.`} Recomendado: uma por mês.</Notice>
+      )}
+    </>
+  )
+  return <TwoCol main={main} side={side} sideLabel="Onde ficam seus dados" sideAfter />
 }

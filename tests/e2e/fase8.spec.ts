@@ -18,24 +18,31 @@ test('categorias em grupos', async ({ page }) => {
   const edu = await signIn('eduardo')
   await edu.from('accounts').insert({ institution: 'Banco Fictício', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' })
   await login(page)
-  await page.goto('./#/ajustes')
-  const sec = page.getByRole('region', { name: 'Categorias' })
-  const alim = sec.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Alimentação' }) })
-  await alim.getByRole('button', { name: 'Adicionar subcategoria em Alimentação' }).click()
+  await page.goto('./#/ajustes?aba=categorias')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const list = page.getByRole('region', { name: 'Grupos e subcategorias' })
+  const close = async () => { if (test.info().project.name !== 'computador-1440') await page.keyboard.press('Escape') }
+  await list.getByRole('button', { name: 'Editar grupo Alimentação' }).click()
+  const alim = page.getByRole('region', { name: 'Editar grupo Alimentação' })
   await alim.getByLabel('Nome da subcategoria').fill('Feira')
-  await alim.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  await alim.getByRole('button', { name: 'Adicionar subcategoria em Alimentação' }).click()
   await expect(alim.getByRole('textbox', { name: 'Nome de Feira' })).toBeVisible()
+  await close()
 
   // Cor do grupo Outros
-  const outros = sec.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Outros' }) })
-  await outros.getByRole('button', { name: 'Editar grupo Outros' }).click()
+  await list.getByRole('button', { name: 'Editar grupo Outros' }).click()
+  const outros = page.getByRole('region', { name: 'Editar grupo Outros' })
   await outros.getByRole('radio', { name: 'Cor: verde-água' }).check()
-  await outros.getByRole('button', { name: 'Salvar' }).click()
-  await expect(outros.locator('[data-color="teal"]').first()).toBeVisible()
+  await outros.getByRole('button', { name: 'Salvar grupo' }).click()
+  await expect(list.getByRole('listitem').filter({ hasText: 'Outros' }).locator('[data-color="teal"]').first()).toBeVisible()
+  await close()
 
   // Arquivar a Feira: some da escolha no lançamento
+  await list.getByRole('button', { name: 'Editar grupo Alimentação' }).click()
   await alim.getByRole('button', { name: 'Arquivar Feira' }).click()
   await expect(alim.getByRole('textbox', { name: 'Nome de Feira' })).toHaveCount(0)
+  await close()
+  await expect(page.getByRole('region', { name: /Arquivadas/ })).toContainText('Feira')
   await page.goto('./#/novo')
   await page.getByRole('button', { name: 'Alimentação', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Mercado', exact: true })).toBeVisible()
@@ -68,14 +75,14 @@ test('início personalizável por login', async ({ page }) => {
   await expect(page.getByRole('region', { name: 'Detalhes das contas' })).toHaveCount(0)
 
   // A escolha é do login: a Camila continua vendo
-  await page.goto('./#/ajustes')
+  await page.goto('./#/ajustes?aba=seguranca')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
   await login(page, 'camila')
   await expect(page.getByRole('region', { name: 'Detalhes das contas' })).toBeVisible()
 
   // Restaurar padrão
-  await page.goto('./#/ajustes')
+  await page.goto('./#/ajustes?aba=seguranca')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
   await login(page)

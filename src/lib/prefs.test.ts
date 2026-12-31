@@ -22,3 +22,16 @@ describe('tamanho da letra (por aparelho)', () => {
     expect(FONT_SCALES.map((f) => f.id)).toEqual(['normal', 'grande', 'maior'])
   })
 })
+
+describe('ocultar valores ao abrir', () => {
+  beforeEach(() => localStorage.clear())
+  it('com a opção ligada, o app sempre abre com os valores escondidos', () => {
+    writePrefs({ ...readPrefs(), hideOnOpen: true, hideValues: false })
+    expect(readPrefs().hideValues).toBe(true)
+    expect(readPrefs().hideOnOpen).toBe(true)
+  })
+  it('desligada, abre como ficou da última vez', () => {
+    writePrefs({ ...readPrefs(), hideOnOpen: false, hideValues: false })
+    expect(readPrefs().hideValues).toBe(false)
+  })
+})

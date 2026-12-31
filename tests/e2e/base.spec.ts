@@ -18,6 +18,7 @@ test('Camila entra, vê o aviso de privacidade, recarrega sem erro e sai limpand
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible()
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Ajustes' })).toBeVisible()
+  await page.getByRole('navigation', { name: 'Seções de Ajustes' }).getByRole('button', { name: 'Segurança' }).click()
   // Camila não é administradora: não vê a seção de permissões.
   await expect(page.getByRole('heading', { name: 'Permissões entre os membros' })).toHaveCount(0)
 
@@ -35,7 +36,7 @@ test('Eduardo (administrador) vê a seção de permissões, bloqueada até ativa
   await expect(page.getByRole('heading', { name: /^(Bom dia|Boa tarde|Boa noite), Eduardo$/ })).toBeVisible()
   await expect(page.getByText('Camila não vê seus dados pessoais.', { exact: false })).toBeVisible()
 
-  await page.goto('./#/ajustes')
+  await page.goto('./#/ajustes?aba=seguranca')
   await expect(page.getByRole('heading', { name: 'Permissões entre os membros' })).toBeVisible()
   await expect(page.getByRole('switch', { name: 'Eu vejo os dados pessoais de Camila' })).toBeChecked()
   await expect(page.getByRole('switch', { name: 'Eu vejo os dados pessoais de Camila' })).toBeDisabled()

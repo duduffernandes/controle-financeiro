@@ -105,7 +105,7 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('img', { name: 'Sofá novo: 17%' })).toBeVisible()
 
-  await page.goto('./#/ajustes')
+  await page.goto('./#/ajustes?aba=seguranca')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
 

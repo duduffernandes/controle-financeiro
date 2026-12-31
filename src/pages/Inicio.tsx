@@ -73,7 +73,7 @@ export function Inicio() {
         <Notice tone="warn">
           <strong>Recomendado:</strong> ative a verificação em duas etapas.{' '}
           {me?.role === 'admin' && 'Ela é obrigatória para você ver os dados pessoais dos outros membros. '}
-          <Link to="/ajustes" className="underline">Ativar em Ajustes</Link>
+          <Link to="/ajustes?aba=seguranca" className="underline">Ativar em Ajustes</Link>
         </Notice>
       )}
 

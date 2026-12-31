@@ -24,7 +24,7 @@ test.beforeEach(async () => {
 
 test('seus dados: baixar cópia e planilha, excluir e restaurar', async ({ page }) => {
   await login(page)
-  await page.goto('./#/ajustes')
+  await page.goto('./#/ajustes?aba=dados')
 
   let dl = page.waitForEvent('download')
   await page.getByRole('button', { name: 'Baixar lançamentos (planilha CSV)' }).click()
@@ -49,7 +49,7 @@ test('seus dados: baixar cópia e planilha, excluir e restaurar', async ({ page 
   await expect(page.getByText('Salário')).toHaveCount(0)
 
   // Restaurar
-  await page.goto('./#/ajustes')
+  await page.goto('./#/ajustes?aba=dados')
   await page.locator('input[type=file]').setInputFiles(path)
   const preview = page.getByRole('region', { name: 'Prévia da restauração' })
   await expect(preview).toContainText('lançamentos: 2')
@@ -60,7 +60,7 @@ test('seus dados: baixar cópia e planilha, excluir e restaurar', async ({ page 
   await expect(page.getByRole('link', { name: /^Salário/ }).first()).toBeVisible()
 
   // De novo: nada a fazer
-  await page.goto('./#/ajustes')
+  await page.goto('./#/ajustes?aba=dados')
   await page.locator('input[type=file]').setInputFiles(path)
   await expect(page.getByText('Já está tudo aqui. Nada a restaurar.')).toBeVisible()
 })

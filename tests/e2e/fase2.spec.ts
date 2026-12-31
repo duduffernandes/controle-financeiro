@@ -51,7 +51,7 @@ test('gasto da Casa aparece para o outro só com os campos permitidos', async ({
   await expect(page.getByText('Lançamento salvo.')).toBeVisible()
   await expect(page.getByRole('link', { name: new RegExp(desc) })).toBeVisible()
 
-  await page.goto('./#/ajustes')
+  await page.goto('./#/ajustes?aba=seguranca')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
 

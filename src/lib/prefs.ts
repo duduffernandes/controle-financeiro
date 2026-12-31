@@ -7,6 +7,8 @@ export type Theme = 'system' | 'light' | 'dark'
 export interface Prefs {
   theme: Theme
   hideValues: boolean
+  /** Sempre abrir o app com os valores escondidos (Ajustes → Aparência) */
+  hideOnOpen: boolean
   /** Meses usados nas médias do Início (1 a 12) */
   averageWindow: number
   /** Visão dos gastos: Meu (só pessoais), Casa ou Tudo (meu custo real) — veja `costView.ts` */
@@ -22,7 +24,7 @@ export const FONT_SCALES: readonly { id: FontScale; label: string; size: string 
   { id: 'maior', label: 'Maior', size: '125%' },
 ]
 
-const defaults: Prefs = { theme: 'system', hideValues: false, averageWindow: 3, averageView: 'me', fontScale: 'normal' }
+const defaults: Prefs = { theme: 'system', hideValues: false, hideOnOpen: false, averageWindow: 3, averageView: 'me', fontScale: 'normal' }
 
 export function readPrefs(): Prefs {
   try {
@@ -31,7 +33,8 @@ export function readPrefs(): Prefs {
     const parsed = JSON.parse(raw) as Partial<Prefs>
     return {
       theme: parsed.theme === 'light' || parsed.theme === 'dark' ? parsed.theme : 'system',
-      hideValues: parsed.hideValues === true,
+      hideValues: parsed.hideValues === true || parsed.hideOnOpen === true,
+      hideOnOpen: parsed.hideOnOpen === true,
       averageWindow: clampWindow(parsed.averageWindow),
       averageView: isCostView(parsed.averageView) ? parsed.averageView : 'me',
       fontScale: FONT_SCALES.find((f) => f.id === parsed.fontScale)?.id ?? 'normal',

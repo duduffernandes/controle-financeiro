@@ -340,6 +340,8 @@ export function useSaveCategory() {
       const patch: Record<string, unknown> = { name: rest.name, archived: rest.archived ?? false }
       if (rest.icon !== undefined) patch.icon = rest.icon
       if (rest.color !== undefined) patch.color = rest.color
+      // Mover subcategoria: muda só o grupo (o banco confere tipo, um nível e nome repetido)
+      if (rest.parent_id !== undefined) patch.parent_id = rest.parent_id
       const { error } = id
         ? await supabase.from('categories').update(patch).eq('id', id)
         : await supabase.from('categories').insert(rest)

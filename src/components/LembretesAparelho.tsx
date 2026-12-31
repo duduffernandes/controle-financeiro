@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { currentSubscription, disablePush, enablePush, pushSupport, testPush } from '../data/push'
-import { Button, Notice, Section } from './ui'
+import { Panel } from './plan/parts'
+import { Button, Notice } from './ui'
 import { useToast } from './Toast'
 
 /** Ajustes → Lembretes no celular: vencimentos de hoje e amanhã, às 8h, sem valores. */
@@ -21,8 +22,8 @@ export function LembretesAparelho() {
   }
 
   return (
-    <Section title="Lembretes no celular" id="lembretes">
-      <p className="mb-3 text-sm text-muted">
+    <Panel id="lembretes" title="Lembretes no celular" icon="bell">
+      <p className="text-sm text-muted">
         Todo dia às 8h, um aviso com as contas e faturas que vencem hoje ou amanhã. A notificação mostra só o nome
         (ex.: “Aluguel vence amanhã”), nunca valores. Vale para este aparelho; ligue em cada um que quiser.
       </p>
@@ -42,6 +43,6 @@ export function LembretesAparelho() {
           Receber lembretes neste aparelho
         </Button>
       ))}
-    </Section>
+    </Panel>
   )
 }

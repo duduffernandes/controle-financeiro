@@ -245,7 +245,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   `SaldoContas` + `SaldoPrevisto` lado a lado (mês passado: só o saldo; previsto × média dos fins de mês, `monthEndVsAverage`).
   Cartões resumidos (`CartaoResumo`; "Ver detalhes" ocupa as 2 colunas). `FluxoMes`: Entradas/Saídas = `accountFlow` (inclui
   pagamento de fatura), saldo projetado = `flowProjection`, Gastos da Casa. O bloco `previsto` saiu de `HOME_BLOCKS`.
-- Regras de importação editáveis em Ajustes (`RegrasCategoria.tsx`, `useEditRule`, `ruleEditor.ts`): padrão = `merchantKey`,
+- Regras de importação editáveis em Ajustes (`ajustes/Regras.tsx`, `useEditRule`, `ruleEditor.ts`): padrão = `merchantKey`,
   mesma regra do `applyRules`; prévia e "aplicar aos existentes" mudam SÓ a categoria (nunca Pessoal/Casa de lançamento antigo).
 - Lembrete para importar (`importReminders.ts`): cartão depois do fechamento sem importação nova; conta com último lote
   há mais de 7 dias. Só para quem já importou aquela origem. Push no dia seguinte ao fechamento.
@@ -276,7 +276,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   telas aprovadas em `docs/superpowers/specs/telas-redesign/`. Trabalho no ramo `redesenho`; vai para `main` tela por tela, só com o ok do Eduardo.
 - Nomes: "Importar arquivo" (não "Importar extrato"), "Planejamento" (curto "Planos"); rota `/planejar` continua. App instalado = "Finanças FW".
 - Peças de layout em `src/components/layout/`: `SectionTabs` (+ `pickTab`), `Sheet` (janela que sobe de baixo no celular; ao lado/centro no
-  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos, Planejamento, Casa, Contas) entram em `WIDE` (`Layout.tsx`, até 1280 px).
+  computador; `<dialog>` nativo), `TwoCol`, `PageTop`. Telas já redesenhadas (Início, Análise, Lançamentos, Planejamento, Casa, Contas, Ajustes) entram em `WIDE` (`Layout.tsx`, até 1280 px).
 - Letra por aparelho: `cf-prefs.fontScale` (Normal/Grande/Maior = 100/112,5/125% na raiz), em Ajustes → Aparência.
 - `user_preferences`: `weather_city` (clima do Início, Open-Meteo — só o nome da cidade sai do aparelho; CSP libera só os 2 hosts),
   `muted_notices` (tipos de aviso desligados, `NOTICE_TYPES`), `seen_notices` (vistos: `seenKey` = chave|aaaa-mm, volta no mês seguinte),
@@ -334,6 +334,17 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   valor digitado**. A fatura conferida = aberta sem as parcelas estimadas. Aviso "N dias sem extrato" após 10 dias (`staleImportDays`, só
   corrente/dinheiro já importadas); "Por mês" = média dos 3 meses completos anteriores com lançamentos (`perMonthCount`). Arquivados lista
   contas e cartões com Reativar (sem data de arquivamento: a coluna não existe). Arquivar fica no formulário de edição.
+- Ajustes (`src/pages/Ajustes.tsx`, `src/components/ajustes/`): abas `?aba=perfil|aparencia|seguranca|categorias|regras|dados`
+  (`?regras=todas` abre "Todas as regras"); faixa "Quem vê o quê" embaixo de todas. Perfil: nome, cidade do clima, a casa,
+  Personalizar o Início (`PersonalizarLista`). Aparência e avisos: tema, letra, "Ocultar valores ao abrir" (`cf-prefs.hideOnOpen`,
+  liga `hideValues` em cada abertura), um interruptor por tipo de aviso (`muted_notices`), lembretes no celular. Segurança: duas
+  etapas, permissões (só admin), Sair, "Quem vê o quê" detalhado. Categorias: grupos com editor ao lado (computador) ou `Sheet`
+  (celular); "Mover" leva a subcategoria para outro grupo do mesmo tipo (`moveProblem`; os lançamentos, regras e orçamento vão junto
+  porque o id não muda). Regras: Revisar = sugestões (`suggestRules`: mesma loja ≥ 3 vezes e ≥ 80% numa categoria), sobrepostas
+  (`overlappingRules`; "Juntar" só se a categoria for igual — apaga a mais longa) e sem uso há 6 meses (`unusedRules`); dispensas em
+  `dismissed` (`regra-nao:<padrão>`, `regra-par:<id8>|<id8>`, `regra-uso:<id8>`). `applyRules` usa a regra EXATA, senão a mais
+  LONGA que combina (antes valia a 1ª da lista). Importar soma `use_count`/`last_used_at` das regras usadas. Seus dados: data da
+  última cópia (`last_backup_at`, gravada ao baixar JSON/CSV), lembrete após 30 dias (`backupReminder`) e o que está guardado.
 - **Não use a classe `grow` do Tailwind**: `index.css` tem a animação `.grow` (scaleX) com o mesmo nome. Use `flex-1`.
 
 ## Lembretes no celular (Web Push)

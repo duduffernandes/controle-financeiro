@@ -63,6 +63,7 @@ test('economizar: sugestões, vou fazer, ignorar e privacidade da visão Casa', 
   await expect(list.getByRole('listitem').filter({ hasText: 'CLUBE DO VINHO' })).toBeVisible()
   await expect(list).not.toContainText('NETFLIX')
   await page.getByRole('link', { name: 'Ajustes' }).filter({ visible: true }).first().click()
+  await page.getByRole('navigation', { name: 'Seções de Ajustes' }).getByRole('button', { name: 'Segurança' }).click()
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
 

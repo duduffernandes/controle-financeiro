@@ -72,7 +72,7 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
   await page.getByRole('toolbar', { name: 'Mês e média do Início' }).getByRole('button', { name: 'Mês anterior' }).click()
   await expect(media).toContainText('Meu custo real em novembro de 2026')
   await expect(media).toContainText('R$ 385,00')
-  await page.goto('./#/ajustes')
+  await page.goto('./#/ajustes?aba=seguranca')
   await page.getByRole('button', { name: 'Sair deste aparelho' }).click()
   await expect(page.getByLabel('E-mail')).toBeVisible()
 

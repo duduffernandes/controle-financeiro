@@ -33,10 +33,10 @@ test('regras de importação: criar com prévia, aplicar aos lançamentos que j�
     { kind: 'expense', scope: 'personal', date: today, amount_cents: 999, account_id: acc.data?.id, description: 'PADARIA EXEMPLO', needs_review: true },
   ])
   await login(page)
-  await page.goto('./#/ajustes')
-  const regras = page.getByRole('region', { name: 'Regras de importação' })
-  await regras.getByRole('button', { name: 'Nova regra' }).click()
-  const form = regras.getByRole('form', { name: 'Nova regra' })
+  await page.goto('./#/ajustes?aba=regras&regras=todas')
+  const regras = page.getByRole('region', { name: 'Lista de regras' })
+  await page.getByRole('button', { name: '+ Nova regra' }).click()
+  const form = page.getByRole('dialog', { name: 'Nova regra' }).getByRole('form', { name: 'Nova regra' })
   await form.getByLabel('A descrição começa com').fill('Farmácia Exemplo')
   await expect(form).toContainText('A regra procura: “farmacia exemplo”')
   await form.getByLabel('Categoria').selectOption({ label: 'Saúde › Farmácia' })
@@ -45,7 +45,8 @@ test('regras de importação: criar com prévia, aplicar aos lançamentos que j�
   await axe(page)
   await form.getByRole('button', { name: 'Salvar regra' }).click()
   await expect(page.getByText('Regra salva. 2 lançamentos mudaram de categoria.')).toBeVisible()
-  await expect(regras).toContainText('“farmacia exemplo” → Saúde › Farmácia')
+  const row = regras.getByRole('listitem').filter({ hasText: 'FARMACIA EXEMPLO' })
+  await expect(row).toContainText('Saúde › Farmácia')
 
   // Os lançamentos antigos mudaram; o que a regra não pega ficou como estava
   const rows = (await edu.from('transactions').select('description, category_id, needs_review')).data as { description: string; category_id: string | null; needs_review: boolean }[]
@@ -53,22 +54,24 @@ test('regras de importação: criar com prévia, aplicar aos lançamentos que j�
   expect(rows.find((r) => r.description === 'PADARIA EXEMPLO')?.needs_review).toBe(true)
 
   // Editar: muda a categoria e marca Casa
-  await regras.getByRole('button', { name: 'Editar regra farmacia exemplo' }).click()
-  const edit = regras.getByRole('form', { name: 'Editar regra' })
+  await row.getByRole('button', { name: /Editar regra farmacia exemplo/ }).click()
+  const edit = page.getByRole('form', { name: 'Editar regra' })
   await edit.getByLabel('Categoria').selectOption({ label: 'Saúde' })
   await edit.getByLabel('Pessoal ou Casa (na importação)').selectOption('household')
   await edit.getByLabel(/Aplicar também/).uncheck()
   await edit.getByRole('button', { name: 'Salvar regra' }).click()
-  await expect(regras).toContainText('“farmacia exemplo” → Saúde · Casa')
+  await expect(row).toContainText('Casa')
+  await expect(row).not.toContainText('Farmácia ')
   const after = (await edu.from('transactions').select('description, scope')).data as { description: string; scope: string }[]
   expect(after.every((r) => r.scope === 'personal')).toBe(true)
 
   // Texto que já tem regra: avisa em vez de duplicar
-  await regras.getByRole('button', { name: 'Nova regra' }).click()
-  await regras.getByLabel('A descrição começa com').fill('FARMACIA EXEMPLO')
-  await regras.getByLabel('Categoria').selectOption({ label: 'Saúde' })
-  await regras.getByRole('button', { name: 'Salvar regra' }).click()
-  await expect(regras).toContainText('Já existe uma regra para “farmacia exemplo”')
+  await page.getByRole('button', { name: '+ Nova regra' }).click()
+  const again = page.getByRole('form', { name: 'Nova regra' })
+  await again.getByLabel('A descrição começa com').fill('FARMACIA EXEMPLO')
+  await again.getByLabel('Categoria').selectOption({ label: 'Saúde' })
+  await again.getByRole('button', { name: 'Salvar regra' }).click()
+  await expect(again).toContainText('Já existe uma regra para “farmacia exemplo”')
 })
 
 test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta, mês e média no topo', async ({ page }) => {
