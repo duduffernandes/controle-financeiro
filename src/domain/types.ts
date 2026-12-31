@@ -34,6 +34,10 @@ export interface Tx {
   outsideAverage: boolean
   /** Vencimento da fatura a que o lançamento do cartão pertence, quando o banco informa */
   invoiceDue?: IsoDate | null
+  /** "A receber": pessoa dona do gasto/estorno (ou de quem é o recebimento, no settlement) */
+  personId?: string | null
+  /** Só uma parte do gasto é da pessoa (nulo = o valor inteiro) */
+  personCents?: number | null
 }
 
 export interface Account {

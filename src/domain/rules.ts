@@ -2,11 +2,16 @@ import type { Cents } from '../lib/money'
 import type { IsoDate } from '../lib/dates'
 import { daysInMonth } from '../lib/dates'
 import type { Account, Tx } from './types'
+import { personShare } from './receivables'
 
-/** Regras 1–4: só gasto e estorno mexem no "gasto". Estorno reduz a categoria original. */
-export function spendingEffect(tx: Pick<Tx, 'kind' | 'amountCents'>): Cents {
-  if (tx.kind === 'expense') return tx.amountCents
-  if (tx.kind === 'refund') return -tx.amountCents
+/**
+ * Regras 1–4: só gasto e estorno mexem no "gasto". Estorno reduz a categoria original.
+ * A parte de outra pessoa ("A receber") não é gasto meu: sai daqui, mas continua no saldo e na fatura.
+ */
+export function spendingEffect(tx: Pick<Tx, 'kind' | 'amountCents'> & { personId?: string | null; personCents?: number | null }): Cents {
+  const mine = tx.amountCents - personShare(tx)
+  if (tx.kind === 'expense') return mine
+  if (tx.kind === 'refund') return -mine
   return 0
 }
 

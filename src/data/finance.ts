@@ -72,6 +72,8 @@ const txSchema = z.object({
   fingerprint: z.string().nullable(),
   needs_review: z.boolean(),
   invoice_due: z.string().nullable(),
+  person_id: z.uuid().nullable().default(null),
+  person_cents: z.number().int().nullable().default(null),
 })
 export type TxRow = z.infer<typeof txSchema>
 
@@ -115,6 +117,8 @@ export function toTx(r: TxRow): Tx {
     installmentNumber: r.installment_number,
     installmentTotal: r.installment_total,
     invoiceDue: r.invoice_due,
+    personId: r.person_id,
+    personCents: r.person_cents,
     outsideAverage: r.outside_average,
   }
 }
@@ -172,7 +176,7 @@ export function useTransactions(ownerId: string | null) {
       for (let from = 0; ; from += page) {
         const { data, error } = await supabase
           .from('transactions')
-          .select('id, owner_id, kind, scope, date, amount_cents, account_id, card_id, transfer_account_id, direction, category_id, description, notes, installment_group_id, installment_number, installment_total, outside_average, import_batch_id, external_id, fingerprint, needs_review, invoice_due')
+          .select('id, owner_id, kind, scope, date, amount_cents, account_id, card_id, transfer_account_id, direction, category_id, description, notes, installment_group_id, installment_number, installment_total, outside_average, import_batch_id, external_id, fingerprint, needs_review, invoice_due, person_id, person_cents')
           .eq('owner_id', ownerId ?? '')
           .order('date', { ascending: false })
           .order('created_at', { ascending: false })
@@ -270,7 +274,9 @@ export function useSaveCard() {
   })
 }
 
-export type TxInsert = Omit<TxRow, 'id' | 'owner_id' | 'installment_group_id' | 'import_batch_id' | 'external_id' | 'fingerprint' | 'needs_review' | 'invoice_due'> & {
+export type TxInsert = Omit<TxRow, 'id' | 'owner_id' | 'installment_group_id' | 'import_batch_id' | 'external_id' | 'fingerprint' | 'needs_review' | 'invoice_due' | 'person_id' | 'person_cents'> & {
+  person_id?: string | null
+  person_cents?: number | null
   installment_group_id?: string | null
   owner_id?: string
   import_batch_id?: string | null
