@@ -86,7 +86,7 @@ function DoisFatores({ isAdmin }: { isAdmin: boolean }) {
   }
 
   return (
-    <Panel id="mfa" title="Verificação em duas etapas" icon="check" note={hasMfa ? <Badge tone="ok">ativada</Badge> : <Badge tone="warn">desligada</Badge>}>
+    <Panel id="mfa" title="Verificação em duas etapas" icon="check" note={hasMfa ? <Badge tone="ok">Ativada</Badge> : <Badge tone="warn">Desligada</Badge>}>
       {hasMfa ? (
         <p className="text-sm text-muted">Ativada. Ao entrar, o app pede o código de 6 dígitos do seu app autenticador. Obrigatória para ver dados de outra pessoa.</p>
       ) : enroll ? (
@@ -130,7 +130,7 @@ function Permissoes({ people, grants, aal2 }: { people: Person[]; grants: Grant[
   const memberOnAdmin = grantFor(grants, admin.id, member.id)
   const disabled = !aal2 || setGrant.isPending
   return (
-    <Panel id="permissoes" title="Permissões entre os membros" icon="users" note={<Badge tone="info">só administrador</Badge>}>
+    <Panel id="permissoes" title="Permissões entre os membros" icon="users" note={<Badge tone="info">Só administrador</Badge>}>
       <p className="text-sm text-muted">Por padrão, cada um vê só o seu, mais o que for marcado como Casa. {member.name} sempre vê no app o que está liberado.</p>
       {!aal2 && <Notice tone="warn">Ative a verificação em duas etapas para mudar permissões.</Notice>}
       <div className="grid gap-x-6 md:grid-cols-2">

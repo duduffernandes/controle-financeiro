@@ -128,7 +128,7 @@ export function Colunas({ text, templates, invertDefault, onCancel, onDone, wide
   )
 
   const comoFica = (
-    <Panel id="como-vai-ficar" title="Como vai ficar" icon="eye" note="muda na hora">
+    <Panel id="como-vai-ficar" title="Como vai ficar" icon="eye" note="Muda na hora">
       {missing.length > 0 ? <Notice tone="warn">Falta escolher a coluna de {missing.join(' e ')}.</Notice> : preview && (
         <>
           <p className="text-sm text-muted">{preview.rows.length} {preview.rows.length === 1 ? 'linha lida' : 'linhas lidas'}{preview.unreadable.length > 0 && `, ${preview.unreadable.length} não lida(s)`}</p>

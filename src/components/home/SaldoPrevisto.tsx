@@ -33,7 +33,7 @@ export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projec
         <Icon name="calendar" size={18} className="shrink-0 text-brand" />{isCurrent ? `Previsto para ${endDay}` : 'Saldo no fim do mês'}
       </h2>
       <p className={`leading-none ${projected < 0 ? 'text-bad' : ''}`}><Money cents={projected} size="tile" /></p>
-      <p className="text-sm text-muted">{isCurrent ? 'estimativa do saldo no fim do mês' : `saldo real em ${endDay}`}</p>
+      <p className="text-sm text-muted">{isCurrent ? 'Estimativa do saldo no fim do mês' : `Saldo real em ${endDay}`}</p>
       <p><Delta vs={vs} goodWhen="up" compact /></p>
       {isCurrent && !alwaysOpen && <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo previsto" controls="saldo-previsto-detalhes" />}
       {isCurrent && open && <div id="saldo-previsto-detalhes" className="flex flex-col gap-2">

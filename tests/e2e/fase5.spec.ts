@@ -41,7 +41,7 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
   await page.getByLabel('Limite por mês').fill('100,00')
   await page.getByRole('button', { name: 'Salvar' }).click()
   await expect(page.getByRole('img', { name: /Mercado: 85% do limite/ })).toBeVisible()
-  await expect(page.getByRole('listitem').filter({ hasText: 'Mercado' })).toContainText('perto do limite')
+  await expect(page.getByRole('listitem').filter({ hasText: 'Mercado' })).toContainText('Perto do limite')
   expect(await noHorizontalScroll(page)).toBe(true)
 
   // Conta da Casa vencendo hoje

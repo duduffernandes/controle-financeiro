@@ -275,11 +275,11 @@ export function Conferir({ parsed, initialRows, source, account, accounts, cards
     const rule = r.categoryId ? applyRules(r.row.description, ruleList) : null
     const badges = (
       <>
-        {r.status.kind === 'new' && r.include && <Badge tone="ok">novo</Badge>}
-        {r.status.kind === 'match' && <Badge tone="warn">parece repetido</Badge>}
-        {r.status.kind === 'duplicate' && <Badge tone="muted">já existe</Badge>}
-        {isNoCat(r) && <Badge tone="warn">sem categoria</Badge>}
-        {r.installment && <Badge tone="muted">parcela {r.installment.number}/{r.installment.total}</Badge>}
+        {r.status.kind === 'new' && r.include && <Badge tone="ok">Novo</Badge>}
+        {r.status.kind === 'match' && <Badge tone="warn">Parece repetido</Badge>}
+        {r.status.kind === 'duplicate' && <Badge tone="muted">Já existe</Badge>}
+        {isNoCat(r) && <Badge tone="warn">Sem categoria</Badge>}
+        {r.installment && <Badge tone="muted">Parcela {r.installment.number} de {r.installment.total}</Badge>}
       </>
     )
     const nota = r.status.kind === 'match' ? `igual a “${r.status.description}” de ${formatDateBR(r.status.date)}`

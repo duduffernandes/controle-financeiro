@@ -113,7 +113,7 @@ function Revisar({ r }: { r: R }) {
   return (
     <>
       {r.suggestions.length > 0 && (
-        <Panel id="sugestoes-regras" title={`Sugestões de regras · ${r.suggestions.length}`} icon="sparkles" note="lojas que você sempre categoriza igual">
+        <Panel id="sugestoes-regras" title={`Sugestões de regras · ${r.suggestions.length}`} icon="sparkles" note="Lojas que você sempre categoriza igual">
           <ul className="flex flex-col divide-y divide-line">
             {r.suggestions.slice(0, 8).map((s) => (
               <li key={s.pattern} className="flex flex-wrap items-center justify-between gap-2 py-3">
@@ -139,7 +139,7 @@ function Revisar({ r }: { r: R }) {
         </Panel>
       )}
       {r.pairs.length > 0 && (
-        <Panel id="sobrepostas" title={`Regras sobrepostas · ${r.pairs.length}`} icon="risk" note="uma regra está dentro de outra">
+        <Panel id="sobrepostas" title={`Regras sobrepostas · ${r.pairs.length}`} icon="risk" note="Uma regra está dentro de outra">
           <ul className="flex flex-col divide-y divide-line">
             {r.pairs.map((o) => (
               <li key={`${o.short.id}|${o.long.id}`} className="flex flex-wrap items-start justify-between gap-2 py-3">
@@ -165,7 +165,7 @@ function Revisar({ r }: { r: R }) {
         </Panel>
       )}
       {r.unused.length > 0 && (
-        <Panel id="sem-uso" title={`Regras sem uso · ${r.unused.length}`} icon="dots" note="nenhuma compra combinou nos últimos 6 meses">
+        <Panel id="sem-uso" title={`Regras sem uso · ${r.unused.length}`} icon="dots" note="Nenhuma compra combinou nos últimos 6 meses">
           <ul className="flex flex-col divide-y divide-line">
             {r.unused.map((u) => (
               <li key={u.id} className="flex items-center gap-3 py-2">

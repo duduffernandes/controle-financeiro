@@ -91,13 +91,13 @@ export function Acerto({ d, pixOpen }: { d: CasaData; pixOpen: boolean }) {
                   <li className="flex flex-col gap-2 py-3 xl:grid xl:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem_8rem_9.5rem] xl:items-center xl:gap-3">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
                       <span className="whitespace-nowrap">{monthLabel(m)}</span>
-                      {closed ? <Badge tone="ok">fechado</Badge> : m === current ? <Badge tone="muted">em andamento</Badge> : <Badge tone="warn">aberto</Badge>}
+                      {closed ? <Badge tone="ok">Fechado</Badge> : m === current ? <Badge tone="muted">Em andamento</Badge> : <Badge tone="warn">Aberto</Badge>}
                     </span>
                     <span className="num hidden text-right text-sm text-muted xl:block"><Money cents={s.total} /></span>
                     <span className="num hidden text-right text-sm text-muted xl:block"><Money cents={s.paidA} /></span>
                     <span className="num hidden text-right text-sm text-muted xl:block"><Money cents={s.paidB} /></span>
                     <span className="text-sm font-semibold xl:hidden">{owesText(s.owed)}
-                      <span className="block text-xs font-normal text-muted">total <Money cents={s.total} /> · {cap(name(a))} <Money cents={s.paidA} /> · {name(b)} <Money cents={s.paidB} /></span>
+                      <span className="block text-xs font-normal text-muted">Total <Money cents={s.total} /> · {cap(name(a))} <Money cents={s.paidA} /> · {name(b)} <Money cents={s.paidB} /></span>
                     </span>
                     <span className="hidden text-right xl:block">
                       {s.owed === 0 ? <span className="text-muted">—</span> : (

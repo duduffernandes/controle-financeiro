@@ -130,7 +130,7 @@ test('categorias: cartão por grupo com a barra contra a média', async ({ page 
   await page.goto('./#/lancamentos?aba=categorias')
   const ali = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Alimentação' }) })
   await expect(ali).toContainText('R$ 1.042,50') // 900 + 142,50 da Casa (tudo dele)
-  await expect(ali).toContainText('novo máximo') // passou os R$ 900,00 de todo mês
+  await expect(ali).toContainText('Novo máximo') // passou os R$ 900,00 de todo mês
   await expect(page.getByRole('region', { name: 'Pra onde foi o dinheiro' })).toBeVisible()
   expect(await noHorizontalScroll(page)).toBe(true)
   await shot(page, 'categorias')
@@ -169,9 +169,9 @@ test('recorrentes: selos, totais e ações', async ({ page }) => {
   const servicos = page.getByRole('region', { name: /^Assinaturas e serviços/ })
   await expect(servicos).toContainText('Streaming exemplo')
   await expect(servicos.getByRole('listitem').filter({ hasText: 'Musica exemplo' })).toContainText('aumentou 14%')
-  await expect(servicos.getByRole('listitem').filter({ hasText: 'Clube exemplo' })).toContainText('parou?')
+  await expect(servicos.getByRole('listitem').filter({ hasText: 'Clube exemplo' })).toContainText('Parou?')
   const casa = page.getByRole('region', { name: /^Contas da casa/ })
-  await expect(casa.getByRole('listitem').filter({ hasText: 'Luz exemplo' })).toContainText('valor varia')
+  await expect(casa.getByRole('listitem').filter({ hasText: 'Luz exemplo' })).toContainText('Valor varia')
   await expect(page.getByRole('region', { name: 'Pede atenção' })).toContainText('Musica exemplo aumentou 14%')
   expect(await noHorizontalScroll(page)).toBe(true)
   await shot(page, 'recorrentes')

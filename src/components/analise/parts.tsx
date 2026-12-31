@@ -34,7 +34,7 @@ export const groupInfo = (cats: readonly CatLite[], id: string | null) => {
 
 /** % contra a média: gastar mais é ruim (vermelho), menos é bom (verde); ±5% = na média. */
 export function Pct({ pct, className = '' }: { pct: number | null; className?: string }) {
-  if (pct === null) return <span className={`text-xs text-muted ${className}`}>novo</span>
+  if (pct === null) return <span className={`text-xs text-muted ${className}`}>Novo</span>
   const near = Math.abs(pct) <= 5
   const tone = near ? 'text-muted' : pct > 0 ? 'text-bad' : 'text-ok'
   const text = near ? '= média' : `${pct > 0 ? '+' : '−'}${Math.abs(pct)}%`

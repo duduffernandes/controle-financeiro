@@ -49,7 +49,7 @@ function Proximos({ items }: { items: Upcoming[] }) {
               <span className="num w-12 shrink-0 text-sm font-extrabold">{u.date.slice(8, 10)} <span className="text-[0.65rem] text-muted">{MES[Number(u.date.slice(5, 7)) - 1]}</span></span>
               <span className="min-w-0 grow">
                 <span className="block truncate text-sm font-semibold">{u.title}</span>
-                <span className="block truncate text-xs text-muted">{u.state === 'overdue' ? <span className="font-bold text-bad">atrasada · </span> : u.state === 'today' ? <span className="font-bold text-warn">vence hoje · </span> : null}{u.subtitle}</span>
+                <span className="block truncate text-xs text-muted">{u.state === 'overdue' ? <span className="font-bold text-bad">Atrasada · </span> : u.state === 'today' ? <span className="font-bold text-warn">Vence hoje · </span> : null}{u.subtitle}</span>
               </span>
               {u.kind === 'bill' && (u.state === 'overdue' || u.state === 'today' || u.state === 'soon') ? (
                 <button type="button" onClick={() => pay(u)} disabled={write.isPending}
@@ -133,7 +133,7 @@ function Meta({ meId, today }: { meId: string; today: string }) {
       </div>
       {others.length > 0 && (
         <div>
-          <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">Outras metas</h4>
+          <h4 className="mb-1 text-xs font-bold tracking-wide text-muted">Outras metas</h4>
           <ul className="flex flex-col gap-2">
             {others.map(({ g, p }) => (
               <li key={g.id} className="flex flex-col gap-1">

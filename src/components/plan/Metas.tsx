@@ -13,8 +13,8 @@ import type { PlanScope } from './common'
 import { SugestaoMetas } from './SugestaoMetas'
 
 const BADGE: Record<GoalBadge, { label: string; tone: 'ok' | 'bad' | 'warn' | 'info' | 'muted' }> = {
-  done: { label: 'alcançada', tone: 'ok' }, on_track: { label: 'no ritmo', tone: 'ok' }, late: { label: 'atrasada', tone: 'bad' },
-  almost: { label: 'quase lá', tone: 'warn' }, not_started: { label: 'não começou', tone: 'muted' },
+  done: { label: 'Alcançada', tone: 'ok' }, on_track: { label: 'No ritmo', tone: 'ok' }, late: { label: 'Atrasada', tone: 'bad' },
+  almost: { label: 'Quase lá', tone: 'warn' }, not_started: { label: 'Não começou', tone: 'muted' },
 }
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const shortDate = (d: string) => `${MES[Number(d.slice(5, 7)) - 1] ?? ''}/${d.slice(2, 4)}`

@@ -140,7 +140,7 @@ test('OFX: pula Colunas, repetido "Só conferir" e "Aprendi com esta importaçã
   const posto = lista.getByRole('listitem').filter({ hasText: 'POSTO EXEMPLO 123' })
   await expect(posto.getByLabel('Categoria')).toHaveValue(catId['Combustível'] ?? '')
   const stream = lista.getByRole('listitem').filter({ hasText: 'STREAMING EXEMPLO' })
-  await expect(stream).toContainText('parece repetido')
+  await expect(stream).toContainText('Parece repetido')
   await expect(stream.getByLabel('O que fazer')).toHaveValue('link')
   await page.getByRole('button', { name: 'Importar 1 lançamento e conferir 1' }).click()
 

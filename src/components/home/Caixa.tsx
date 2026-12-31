@@ -83,7 +83,7 @@ export function Bloco({ label, cents, text, tone = 'plain', icon, to }: {
 }
 
 const BAR = { ok: 'bg-ok', warn: 'bg-warn', bad: 'bg-bad' } as const
-const MARK = { media: 'média', max: 'máx', novoMax: 'novo máx' } as const
+const MARK = { media: 'Média', max: 'Máx', novoMax: 'Novo máx' } as const
 
 /** Barra única com alvo que anda (verde até a média, laranja até o máximo, vermelho = novo máximo). */
 export function BarraAlvo({ bar, label }: { bar: TargetBar; label: string }) {

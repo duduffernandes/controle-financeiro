@@ -32,7 +32,7 @@ export function Resumo({ d, month, go }: { d: CasaData; month: YearMonth; go: (p
             <p className="num text-3xl font-extrabold"><Money cents={stats.total} /></p>
             <BarraAlvo bar={bar} label={`Gastos da casa em ${monthLabel(month)}`} />
             <p className="text-xs text-muted">
-              {stats.average !== null ? <>média <Money cents={stats.average} />{stats.max !== null && <> · máx <Money cents={stats.max} /></>}</> : 'Sem meses anteriores para comparar.'}
+              {stats.average !== null ? <>Média <Money cents={stats.average} />{stats.max !== null && <> · máx <Money cents={stats.max} /></>}</> : 'Sem meses anteriores para comparar.'}
             </p>
             <Tiles>
               <Tile label="vs média" tone={stats.pct === null || Math.abs(stats.pct) <= 5 ? undefined : stats.pct > 0 ? 'warn' : 'ok'}>
@@ -119,7 +119,7 @@ export function Resumo({ d, month, go }: { d: CasaData; month: YearMonth; go: (p
                       </span>
                       <span className="text-right">
                         <Money cents={c.cents} className="font-semibold" />
-                        <span className="block text-xs text-muted">{c.average !== null ? <>média <Money cents={c.average} /></> : 'novo'}</span>
+                        <span className="block text-xs text-muted">{c.average !== null ? <>Média <Money cents={c.average} /></> : 'Novo'}</span>
                       </span>
                     </Link>
                   </li>

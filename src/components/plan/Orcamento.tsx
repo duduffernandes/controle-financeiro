@@ -124,7 +124,7 @@ export function Orcamento({ scope, month, onSummary }: { scope: PlanScope; month
                   <span className="num text-sm xl:text-right"><Money cents={st.spent} /> <span className="text-muted">/ <Money cents={st.limit} /></span></span>
                   <span className={`text-sm font-semibold ${text}`}>
                     {pace.over ? <>Passou <Money cents={-st.remaining} /></> : <>Restam <Money cents={st.remaining} /></>}
-                    {!pace.over && pace.near && <span className="block text-xs font-medium">perto do limite</span>}
+                    {!pace.over && pace.near && <span className="block text-xs font-medium">Perto do limite</span>}
                   </span>
                   {editing === b.id ? (
                     <div className="xl:col-span-5">
@@ -177,7 +177,7 @@ export function Orcamento({ scope, month, onSummary }: { scope: PlanScope; month
         {!adding && <Button className="w-fit" onClick={() => setAdding(true)}>+ Novo limite</Button>}
       </Panel>
       {suggestions.length > 0 && (
-        <Panel id="orc-sugestao" title="Sugestão de limites" icon="sliders" note="pela sua média">
+        <Panel id="orc-sugestao" title="Sugestão de limites" icon="sliders" note="Pela sua média">
           <ul className="flex flex-col divide-y divide-line text-sm">
             {suggestions.map(({ c, v }) => (
               <li key={c.id} className="flex items-center justify-between gap-2 py-1">

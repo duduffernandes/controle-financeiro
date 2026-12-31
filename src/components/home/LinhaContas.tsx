@@ -46,7 +46,7 @@ export function LinhaContas({ meId, at, isCurrent, money, loading }: { meId: str
         details={<SaldoContas meId={meId} at={at} isCurrent={isCurrent} bank={money.bank} available={money.available} billsDue={money.billsDue} saved={money.saved} alwaysOpen />}>
         <div>
           <Valor cents={money.bank} tone={money.bank < 0 ? 'bad' : undefined} />
-          <p className="mt-2 text-sm text-muted">{isCurrent ? 'conta corrente' : `no fim de ${mes}`}</p>
+          <p className="mt-2 text-sm text-muted">{isCurrent ? 'Conta corrente' : `No fim de ${mes}`}</p>
         </div>
         {isCurrent && (
           <div className="grid grid-cols-2 gap-2">
@@ -66,12 +66,12 @@ export function LinhaContas({ meId, at, isCurrent, money, loading }: { meId: str
     ) },
     { key: 'fluxo', name: 'Fluxo', node: (
       <Caixa id="cx-fluxo" icon="chart" title={`Fluxo de ${mes}`}
-        badge={isCurrent ? <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${money.flowProjected < 0 ? 'bg-bad-bg text-bad' : 'bg-ok-bg text-ok'}`}>{money.flowProjected < 0 ? 'falta' : 'sobra'} <Money cents={Math.abs(money.flowProjected)} /></span> : undefined}
+        badge={isCurrent ? <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${money.flowProjected < 0 ? 'bg-bad-bg text-bad' : 'bg-ok-bg text-ok'}`}>{money.flowProjected < 0 ? 'Falta' : 'Sobra'} <Money cents={Math.abs(money.flowProjected)} /></span> : undefined}
         details={<FluxoMes meId={meId} at={at} isCurrent={isCurrent} flow={money.flow} incomeVs={money.incomeVs} spendingVs={money.spendingVs} flowProjected={money.flowProjected} flowVs={money.flowVs} />}
         detailsTitle={`Fluxo de ${mes}`}>
         <div>
           <p className={`leading-none ${result < 0 ? 'text-bad' : ''}`}><span aria-hidden="true" className="text-xl font-extrabold">{result < 0 ? '−' : '+'}</span><Money cents={Math.abs(result)} size="tile" /></p>
-          <p className="mt-2 text-sm text-muted">{result < 0 ? 'saiu mais do que entrou' : 'entrou mais do que saiu'}{isCurrent ? ` até o dia ${Number(at.slice(8, 10))}` : ''}</p>
+          <p className="mt-2 text-sm text-muted">{result < 0 ? 'Saiu mais do que entrou' : 'Entrou mais do que saiu'}{isCurrent ? ` até o dia ${Number(at.slice(8, 10))}` : ''}</p>
         </div>
         <div className="grid grid-cols-3 gap-2">
           <Bloco label="Entradas" icon="up" cents={money.flow.income} tone="ok" to={`/lancamentos?origem=conta&mes=${month}`} />

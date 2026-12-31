@@ -35,7 +35,7 @@ test('Parcelas e faturas por cartão: filtro, limite, parcelas que terminam e si
   await expect(page).toHaveURL(new RegExp(`cartao=${a.data?.id ?? ''}`))
   await expect(page.getByRole('heading', { name: 'Cartão B', level: 3 })).toHaveCount(0)
   const bloco = page.getByRole('region', { name: 'Cartão A' })
-  await expect(bloco.getByText('dia 31', { exact: true })).toBeVisible() // melhor dia = fechamento + 1
+  await expect(bloco.getByText('Dia 31', { exact: true })).toBeVisible() // melhor dia = fechamento + 1
   // Limite 5.000; usado = fatura aberta (100) + 3 parcelas futuras (300) = 400
   await expect(bloco).toContainText('disponível R$ 4.600,00')
   await bloco.getByText('Faturas e parcelamentos').click()

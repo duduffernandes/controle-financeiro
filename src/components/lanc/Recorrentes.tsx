@@ -17,11 +17,11 @@ import { useToast } from '../Toast'
 
 type Mostrar = 'todas' | 'personal' | 'household'
 const BADGE: Record<RecurringBadge, [string, string]> = {
-  fixa: ['✓ conta fixa', 'bg-ok-bg text-ok'],
-  aumentou: ['↑ aumentou', 'bg-bad-bg text-bad'],
-  parecido: ['parecido com outro', 'bg-warn-bg text-warn'],
-  parou: ['parou?', 'bg-warn-bg text-warn'],
-  varia: ['valor varia', 'bg-card2 text-muted'],
+  fixa: ['✓ Conta fixa', 'bg-ok-bg text-ok'],
+  aumentou: ['↑ Aumentou', 'bg-bad-bg text-bad'],
+  parecido: ['Parecido com outro', 'bg-warn-bg text-warn'],
+  parou: ['Parou?', 'bg-warn-bg text-warn'],
+  varia: ['Valor varia', 'bg-card2 text-muted'],
 }
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const reais = (c: number) => (c / 100).toLocaleString('pt-BR', { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 })
@@ -115,7 +115,7 @@ export function Recorrentes({ txs, categories, cards, accounts, own, today }: {
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-1.5">
                       <span className="font-semibold">{r.description}</span>
-                      {r.badges.map((b) => <span key={b} className={`rounded-full px-2 py-0.5 text-xs font-bold ${BADGE[b][1]}`}>{b === 'aumentou' ? `↑ aumentou ${r.increasePct}%` : BADGE[b][0]}</span>)}
+                      {r.badges.map((b) => <span key={b} className={`rounded-full px-2 py-0.5 text-xs font-bold ${BADGE[b][1]}`}>{b === 'aumentou' ? `↑ Aumentou ${r.increasePct}%` : BADGE[b][0]}</span>)}
                       {r.scope === 'household' && <span className="rounded-full bg-card2 px-2 py-0.5 text-xs font-semibold">Casa</span>}
                     </p>
                     <p className="text-sm text-muted">todo mês, {approx ? '~' : ''}dia {r.day} · {sourceOf(r)}

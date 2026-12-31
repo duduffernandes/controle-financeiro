@@ -66,7 +66,7 @@ export function Evolucao({ a, month, today, periodo, onPeriodo }: {
             <ColumnChart labels height={170} caption="Saídas das contas por mês" columns={cols('spending', 'bad')} average={null} />
           </Box>
         </div>
-        <Box id="an-ev-sobra" title="Sobra por mês" icon="coins" note="verde = sobrou · vermelho = faltou">
+        <Box id="an-ev-sobra" title="Sobra por mês" icon="coins" note="Verde = sobrou · vermelho = faltou">
           <ColumnChart labels height={190} caption="Sobra (entradas menos saídas) por mês"
             columns={flows.map((f) => ({ key: f.month, label: mon(f.month), cents: f.saved, tone: (f.saved ?? 0) < 0 ? 'bad' as const : 'ok' as const, ...note(f.month) }))} average={null} />
         </Box>

@@ -43,7 +43,7 @@ export function LinhaFaturas({ meId, today, at, isCurrent }: { meId: string; tod
           <div className="grid grid-cols-3 gap-2">
             <Bloco label="Fecha" text={ddmm(s.closing)} />
             <Bloco label="Vence" text={ddmm(s.due)} tone="warn" />
-            <Bloco label="Melhor dia" text={`dia ${best}`} tone="ok" />
+            <Bloco label="Melhor dia" text={`Dia ${best}`} tone="ok" />
           </div>
         </Caixa>
       ),

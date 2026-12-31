@@ -87,7 +87,7 @@ test('orçamento: cor pelo uso, marca de hoje e resumo', async ({ page }) => {
   const mercado = page.getByRole('listitem').filter({ hasText: 'Mercado' })
   await expect(mercado.getByRole('img', { name: /Mercado: 95% do limite/ })).toBeVisible()
   await expect(mercado).toContainText('Restam R$ 50,00')
-  await expect(mercado).toContainText('perto do limite')
+  await expect(mercado).toContainText('Perto do limite')
   const streaming = page.getByRole('listitem').filter({ hasText: 'Streaming' })
   await expect(streaming).toContainText('Passou R$ 9,90')
   const resumo = page.getByRole('region', { name: /^Orçamento de / })
@@ -133,7 +133,7 @@ test('contas a pagar: grupos, calendário que filtra, ✓ Paguei e Desfazer', as
 test('entradas, parcelas e metas', async ({ page }) => {
   await login(page)
   await page.goto('./#/planejar?aba=entradas')
-  await expect(page.getByRole('list', { name: 'Entradas previstas' }).getByRole('listitem').filter({ hasText: 'Salário exemplo' })).toContainText('recebida')
+  await expect(page.getByRole('list', { name: 'Entradas previstas' }).getByRole('listitem').filter({ hasText: 'Salário exemplo' })).toContainText('Recebida')
   await expect(page.getByText('R$ 6.000,00 de R$ 6.000,00 já entrou')).toBeVisible()
 
   await page.goto('./#/planejar?aba=parcelas')

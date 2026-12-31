@@ -68,7 +68,7 @@ export function LancamentosCasa({ d, selected, onSelect, filters, setFilters }: 
                 <span className="num text-sm font-semibold">{formatDateBR(e.date).slice(0, 5)}</span>
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="truncate font-semibold">{e.description}{e.installment_total ? ` (${e.installment_number}/${e.installment_total})` : ''}</span>
-                  {c?.disputed && <Badge tone="warn">contestado</Badge>}
+                  {c?.disputed && <Badge tone="warn">Contestado</Badge>}
                 </span>
                 <span className="truncate text-sm text-muted">{labelOf(categories, e.category_id)}</span>
                 <span><Badge tone={e.paid_by === meId ? 'info' : 'muted'}>{Name(e.paid_by)}</Badge></span>
@@ -104,7 +104,7 @@ export function LancamentosCasa({ d, selected, onSelect, filters, setFilters }: 
                       </span>
                       <span className="flex flex-col items-end gap-0.5">
                         <Money cents={e.amount_cents} className="font-bold" />
-                        <span className="flex items-center gap-1">{c?.total ? bubble(e) : null}{c?.disputed && <Badge tone="warn">contestado</Badge>}</span>
+                        <span className="flex items-center gap-1">{c?.total ? bubble(e) : null}{c?.disputed && <Badge tone="warn">Contestado</Badge>}</span>
                       </span>
                     </button>
                   </li>
@@ -228,13 +228,13 @@ function Conversa({ expense, d, titleId }: { expense: HouseholdExpense; d: CasaD
       {titleId && (
         <div className="flex items-start justify-between gap-2">
           <h2 id={titleId} className="flex items-center gap-2 font-bold"><Icon name="list" size={18} /> {expense.description}</h2>
-          {disputed && <Badge tone="warn">contestado</Badge>}
+          {disputed && <Badge tone="warn">Contestado</Badge>}
         </div>
       )}
       <p className="text-xs text-muted">
         {formatDateBR(expense.date).slice(0, 5)} · <Money cents={expense.amount_cents} /> · {mine ? 'pago por você' : `${who(expense.paid_by)} pagou`} · {labelOf(d.categories, expense.category_id)}
       </p>
-      {!titleId && disputed && <Badge tone="warn">contestado</Badge>}
+      {!titleId && disputed && <Badge tone="warn">Contestado</Badge>}
       {comments.isPending ? <p className="text-sm">Carregando…</p> : (comments.data ?? []).length === 0 ? (
         <p className="text-sm text-muted">Nenhum comentário ainda.</p>
       ) : (

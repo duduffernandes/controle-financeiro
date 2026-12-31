@@ -59,7 +59,7 @@ test('Resumo: total, quem pagou, acerto do mês e o que precisa de atenção', a
   await expect(page.getByText(/R\$ 1\.680,50 em .* · Camila deve R\$ 802,25 a você/)).toBeVisible()
   await expect(tabs(page).getByRole('button', { name: /Lançamentos da casa\s*\(1\)/ })).toBeVisible()
   await expect(page.getByRole('region', { name: 'Gastos da casa' })).toContainText('R$ 1.680,50')
-  await expect(page.getByRole('region', { name: 'Gastos da casa' })).toContainText('média R$ 633,33')
+  await expect(page.getByRole('region', { name: 'Gastos da casa' })).toContainText('Média R$ 633,33')
   await expect(page.getByRole('region', { name: 'Quem pagou' })).toContainText('Você pagou')
   await expect(page.getByRole('region', { name: 'Quem pagou' })).toContainText('Você 98% · Camila 2%')
   const acerto = page.getByRole('region', { name: 'Acerto do mês' })
@@ -129,7 +129,7 @@ test('Acerto 50/50: a Camila fecha o mês e registra o Pix; o Eduardo vê e não
   const anterior = meses.getByRole('listitem').filter({ hasText: monthLabel(prev) }).first()
   await expect(anterior).toContainText('Você deve R$ 250,00 a Eduardo')
   await anterior.getByRole('button', { name: `Fechar mês de ${monthLabel(prev)}` }).click()
-  await expect(anterior).toContainText('fechado')
+  await expect(anterior).toContainText('Fechado')
   // O mês atual não fecha ainda
   await expect(meses.getByRole('button', { name: `Fechar mês de ${monthLabel(month)}` })).toHaveCount(0)
 
@@ -154,7 +154,7 @@ test('Acerto 50/50: a Camila fecha o mês e registra o Pix; o Eduardo vê e não
   await page.goto('./#/casa?aba=acerto')
   await expect(page.getByRole('region', { name: 'Pix registrados' })).toContainText('Camila → você')
   await expect(page.getByRole('region', { name: 'Pix registrados' }).getByRole('button', { name: /Desfazer/ })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Meses' }).getByRole('listitem').filter({ hasText: monthLabel(prev) }).first()).toContainText('fechado')
+  await expect(page.getByRole('region', { name: 'Meses' }).getByRole('listitem').filter({ hasText: monthLabel(prev) }).first()).toContainText('Fechado')
   await expect(page.locator('body')).not.toContainText('Conta da Cami')
 })
 

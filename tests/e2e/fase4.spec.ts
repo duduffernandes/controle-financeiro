@@ -64,7 +64,7 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
 
   // Fecha novembro (a Camila também pode)
   await meses.getByRole('button', { name: 'Fechar mês de Novembro de 2026' }).click()
-  await expect(nov).toContainText('fechado')
+  await expect(nov).toContainText('Fechado')
 
   // Camila: meu custo real de novembro = metade da casa pela regra do acerto
   await page.goto('./#/')
@@ -83,7 +83,7 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
   await expect(pixes.getByRole('listitem').filter({ hasText: 'Camila → você' }).filter({ hasText: 'R$ 100,00' })).toBeVisible()
   // Só quem registrou desfaz
   await expect(pixes.getByRole('button', { name: /Desfazer/ })).toHaveCount(0)
-  await expect(page.getByRole('region', { name: 'Meses' }).getByRole('listitem').filter({ hasText: 'Novembro de 2026' }).first()).toContainText('fechado')
+  await expect(page.getByRole('region', { name: 'Meses' }).getByRole('listitem').filter({ hasText: 'Novembro de 2026' }).first()).toContainText('Fechado')
 
   // Início: o resumo no painel 2; o detalhe completo fica na tela Análise
   await page.goto('./#/?mes=2026-11')

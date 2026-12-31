@@ -59,7 +59,7 @@ export function EconomizarAba({ view, onSummary }: { view: SaveView; onSummary: 
                 <li key={action.id} className={panel}>
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <h3 className="min-w-0 font-bold">{action.title}</h3>
-                    <Badge tone="info">acompanhando</Badge>
+                    <Badge tone="info">Acompanhando</Badge>
                   </div>
                   <Tiles>
                     <Tile label="Meta/mês">{action.estimate_cents !== null ? <Money cents={action.estimate_cents} /> : '—'}</Tile>
@@ -111,7 +111,7 @@ export function EconomizarAba({ view, onSummary }: { view: SaveView; onSummary: 
   const side = (
     <>
       {meId && <MetaProxima meId={meId} today={s.today} />}
-      <Panel id="da-para" title="Dá para economizar" icon="sparkles" note="sugestões abertas">
+      <Panel id="da-para" title="Dá para economizar" icon="sparkles" note="Sugestões abertas">
         <Tiles>
           <Tile label="Por mês" tone="ok"><Money cents={monthly} /></Tile>
           <Tile label="Por ano" tone="ok"><Money cents={monthly * 12} /></Tile>

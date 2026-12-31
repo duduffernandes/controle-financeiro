@@ -58,7 +58,7 @@ export function CategoriasDoMes({ entries, dataMonths, month, today, window, me,
         {d.c.status === 'ok' && (
           <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
             <div className="relative min-w-0 overflow-hidden rounded-2xl bg-card2 px-3 py-2"><dt className="text-xs text-muted">Total gasto</dt><dd className="truncate font-bold"><Money cents={total} /></dd></div>
-            <div className="relative min-w-0 overflow-hidden rounded-2xl bg-card2 px-3 py-2"><dt className="text-xs text-muted">vs média</dt><dd className="truncate"><Pct pct={d.c.pct === null ? null : Math.round(d.c.pct)} /></dd></div>
+            <div className="relative min-w-0 overflow-hidden rounded-2xl bg-card2 px-3 py-2"><dt className="text-xs text-muted">Vs. média</dt><dd className="truncate"><Pct pct={d.c.pct === null ? null : Math.round(d.c.pct)} /></dd></div>
           </dl>
         )}
       </OndeFoi>
@@ -88,8 +88,8 @@ export function CategoriasDoMes({ entries, dataMonths, month, today, window, me,
         const budget = s.id ? budgets.find((b) => b.category_id === s.id)?.limit_cents ?? null : null
         const subs = s.id === null ? [] : rollupDrivers(d.drivers, categories, s.id).filter((x) => x.current > 0)
         const n = sum(countByCat, s.id)
-        const pill = s.average === null ? null : bar.tone === 'bad' ? ['novo máximo', 'bg-bad-bg text-bad'] : s.pct !== null && Math.abs(s.pct) <= 5 ? ['na média', 'bg-card2 text-muted']
-          : s.current > s.average ? ['acima da média', 'bg-warn-bg text-warn'] : ['abaixo da média', 'bg-ok-bg text-ok']
+        const pill = s.average === null ? null : bar.tone === 'bad' ? ['Novo máximo', 'bg-bad-bg text-bad'] : s.pct !== null && Math.abs(s.pct) <= 5 ? ['Na média', 'bg-card2 text-muted']
+          : s.current > s.average ? ['Acima da média', 'bg-warn-bg text-warn'] : ['Abaixo da média', 'bg-ok-bg text-ok']
         const text = s.average === null ? 'Sem meses anteriores para comparar.'
           : bar.tone === 'bad' ? `Passou o máximo anterior${s.max ? ` (${brl(s.max)})` : ''}.`
             : bar.tone === 'warn' ? `Passou a média (${brl(s.average)}) · o alvo agora é o máximo.` : 'Abaixo da média.'

@@ -62,7 +62,7 @@ export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view
         <OndeFoi linkOf={(id) => listLink(view, month, id)} groups={a.spentGroups} cats={cats} subtitle={`${monthLabel(month)}${a.isCurrent ? ' até hoje' : ''}`} />
 
         {flow ? (
-          <Box id="an-sobra" title="Sobra do mês" icon="coins" note="das suas contas">
+          <Box id="an-sobra" title="Sobra do mês" icon="coins" note="Das suas contas">
             {flow.saved === null ? <p className="text-sm text-muted">Nenhum lançamento nas contas neste mês.</p> : (
               <>
                 <p className={`leading-none ${flow.saved < 0 ? 'text-bad' : 'text-ok'}`}><Money cents={flow.saved} size="tile" signed={flow.saved < 0} /></p>
@@ -88,7 +88,7 @@ export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view
         )}
       </div>
 
-      <Box id="an-custo" title={`${costLabel(view)} por mês · últimos 12 meses`} icon="chart" note="toque numa barra para ver os lançamentos">
+      <Box id="an-custo" title={`${costLabel(view)} por mês · últimos 12 meses`} icon="chart" note="Toque numa barra para ver os lançamentos">
         <ColumnChart labels height={190} caption={`${costLabel(view)} em cada um dos últimos 12 meses`}
           columns={a.costMonths.map((m) => ({
             key: m.month, label: mon(m.month), cents: m.cents, href: listLink(view, m.month),
@@ -125,7 +125,7 @@ function Drivers({ title, list, pctOf, cats, view, month }: {
 }) {
   return (
     <div className="min-w-0">
-      <h3 className="mb-1 border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-muted">{title}</h3>
+      <h3 className="mb-1 border-b border-line pb-1 text-xs font-bold tracking-wide text-muted">{title}</h3>
       {list.length === 0 ? <p className="py-2 text-sm text-muted">Nenhuma categoria.</p> : (
         <ul className="divide-y divide-line">
           {list.map((d) => (

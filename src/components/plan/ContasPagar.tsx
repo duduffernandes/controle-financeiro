@@ -97,9 +97,9 @@ function Calendario({ today, open, day, onDay }: { today: string; open: BillOccu
         </tbody>
       </table>
       <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted">
-        <span className="flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-bad" />atrasada</span>
-        <span className="flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-warn" />vence hoje</span>
-        <span className="flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand" />em aberto</span>
+        <span className="flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-bad" />Atrasada</span>
+        <span className="flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-warn" />Vence hoje</span>
+        <span className="flex items-center gap-1"><span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand" />Em aberto</span>
       </p>
     </div>
   )

@@ -36,7 +36,7 @@ export function Aparencia() {
             checked={prefs.hideOnOpen} onChange={(v) => setPrefs({ hideOnOpen: v, ...(v ? { hideValues: true } : {}) })} />
         </div>
       </Panel>
-      <Panel id="alertas" title="Alertas no quadro do Início e no sino" icon="bell" note="só para você">
+      <Panel id="alertas" title="Alertas no quadro do Início e no sino" icon="bell" note="Só para você">
         <div className="flex flex-col divide-y divide-line">
           {NOTICE_TYPES.map((t) => (
             <Switch key={t.key} label={t.label} hint={HINT[t.key]} checked={!muted.has(t.key)} onChange={(on) => toggle(t.key, on)} />

@@ -19,7 +19,7 @@ type Draft = { id?: string; /** Veio de uma sugestão: ao salvar, ela não volta
 /** Planejar → Entradas: o que vai entrar na conta (salário, freelas...). Pessoal; usado no saldo previsto e no alerta. */
 type IncomeState = 'received' | 'late' | 'expected'
 const STATE: Record<IncomeState, { label: string; tone: 'ok' | 'bad' | 'muted' }> = {
-  received: { label: 'recebida', tone: 'ok' }, late: { label: 'não caiu ainda', tone: 'bad' }, expected: { label: 'a receber', tone: 'muted' },
+  received: { label: 'Recebida', tone: 'ok' }, late: { label: 'Não caiu ainda', tone: 'bad' }, expected: { label: 'A receber', tone: 'muted' },
 }
 
 /** Planejar → Entradas: o que vai entrar na conta (salário, freelas...). Pessoal; usado no saldo previsto e no alerta. */

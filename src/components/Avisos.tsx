@@ -114,7 +114,7 @@ export function AvisosButton() {
                   className={`flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2 font-semibold ${NOTICE_BG[x.tone]}`}>
                   <Icon name={NOTICE_ICON[x.tone]} size={20} className={`shrink-0 ${NOTICE_FG[x.tone]}`} />
                   <span className="flex-1">{x.title}{x.freed !== undefined && <> sobram <Money cents={x.freed} /> por mês</>}</span>
-                  {!fresh.includes(x) && <span className="shrink-0 text-xs font-normal text-muted">visto</span>}
+                  {!fresh.includes(x) && <span className="shrink-0 text-xs font-normal text-muted">Visto</span>}
                 </Link>
               </li>
             ))}

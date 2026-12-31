@@ -50,7 +50,7 @@ await page.getByRole('radiogroup', { name: 'De onde é o arquivo?' }).getByRole(
   const curso = page.getByRole('listitem').filter({ hasText: 'CURSO EXEMPLO' })
   await expect(curso).toHaveCount(1)
   await expect(curso).toContainText('08/11')
-  await expect(curso).toContainText('parcela 11/12')
+  await expect(curso).toContainText('Parcela 11 de 12')
   await expect(page.getByRole('listitem').filter({ hasText: 'PADARIA FICTICIA' })).toHaveCount(1)
   // O cartão é pago pela conta corrente: o pagamento lido vira "pagamento de fatura" saindo dela
   const pay = page.getByRole('listitem').filter({ hasText: 'PAGAMENTO DEB AUTOMATIC' })

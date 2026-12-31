@@ -41,7 +41,7 @@ export function PorCategoria({ a, view, month, today, window, selected, onSelect
                 <th scope="col" className="px-2 py-3 text-right font-semibold capitalize">{mon(month)}</th>
                 <th scope="col" className="px-2 py-3 text-right font-semibold">Média {window}m</th>
                 <th scope="col" className="px-2 py-3 text-right font-semibold">Máximo</th>
-                <th scope="col" className="px-2 py-3 text-right font-semibold">vs média</th>
+                <th scope="col" className="px-2 py-3 text-right font-semibold">Vs. média</th>
                 <th scope="col" className="px-4 py-3 text-right font-semibold">12 meses</th>
               </tr>
             </thead>
@@ -75,7 +75,7 @@ export function PorCategoria({ a, view, month, today, window, selected, onSelect
         <section aria-labelledby="an-cat-t" className="min-w-0 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]">
           <div className="mb-1 flex items-baseline justify-between gap-2">
             <h2 id="an-cat-t" className="text-base font-bold">Categorias de {mon(month)}</h2>
-            <span className="text-xs text-muted">maior gasto primeiro</span>
+            <span className="text-xs text-muted">Maior gasto primeiro</span>
           </div>
           <ul className="divide-y divide-line">
             {stats.map((s) => {
@@ -87,7 +87,7 @@ export function PorCategoria({ a, view, month, today, window, selected, onSelect
                     <CategoryDot icon={g.icon} color={g.color} size={36} />
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{g.name}</span>
-                      <span className="block text-xs text-muted">{s.average !== null ? <>média <Money cents={s.average} /></> : 'sem média ainda'}</span>
+                      <span className="block text-xs text-muted">{s.average !== null ? <>Média <Money cents={s.average} /></> : 'Sem média ainda'}</span>
                     </span>
                     <span className="flex flex-col items-end gap-0.5 text-sm">
                       <Money cents={s.current} className="font-bold" />
@@ -157,7 +157,7 @@ function Detalhe({ s, a, view, month, today, window, inSheet }: { s: CategorySta
         average={avg !== null ? { cents: avg, label: `Média de ${full.length} ${full.length === 1 ? 'mês' : 'meses'}` } : null} />
       {subs.length > 1 && (
         <div>
-          <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">Subcategorias</h4>
+          <h4 className="mb-1 text-xs font-bold tracking-wide text-muted">Subcategorias</h4>
           <ul className="divide-y divide-line text-sm">
             {subs.map((d) => {
               const c = a.cats.find((x) => x.id === d.categoryId)
@@ -175,7 +175,7 @@ function Detalhe({ s, a, view, month, today, window, inSheet }: { s: CategorySta
         </div>
       )}
       <div>
-        <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-muted">Onde mais gastou</h4>
+        <h4 className="mb-1 text-xs font-bold tracking-wide text-muted">Onde mais gastou</h4>
         {top.length === 0 ? <p className="text-sm text-muted">Nada neste mês.</p> : (
           <ul className="divide-y divide-line text-sm">
             {top.map((m) => (

@@ -13,11 +13,11 @@ const MES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 const daysAgo = (date: string, today: string) => Math.round((Date.parse(`${today}T12:00:00Z`) - Date.parse(`${date}T12:00:00Z`)) / 86_400_000)
 
-/** Celular: "HOJE, 22 DEZ", "ONTEM, 21 DEZ" ou "20 DEZ". */
+/** Celular: "Hoje, 22 dez", "Ontem, 21 dez" ou "20 dez" (só a 1ª letra maiúscula). */
 export function dayHeader(date: string, today: string): string {
-  const base = `${Number(date.slice(8, 10))} ${MES[Number(date.slice(5, 7)) - 1] ?? ''}`
+  const base = `${Number(date.slice(8, 10))} ${(MES[Number(date.slice(5, 7)) - 1] ?? '').toLowerCase()}`
   const diff = daysAgo(date, today)
-  return diff === 0 ? `HOJE, ${base}` : diff === 1 ? `ONTEM, ${base}` : base
+  return diff === 0 ? `Hoje, ${base}` : diff === 1 ? `Ontem, ${base}` : base
 }
 /** Computador: "Hoje · terça, 29/12", "Domingo, 27/12". */
 export function dayTitle(date: string, today: string): string {

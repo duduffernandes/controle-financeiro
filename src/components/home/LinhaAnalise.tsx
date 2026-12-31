@@ -19,9 +19,9 @@ import { BarraAlvo, Bloco, Caixa, FitArea, LinhaInicio, Valor } from './Caixa'
 
 /** Selo "+12% vs média": ±5% = dentro da média; gasto subir é ruim. */
 export function vsPill(current: number, average: number): { kind: IndicatorKind; text: string; sr: string } | null {
-  if (average <= 0) return current > 0 ? { kind: 'equal', text: 'novo', sr: 'sem média anterior' } : null
+  if (average <= 0) return current > 0 ? { kind: 'equal', text: 'Novo', sr: 'sem média anterior' } : null
   const pct = Math.round(((current - average) / average) * 100)
-  if (Math.abs(pct) <= 5) return { kind: 'equal', text: 'dentro da média', sr: '' }
+  if (Math.abs(pct) <= 5) return { kind: 'equal', text: 'Dentro da média', sr: '' }
   return pct > 0 ? { kind: 'up_bad', text: `+${pct}% vs média`, sr: 'acima da média' } : { kind: 'down_good', text: `${pct}% vs média`, sr: 'abaixo da média' }
 }
 
@@ -40,7 +40,7 @@ function SelPill({ current, average, amount = false }: { current: number; averag
 }
 
 const pctOf = (d: Driver) => (d.average > 0 ? Math.round((d.diff / d.average) * 100) : null)
-const pctText = (p: number | null) => (p === null ? 'novo' : `${p > 0 ? '+' : '−'}${Math.abs(p)}%`)
+const pctText = (p: number | null) => (p === null ? 'Novo' : `${p > 0 ? '+' : '−'}${Math.abs(p)}%`)
 
 /**
  * Linha "Análise rápida" do Início (desenho aprovado): Mês × média (barra com alvo, Mais acima/Mais abaixo),
@@ -202,7 +202,7 @@ export function LinhaAnalise({ meId, today, month }: { meId: string; today: stri
                   <CategoryDot icon={g.icon} color={g.color} size={30} />
                   <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-sm font-semibold">{g.name}</span>
-                    <span className="text-xs text-muted">média <Money cents={d.average} /></span>
+                    <span className="text-xs text-muted">Média <Money cents={d.average} /></span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <Money cents={d.current} className="text-sm font-bold" />
@@ -229,7 +229,7 @@ function Puxou({ ups, downs, view, month, cats, note }: {
 }) {
   const list = (title: string, items: Driver[]) => (
     <div className="min-w-0">
-      <h3 className="mb-1 border-b border-line pb-1 text-xs font-bold uppercase tracking-wide text-muted">{title}</h3>
+      <h3 className="mb-1 border-b border-line pb-1 text-xs font-bold tracking-wide text-muted">{title}</h3>
       {items.length === 0 ? <p className="py-2 text-sm text-muted">Nenhuma categoria.</p> : (
         <ul className="divide-y divide-line">
           {items.map((d) => (

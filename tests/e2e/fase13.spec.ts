@@ -105,7 +105,7 @@ test('Início: saldo e previsto lado a lado, fluxo com tudo o que saiu da conta,
   await expect(fluxo.getByRole('link', { name: /Entradas/ })).toContainText('R$ 5.000,00')
   await expect(fluxo.getByRole('link', { name: /Saídas/ })).toContainText('R$ 500,00')
   await expect(fluxo).toContainText('R$ 4.500,00')
-  await expect(fluxo).toContainText('entrou mais do que saiu')
+  await expect(fluxo).toContainText('Entrou mais do que saiu')
   await axe(page)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 

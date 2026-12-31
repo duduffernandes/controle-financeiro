@@ -44,7 +44,7 @@ test('linhas, alertas e caixas', async ({ page }, info) => {
   for (const name of ['Detalhes das contas', 'Faturas dos cartões', 'Análise rápida', 'Planejamento', 'Sugestões']) {
     await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeVisible()
   }
-  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('conta corrente')
+  await expect(page.getByRole('region', { name: 'Saldo na conta' })).toContainText('Conta corrente')
   await expect(page.getByText('+ dinheiro')).toHaveCount(0)
   await expect(page.getByRole('region', { name: /Cartão Azul/ })).toContainText('Melhor dia')
   await expect(page.getByRole('link', { name: 'Ver parcelas e faturas ›' })).toBeVisible()

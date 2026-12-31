@@ -51,7 +51,7 @@ export function Proximos30({ items, today }: { items: Upcoming[]; today: string 
         <>
           {groups.map(([title, list]) => list.length > 0 && (
             <div key={title} className="flex flex-col gap-1">
-              {late.length > 0 && <h3 className={`px-2 text-xs font-bold uppercase tracking-wide ${title === 'Atrasadas' ? 'text-bad' : 'text-muted'}`}>{title}</h3>}
+              {late.length > 0 && <h3 className={`px-2 text-xs font-bold tracking-wide ${title === 'Atrasadas' ? 'text-bad' : 'text-muted'}`}>{title}</h3>}
               <ul className="flex flex-col gap-1">{list.map(row)}</ul>
             </div>
           ))}

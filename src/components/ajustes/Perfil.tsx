@@ -35,7 +35,7 @@ export function Perfil({ me, people }: { me: Person; people: Person[] }) {
           <p className="text-xs text-muted">Ninguém entra na casa sem convite feito pelo administrador direto no banco de dados.</p>
         </Panel>
       </div>
-      <Panel id="personalizar" title="Personalizar o Início" icon="sliders" note="vale só para você">
+      <Panel id="personalizar" title="Personalizar o Início" icon="sliders" note="Vale só para você">
         <p className="text-sm text-muted">Escolha quais linhas aparecem e em que ordem.</p>
         <PersonalizarLista />
       </Panel>

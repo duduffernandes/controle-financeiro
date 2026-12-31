@@ -99,7 +99,7 @@ export function Arquivo({ origens, value, onSource, onFile, busy, pending, remin
       <section aria-labelledby="de-onde" className={panel}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3">
           <h2 id="de-onde" className="text-base font-bold">De onde é o arquivo?</h2>
-          <span className="text-xs text-muted">o app tenta descobrir sozinho</span>
+          <span className="text-xs text-muted">O app tenta descobrir sozinho</span>
         </div>
         {origens.length === 0 ? (
           <p className="text-sm">Cadastre primeiro uma conta ou cartão em <Link className="font-semibold text-brand underline" to="/contas?editar=nova-conta">Contas e cartões</Link>.</p>
@@ -117,7 +117,7 @@ export function Arquivo({ origens, value, onSource, onFile, busy, pending, remin
             ))}
             {(wide || all || origens.length <= 4) && (
               <Link to="/contas?editar=nova-conta" className="flex min-h-14 flex-col items-start justify-center rounded-2xl border-2 border-line bg-card px-3 py-2">
-                <span className="font-semibold">+ Outra conta</span><span className="text-xs text-muted">cadastrar agora</span>
+                <span className="font-semibold">+ Outra conta</span><span className="text-xs text-muted">Cadastrar agora</span>
               </Link>
             )}
           </div>
