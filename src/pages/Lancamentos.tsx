@@ -19,6 +19,7 @@ import { PageTop } from '../components/layout/PageTop'
 import { SectionTabs, pickTab, type TabItem } from '../components/layout/SectionTabs'
 import { Sheet } from '../components/layout/Sheet'
 import { TwoCol } from '../components/layout/TwoCol'
+import { usePeople } from '../data/people'
 import { BarraSelecao } from '../components/lanc/BarraSelecao'
 import { CategoriasDoMes } from '../components/lanc/CategoriasDoMes'
 import { Busca, CamposFiltro, ChipsFiltro, NO_FILTERS, activeCount, type FiltroState, type FiltrosProps } from '../components/lanc/Filtros'
@@ -53,6 +54,8 @@ export function Lancamentos() {
   const txs = useTransactions(ownerId)
   const accounts = useAccounts(ownerId)
   const cards = useCards(ownerId)
+  const people = usePeople(ownerId)
+  const peopleById = useMemo(() => new Map((people.data ?? []).map((x) => [x.id, x])), [people.data])
   const categories = useCategories()
   const budgets = useBudgets()
   const cats = useMemo(() => categories.data ?? [], [categories.data])
@@ -112,6 +115,8 @@ export function Lancamentos() {
       const categorized = t.kind === 'expense' || t.kind === 'refund' || t.kind === 'income'
       if (f.uncat && !(categorized && t.category_id === null)) return false
       if (f.parcelados && !installments.has(t.id)) return false
+      if (f.person === 'others' && !t.person_id) return false
+      if (f.person !== 'all' && f.person !== 'others' && t.person_id !== f.person) return false
       if (f.scope !== 'all' && t.scope !== f.scope) return false
       if (f.kind === 'spending' && t.kind !== 'expense' && t.kind !== 'refund') return false
       if (f.kind === 'income' && t.kind !== 'income') return false
@@ -136,7 +141,8 @@ export function Lancamentos() {
     let income = 0
     for (const r of filtered) {
       const t = toTx(r)
-      spending += spendingEffect(t)
+      // Saídas da lista = valor cheio (o que saiu), mesmo com parte de outra pessoa ("A receber")
+      spending += spendingEffect({ ...t, personId: null })
       income += incomeEffect(t)
     }
     return { spending, income }
@@ -248,6 +254,7 @@ export function Lancamentos() {
   const filtros: FiltrosProps = {
     value: f, onChange: patchF, origin, setOrigin, cards: cards.data ?? [], cardFilter, setCard: (id) => set({ cartao: id, fatura: null }),
     categoryFilter, setCategory: (id) => set({ categoria: id }), categories: cats, onClear: clearFilters,
+    people: people.data ?? [],
   }
   const nFilters = activeCount(f, origin, cardFilter, categoryFilter)
   const monthName = monthLabel(month).toLowerCase()
@@ -334,7 +341,12 @@ export function Lancamentos() {
         const rows = selectedRows.filter((t) => (cat.kind === 'income' ? t.kind === 'income' : t.kind === 'expense' || t.kind === 'refund'))
         void applyBulk({ category_id: id, needs_review: false }, rows, `Categoria “${catName(cat.id)}” aplicada`)
       }}
-      onHouse={() => void applyBulk({ scope: 'household' }, spendingRows, 'Marcados como Casa')}
+      people={people.data ?? []}
+      onPerson={(pid) => {
+        const name = (people.data ?? []).find((x) => x.id === pid)?.name
+        void applyBulk({ person_id: pid, person_cents: null }, spendingRows.filter((t) => t.scope === 'personal'), pid ? `Marcados como da ${name ?? 'pessoa'}` : 'Marcados como meus')
+      }}
+      onHouse={() => void applyBulk({ scope: 'household', person_id: null, person_cents: null }, spendingRows, 'Marcados como Casa')}
       onPersonal={() => void applyBulk({ scope: 'personal' }, spendingRows, 'Marcados como Pessoal')}
       onReviewed={() => void applyBulk({ needs_review: false }, selectedRows, 'Marcados como revisados')} />
   )
@@ -350,7 +362,7 @@ export function Lancamentos() {
         <Lista byDate={byDate} today={today} origin={origin} balances={balances} wide={wide} checkboxes={wide && editable}
           selecting={selecting || (wide && selected.size > 0)} selected={selected} toggle={toggle}
           startSelect={editable ? (id) => { setSelecting(true); setSelected(new Set([id])) } : null}
-          onOpen={setOpened} swipeActions={swipeActions} catName={catName} sourceLabel={sourceLabel} installments={installments} />
+          onOpen={setOpened} swipeActions={swipeActions} catName={catName} sourceLabel={sourceLabel} installments={installments} people={peopleById} />
       )
 
   let body: ReactNode

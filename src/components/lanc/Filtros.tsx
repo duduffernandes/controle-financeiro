@@ -1,3 +1,4 @@
+import type { PersonRow } from '../../data/people'
 import { useState } from 'react'
 import type { CardRow, Category } from '../../data/finance'
 import { buildTree } from '../../domain/categoryTree'
@@ -9,8 +10,10 @@ export type KindFilter = 'all' | 'spending' | 'income' | 'other'
 export type ScopeFilter = 'all' | 'personal' | 'household'
 
 /** Filtros guardados na tela (os da URL — origem, cartão, categoria — vêm à parte). */
-export interface FiltroState { query: string; from: string; to: string; kind: KindFilter; scope: ScopeFilter; uncat: boolean; parcelados: boolean }
-export const NO_FILTERS: FiltroState = { query: '', from: '', to: '', kind: 'all', scope: 'all', uncat: false, parcelados: false }
+export interface FiltroState { query: string; from: string; to: string; kind: KindFilter; scope: ScopeFilter; uncat: boolean; parcelados: boolean
+  /** "A receber": 'all', 'others' (de qualquer pessoa) ou o id de uma pessoa */
+  person: string }
+export const NO_FILTERS: FiltroState = { query: '', from: '', to: '', kind: 'all', scope: 'all', uncat: false, parcelados: false, person: 'all' }
 
 export interface FiltrosProps {
   value: FiltroState
@@ -24,6 +27,8 @@ export interface FiltrosProps {
   setCategory: (id: string | null) => void
   categories: Category[]
   onClear: () => void
+  /** Pessoas de "A receber" (o filtro "De quem" só aparece se houver alguma) */
+  people?: readonly PersonRow[]
 }
 
 const KIND_TEXT: Record<KindFilter, string> = { all: 'Todos', spending: 'Gastos e estornos', income: 'Receitas', other: 'Transferências, faturas e acertos' }
@@ -46,7 +51,7 @@ export function Busca({ value, onChange }: { value: string; onChange: (q: string
 
 /** Quantos filtros estão ligados (o número do botão "Filtros"). */
 export function activeCount(v: FiltroState, origin: Origin, cardFilter: string | null, categoryFilter: string | null): number {
-  return [v.from !== '' || v.to !== '', v.kind !== 'all', v.scope !== 'all', v.uncat, v.parcelados, origin !== 'all', cardFilter !== null, categoryFilter !== null].filter(Boolean).length
+  return [v.from !== '' || v.to !== '', v.kind !== 'all', v.scope !== 'all', v.uncat, v.parcelados, v.person !== 'all', origin !== 'all', cardFilter !== null, categoryFilter !== null].filter(Boolean).length
 }
 
 /** Campos dos filtros: Origem, Cartão, Tipo, Pessoal ou Casa, Categoria, Só sem categoria e Período. */
@@ -85,6 +90,16 @@ export function CamposFiltro(p: FiltrosProps) {
           {(Object.keys(SCOPE_TEXT) as ScopeFilter[]).map((k) => <option key={k} value={k}>{SCOPE_TEXT[k]}</option>)}
         </select>
       </label>
+      {(p.people?.length ?? 0) > 0 && (
+        <label className={field}>
+          <span className="text-sm text-muted">De quem</span>
+          <select className={select} value={v.person} onChange={(e) => onChange({ person: e.target.value })}>
+            <option value="all">Todos</option>
+            <option value="others">De outras pessoas</option>
+            {(p.people ?? []).filter((x) => !x.archived || x.id === v.person).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+          </select>
+        </label>
+      )}
       <label className={field}>
         <span className="text-sm text-muted">Categoria</span>
         <select className={select} value={p.categoryFilter ?? ''} onChange={(e) => p.setCategory(e.target.value || null)}>
@@ -135,6 +150,7 @@ export function ChipsFiltro(p: FiltrosProps & { catName: (id: string) => string 
   if (v.scope !== 'all') chips.push({ key: 's', label: SCOPE_TEXT[v.scope], off: () => p.onChange({ scope: 'all' }) })
   if (p.categoryFilter) chips.push({ key: 'g', label: p.catName(p.categoryFilter), off: () => p.setCategory(null) })
   if (v.uncat) chips.push({ key: 'u', label: 'Sem categoria', off: () => p.onChange({ uncat: false }) })
+  if (v.person !== 'all') chips.push({ key: 'pe', label: v.person === 'others' ? 'De outras pessoas' : `De ${p.people?.find((x) => x.id === v.person)?.name ?? 'pessoa'}`, off: () => p.onChange({ person: 'all' }) })
   if (v.parcelados) chips.push({ key: 'pc', label: 'Parceladas', off: () => p.onChange({ parcelados: false }) })
   if (v.from || v.to) chips.push({ key: 'p', label: `${v.from ? formatDateBR(v.from) : 'Início'} a ${v.to ? formatDateBR(v.to) : 'hoje'}`, off: () => p.onChange({ from: '', to: '' }) })
   if (chips.length === 0) return null

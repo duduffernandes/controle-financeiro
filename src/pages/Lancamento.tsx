@@ -2,8 +2,11 @@ import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   toTx, useAccounts, useCards, useCategories, useDeleteTransactions, useInsertTransactions,
-  useRestoreTransactions, useTransactions, useUpdateTransaction, type TxInsert, type TxRow,
+  useRestoreTransactions, useSaveRule, useTransactions, useUpdateTransaction, type TxInsert, type TxRow,
 } from '../data/finance'
+import { usePeople } from '../data/people'
+import { DeQuem, type DeQuemValue } from '../components/lanc/DeQuem'
+import { merchantKey } from '../domain/suggest'
 import { useViewer } from '../data/viewer'
 import { buildInstallments } from '../domain/rules'
 import { suggestFromHistory } from '../domain/suggest'
@@ -85,6 +88,10 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
   const [direction, setDirection] = useState<Direction>(existing?.direction ?? 'out')
   const [date, setDate] = useState(existing?.date ?? todayInSaoPaulo())
   const [installments, setInstallments] = useState('1')
+  const [dequem, setDequem] = useState<DeQuemValue>({ personId: existing?.person_id ?? null, personCents: existing?.person_cents ?? null })
+  const [rememberPerson, setRememberPerson] = useState(false)
+  const people = usePeople(ownerId)
+  const saveRule = useSaveRule()
   const [outsideAverage, setOutsideAverage] = useState(existing?.outside_average ?? false)
   const [error, setError] = useState<string | null>(null)
   const amountRef = useRef<HTMLInputElement>(null)
@@ -147,6 +154,9 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
       installment_number: null,
       installment_total: null,
       outside_average: outsideAverage,
+      // "A receber": só gasto/estorno pessoal; recebimento (settlement) mantém a pessoa que já tinha
+      person_id: canBeHousehold && scope === 'personal' ? dequem.personId : kind === 'settlement' ? existing?.person_id ?? null : null,
+      person_cents: canBeHousehold && scope === 'personal' && dequem.personId ? dequem.personCents : null,
     }
     if (kind === 'card_payment') {
       if (type !== 'card' || !sid || !paymentAccount) return null
@@ -171,6 +181,11 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
     if (!isIsoDate(date)) return setError('Data inválida.')
     const base = buildBase()
     if (!base) return setError(kind === 'transfer' ? 'Escolha a conta de origem e uma de destino diferente.' : 'Escolha a conta ou o cartão.')
+    if (base.person_cents != null && base.person_cents > amount) return setError(`A parte da pessoa é no máximo ${formatCents(amount)}.`)
+    if (rememberPerson && base.person_id && !base.person_cents) {
+      const pattern = merchantKey(base.description)
+      if (pattern) saveRule.mutate({ pattern, category_id: base.category_id, scope: 'personal', kind: null, person_id: base.person_id })
+    }
     try {
       if (editing && existing) {
         await update.mutateAsync({ id: existing.id, ...base, date, amount_cents: amount,
@@ -277,6 +292,16 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
           <p className="-mt-3 text-sm text-muted">
             O outro membro verá só data, descrição, valor, categoria, parcela e quem pagou. Nunca banco ou cartão.
           </p>
+        )}
+
+        {canBeHousehold && (
+          <DeQuem value={dequem} amountCents={amount} scope={scope} people={people.data ?? []} onChange={setDequem}
+            extra={!dequem.personCents && (
+              <label className="flex min-h-11 items-center gap-3 text-sm">
+                <input type="checkbox" className="h-5 w-5" checked={rememberPerson} onChange={(e) => setRememberPerson(e.target.checked)} />
+                Lembrar para as próximas compras aqui
+              </label>
+            )} />
         )}
 
         <div className="grid gap-4 sm:grid-cols-2">

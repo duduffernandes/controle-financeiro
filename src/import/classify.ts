@@ -38,7 +38,9 @@ export interface CategoryRule {
   categoryId: string | null
   scope: 'personal' | 'household' | null
   /** Tipo lembrado; nulo = o app sugere o tipo pelo extrato */
-  kind?: Exclude<TxKind, 'settlement'> | null
+  kind?: TxKind | null
+  /** "A receber": gasto sempre desta pessoa, ou (kind settlement) recebimento dela */
+  personId?: string | null
 }
 
 /** Regras "fazer sempre assim para este estabelecimento". */
@@ -58,6 +60,6 @@ const IN_KINDS: ReadonlySet<ImportKind> = new Set(['income', 'refund', 'transfer
  */
 export function kindWithRule(guess: ImportKind, rule: Pick<CategoryRule, 'kind'> | null, row: Pick<ParsedRow, 'signedCents'>, source: 'account' | 'card'): ImportKind {
   const k = rule?.kind
-  if (!k || guess === 'ignore' || source !== 'account') return guess
+  if (!k || k === 'settlement' || guess === 'ignore' || source !== 'account') return guess
   return (row.signedCents < 0 ? OUT_KINDS : IN_KINDS).has(k) ? k : guess
 }

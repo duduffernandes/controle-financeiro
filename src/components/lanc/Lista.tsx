@@ -7,6 +7,8 @@ import { CategoryIcon } from '../CategoryIcon'
 import { Money } from '../Money'
 import { SwipeRow, type SwipeAction } from './SwipeRow'
 import type { InstallmentInfo } from '../../domain/installmentView'
+import type { PersonRow } from '../../data/people'
+import { SeloPessoa } from './DeQuem'
 import { EtiquetaTipo, SeloParcela, TotalCompra, nomeDoLancamento } from './Parcela'
 
 const MES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ']
@@ -56,6 +58,8 @@ export interface ListaProps {
   sourceLabel: (t: TxRow) => string
   /** Parcelas: quantas faltam, quando termina e o total da compra (por id do lançamento) */
   installments: ReadonlyMap<string, InstallmentInfo>
+  /** "A receber": pessoas por id (selo "Da <pessoa>") */
+  people?: ReadonlyMap<string, PersonRow>
 }
 
 function Valor({ t, origin }: { t: TxRow; origin: Origin }) {
@@ -114,6 +118,7 @@ export function Lista(p: ListaProps) {
                 const original = nm.showOriginal && <span className="mt-0.5 block truncate text-xs text-muted">{t.description}</span>
                 const selo = info ? <SeloParcela info={info} today={p.today} /> : t.installment_total
                   ? <span className="mt-1 block text-xs text-muted">Parcela {t.installment_number} de {t.installment_total}</span> : null
+                const pessoa = t.person_id ? <SeloPessoa t={t} person={p.people?.get(t.person_id)} /> : null
                 const cat = categorized(t) ? p.catName(t.category_id) : KIND_LABEL[t.kind]
                 return (
                   <SwipeRow key={t.id} actions={p.wide ? [] : p.swipeActions(t)} className={on ? 'bg-card2' : ''}
@@ -123,7 +128,7 @@ export function Lista(p: ListaProps) {
                       <Link to={`/lancamentos/${t.id}`} onClick={open} className={`${cols} min-h-14 flex-1 py-2 pr-4 hover:bg-card2 ${p.checkboxes ? '' : 'pl-4'}`}>
                         <span className="flex min-w-0 items-center gap-3">
                           <CategoryIcon categoryId={categorized(t) ? t.category_id : null} size={36} />
-                          <span className="min-w-0">{name}{original}{selo}</span>
+                          <span className="min-w-0">{name}{original}{selo}{pessoa}</span>
                         </span>
                         <span className="truncate text-sm text-muted">{cat}{t.outside_average ? ' · Fora da média' : ''}</span>
                         <span className="line-clamp-2 text-sm text-muted">{p.sourceLabel(t)}</span>
@@ -141,6 +146,7 @@ export function Lista(p: ListaProps) {
                             {t.outside_average ? ' · Fora da média' : ''}
                           </span>
                           {selo}
+                          {pessoa}
                         </span>
                         <span className="flex shrink-0 flex-col items-end gap-1">
                           <Valor t={t} origin={p.origin} />
