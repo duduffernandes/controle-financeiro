@@ -164,6 +164,7 @@ test('melhorias: Metade, "Sempre da pessoa", últimos 12 meses, regra de recebim
   const detMae = page.getByRole('region', { name: 'Gastos da Mãe Exemplo' })
   await detMae.getByText('Últimos 12 meses').click()
   await expect(detMae).toContainText('Pagou em 1 de 12 meses')
+  await shot(page, 'historico-pagou')
   if (test.info().project.name !== 'computador-1440') await page.keyboard.press('Escape')
 
   // Regra de recebimento pelo editor de regras
