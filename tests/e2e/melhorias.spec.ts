@@ -95,5 +95,5 @@ test('Início no computador: caixas da mesma linha com a mesma altura', async ({
   await expect(row.getByRole('region', { name: 'Pra onde foi' })).toBeVisible()
   const heights = await row.locator('[aria-roledescription="slide"]').evaluateAll((els) => els.slice(0, 3).map((e) => Math.round(e.getBoundingClientRect().height)))
   expect(new Set(heights).size).toBe(1)
-  await expect(page.getByRole('region', { name: 'Mês contra a média' })).toContainText(/acima|abaixo|Dentro|novo/)
+  await expect(page.getByRole('region', { name: 'Mês contra a média' })).toContainText(/acima|abaixo|Dentro|novo|Cedo para comparar/)
 })

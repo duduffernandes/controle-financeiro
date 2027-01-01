@@ -3,6 +3,7 @@
  * Visão "Meu" = meus lançamentos PESSOAIS; visão "Casa" = gastos marcados como Casa (dos dois).
  * Nunca misturamos as duas, para a Casa não revelar nada pessoal.
  */
+import { displayName } from './cleanName'
 import type { IsoDate } from '../lib/dates'
 import { formatCents, type Cents } from '../lib/money'
 import { monthLabel, monthOf, shiftMonth, type YearMonth } from '../lib/months'
@@ -173,7 +174,7 @@ export function buildSavings(input: SavingsInput): Saving[] {
     if (ESSENTIAL_CATS.test(cat) || r.items.some((i) => isFee(i, cat))) continue
     out.push({
       key: `recorrente:${r.key}`, rule: 1,
-      title: `Cobrança recorrente: ${r.description}`,
+      title: `Cobrança recorrente: ${displayName(r.description)}`,
       found: `Aparece todo mês desde ${monthLabel(r.months[0] ?? '').toLowerCase()}, hoje ${brl(r.latest)} por mês.`,
       action: 'Confira se ainda usa. Se não, cancele; se usa pouco, veja um plano mais barato.',
       monthly: r.latest, yearly: r.latest * 12,
@@ -184,7 +185,7 @@ export function buildSavings(input: SavingsInput): Saving[] {
     if (r.items.length >= 3 && diff >= 100 && diff >= r.earlierMedian * 0.05) {
       out.push({
         key: `aumento:${r.key}:${r.latest}`, rule: 2,
-        title: `${r.description} ficou mais caro`,
+        title: `${displayName(r.description)} ficou mais caro`,
         found: `Passou de ${brl(r.earlierMedian)} para ${brl(r.latest)} (+${Math.round((diff / r.earlierMedian) * 100)}%).`,
         action: 'Peça para manter o preço antigo, procure promoção ou troque de plano.',
         monthly: diff, yearly: diff * 12,
@@ -213,7 +214,7 @@ export function buildSavings(input: SavingsInput): Saving[] {
       if (days > 2) continue
       out.push({
         key: `duplicada:${a.id}:${b.id}`, rule: 3,
-        title: `Possível cobrança em dobro: ${b.description}`,
+        title: `Possível cobrança em dobro: ${displayName(b.description)}`,
         found: `${brl(b.cents)} cobrado duas vezes${days === 0 ? ' no mesmo dia' : ` em ${days} dia${days > 1 ? 's' : ''}`}.`,
         action: 'Se foi uma compra só, peça o estorno à loja ou ao banco. Se foram duas, ignore.',
         monthly: null, yearly: null,
@@ -320,7 +321,7 @@ export function buildSavings(input: SavingsInput): Saving[] {
     if (diff < 2000 || r.latest < prev * 1.25) continue
     out.push({
       key: `consumo:${r.key}:${r.latest}`, rule: 8,
-      title: `${r.description} veio mais alta`,
+      title: `${displayName(r.description)} veio mais alta`,
       found: `Última conta: ${brl(r.latest)}. O normal tem sido ${brl(prev)} (+${Math.round((diff / prev) * 100)}%).`,
       action: 'Confira a leitura e o consumo; procure vazamento ou aparelho ligado à toa. Na internet/telefone, veja se o plano mudou.',
       monthly: diff, yearly: diff * 12,

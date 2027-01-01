@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Vazio } from '../ui'
 import { Link } from 'react-router'
 import { Money } from '../Money'
 import type { CatLite } from '../../domain/categoryTree'
@@ -62,7 +63,7 @@ export function OndeFoi({ groups, cats, linkOf, subtitle, id = 'an-onde', childr
   let acc = 0
   return (
     <Box id={id} title="Pra onde foi o dinheiro" icon="pie" {...(subtitle ? { note: subtitle } : {})}>
-      {total === 0 ? <p className="text-sm text-muted">Nenhum gasto neste mês ainda.</p> : (
+      {total === 0 ? <Vazio icon="pie">Nenhum gasto neste mês ainda.</Vazio> : (
         <div className="flex min-w-0 items-center gap-4">
           <svg viewBox="0 0 110 110" width="110" height="110" aria-hidden="true" className="shrink-0 -rotate-90">
             {slices.map((sl) => {

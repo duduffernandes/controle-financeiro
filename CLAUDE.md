@@ -308,6 +308,15 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   parcela numa linha própria; o olho do topo é um quadradinho igual ao sino e à engrenagem (`HideValuesButton square`). Topo do
   Início sem gastos: "Sem gastos ainda". Conferência: levantamento com dados fictícios longos (celular e computador, letra Normal e
   Maior, e 1152 px) que acusa texto fora da caixa; o script fica fora do repositório.
+- **Tudo no mesmo padrão** (02/01/27, pedido do Eduardo): nome limpo em TODA lista (`displayName` de `cleanName.ts`:
+  sugestões, Entradas, Contas a pagar, Recorrentes, A revisar, Casa, atalhos, regras). Datas curtas "dd/mm"; cartão "•••4321".
+  Rádio "Casa" (sem "50/50"). **Cedo para comparar:** até o dia `EARLY_DAYS` (5) do mês em andamento nada é comparado com a média
+  (`monthVsText` → `early`, `isEarlyInMonth`): topo do Início, Mês × média, Categorias × média e "O que puxou o mês" mostram o aviso.
+  Mês de todas as telas = `MonthPicker` no desenho do Início ("Mês"/"Jan/27" no celular; `extra` põe "Comparar com" na mesma
+  pílula; `max` trava no mês atual na Análise). Vazio = `Vazio` (ícone + frase + próximo passo, `vazioLink`). "Quem vê o quê" =
+  `QuemVe` (linha curta SEMPRE visível que abre o texto completo; nunca esconde). Sugestões: "Vou fazer" em destaque, Adiar/Ignorar
+  pequenos na mesma linha. Parcelas por fatura: lista por mês quando estreito (`@xl` no container), tabela no largo. "Nova conta" =
+  botão pequeno no fim da lista.
 - Barra única com alvo que anda: `src/domain/targetBar.ts` (verde até a média, laranja até o máximo, vermelho = novo máximo).
 - Visão dos gastos (`src/domain/costView.ts`, `cf-prefs.averageView`): **Meu** = `own` (só pessoais), **Casa** = `house`, **Tudo** = `me`
   (custo real = pessoais + minha metade da Casa; era o "Meu" antigo e continua o padrão). `useCostEntries` aceita os três.

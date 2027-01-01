@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { displayName } from '../../domain/cleanName'
 import { Link } from 'react-router'
 import { useAddComment, useComments, type HouseholdExpense } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
@@ -52,7 +53,7 @@ export function LancamentosCasa({ d, selected, onSelect, filters, setFilters }: 
   const open = (id: string) => onSelect(id)
 
   const table = list.length === 0 ? (
-    <Notice tone="info">{inMonth.length === 0 ? 'Nenhum gasto da casa neste mês. Ao lançar, escolha Casa (50/50).' : 'Nada com esses filtros.'}</Notice>
+    <Notice tone="info">{inMonth.length === 0 ? 'Nenhum gasto da casa neste mês. Ao lançar, escolha Casa.' : 'Nada com esses filtros.'}</Notice>
   ) : wide ? (
     <section aria-label="Lançamentos da casa" id="lista-casa" className={`${panel} p-0`}>
       <div aria-hidden="true" className="grid grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,9rem)_6rem_7.5rem_3rem] gap-3 rounded-t-3xl border-b border-line bg-card2 px-4 py-2.5 text-xs font-semibold text-muted">
@@ -67,7 +68,7 @@ export function LancamentosCasa({ d, selected, onSelect, filters, setFilters }: 
                 className={`grid min-h-14 w-full grid-cols-[3.5rem_minmax(0,1fr)_minmax(0,9rem)_6rem_7.5rem_3rem] items-center gap-3 px-4 py-2 text-left hover:bg-card2 ${selected === e.transaction_id ? 'bg-card2' : ''}`}>
                 <span className="num text-sm font-semibold">{formatDateBR(e.date).slice(0, 5)}</span>
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="truncate font-semibold">{e.description}{e.installment_total ? ` (${e.installment_number}/${e.installment_total})` : ''}</span>
+                  <span className="truncate font-semibold">{displayName(e.description)}{e.installment_total ? ` (${e.installment_number}/${e.installment_total})` : ''}</span>
                   {c?.disputed && <Badge tone="warn">Contestado</Badge>}
                 </span>
                 <span className="truncate text-sm text-muted">{labelOf(categories, e.category_id)}</span>
@@ -97,7 +98,7 @@ export function LancamentosCasa({ d, selected, onSelect, filters, setFilters }: 
                     <button type="button" onClick={() => open(e.transaction_id)} className="flex min-h-14 w-full items-center gap-3 px-4 py-2.5 text-left">
                       <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card2 text-sm font-bold">{Name(e.paid_by).charAt(0)}</span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold">{e.description}</span>
+                        <span className="block truncate font-semibold">{displayName(e.description)}</span>
                         <span className="block truncate text-xs text-muted">
                           {labelOf(categories, e.category_id)}{e.installment_total ? ` · parcela ${e.installment_number}/${e.installment_total}` : ''} · {Name(e.paid_by)} pagou
                         </span>

@@ -114,7 +114,7 @@ test('início Céu: gráficos que abrem o grupo, próximos 30 dias e valores ocu
 
   await login(page)
   // Resumo no Início; os gráficos que abrem o grupo ficam na tela Análise
-  await expect(page.getByRole('region', { name: 'Categorias contra a média' })).toContainText('Alimentação')
+  await expect(page.getByRole('region', { name: 'Categorias contra a média' })).toContainText(Number(today.slice(8, 10)) <= 5 ? 'Cedo para comparar' : 'Alimentação')
   // Análise › Por categoria: o grupo abre o detalhe com as subcategorias e onde mais gastou
   await page.goto('./#/analise?aba=categorias')
   await page.getByRole('button', { name: /Alimentação/ }).first().click()

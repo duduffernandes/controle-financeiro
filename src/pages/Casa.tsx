@@ -10,7 +10,7 @@ import { Icon } from '../components/icons'
 import { PageTop } from '../components/layout/PageTop'
 import { SectionTabs, pickTab, type TabItem } from '../components/layout/SectionTabs'
 import { MonthPicker } from '../components/MonthPicker'
-import { Button, Notice } from '../components/ui'
+import { Button, Notice, QuemVe } from '../components/ui'
 import { formatCents } from '../lib/money'
 import { monthLabel, monthOf, type YearMonth } from '../lib/months'
 import { todayInSaoPaulo } from '../lib/dates'
@@ -56,10 +56,8 @@ export function Casa() {
   return (
     <div className="flex min-w-0 flex-col gap-4">
       <PageTop title="Casa" subtitle={subtitle} controls={<>
-        <div className="rounded-full bg-card shadow-sm md:bg-card2 md:shadow-none">
-          <MonthPicker value={month} onChange={(m) => set({ mes: m === monthOf(today) ? null : m, gasto: null })} />
-        </div>
-        <Link to="/novo?casa=1" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-card px-4 font-semibold shadow-sm hover:brightness-95 md:bg-card2 md:shadow-none">
+        <MonthPicker value={month} onChange={(m) => set({ mes: m === monthOf(today) ? null : m, gasto: null })} />
+        <Link to="/novo?casa=1" className="inline-flex min-h-11 items-center gap-1 rounded-full bg-card px-4 text-sm font-semibold shadow-[var(--shadow-soft)] hover:brightness-95 md:bg-card2 md:shadow-none">
           <Icon name="plus" size={18} /> Lançar gasto da casa
         </Link>
       </>} />
@@ -83,18 +81,10 @@ export function Casa() {
         </>
       )}
 
-      <p className="flex items-start gap-2 rounded-3xl bg-card px-4 py-3 text-sm text-muted shadow-[var(--shadow-soft)]">
-        <Icon name="eye" size={16} className="mt-0.5 shrink-0" />
-        {tab === 'receber' ? (
-          <span>
-            <strong className="text-ink">Quem vê o quê: </strong>
-            O “A receber” é só seu: nem o outro membro da casa vê as pessoas, os gastos marcados ou os recebimentos.
-          </span>
-        ) : <span>
-          <strong className="text-ink">Quem vê o quê: </strong>
-          Aqui aparecem só data, descrição, valor, categoria, parcela e quem pagou. Os dois veem tudo desta tela; contas, cartões e saldos continuam só seus.
-        </span>}
-      </p>
+      <QuemVe resumo={tab === 'receber' ? 'só você vê' : 'os dois veem esta tela'}>
+        {tab === 'receber' ? 'O “A receber” é só seu: nem o outro membro da casa vê as pessoas, os gastos marcados ou os recebimentos.'
+          : 'Aqui aparecem só data, descrição, valor, categoria, parcela e quem pagou. Os dois veem tudo desta tela; contas, cartões e saldos continuam só seus.'}
+      </QuemVe>
     </div>
   )
 }

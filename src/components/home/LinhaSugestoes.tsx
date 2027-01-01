@@ -1,4 +1,5 @@
 import { SavingCard, useActOnSaving } from '../../pages/Economizar'
+import { Vazio } from '../ui'
 import type { Slide } from '../Carrossel'
 import { useSavings } from '../save/useSavings'
 import { LinhaInicio } from './Caixa'
@@ -15,7 +16,7 @@ export function LinhaSugestoes() {
   }))
   if (slides.length === 0) {
     slides.push({ key: 'nada', name: 'Sugestões', node: (
-      <p className="rounded-3xl bg-card p-4 text-sm text-muted shadow-[var(--shadow-soft)]">Nenhuma sugestão de economia agora. Elas aparecem com pelo menos 3 meses de lançamentos.</p>
+      <div className="rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]"><Vazio icon="sparkles">Nenhuma sugestão de economia agora. Elas aparecem com pelo menos 3 meses de lançamentos.</Vazio></div>
     ) })
   }
   return <LinhaInicio id="linha-sugestoes" title="Sugestões" link={link} slides={slides} />

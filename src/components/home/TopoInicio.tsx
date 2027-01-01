@@ -104,7 +104,7 @@ function Numeros({ meId, today, month, isCurrent, money }: { meId: string; today
   const a = useAnalise(meId, prefs.averageView, month, today, prefs.averageWindow)
   const invoices = money.debts.reduce((s, d) => s + d.debt, 0)
   const c = a.loading ? null : a.c
-  const vs = monthVsText({ current: c && c.status !== 'future' ? c.current : 0, average: c && c.status === 'ok' ? c.average : null }, isCurrent)
+  const vs = monthVsText({ current: c && c.status !== 'future' ? c.current : 0, average: c && c.status === 'ok' ? c.average : null }, isCurrent, today)
   return (
     <dl className="relative mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
       <Num label={isCurrent ? 'Saldo nas contas' : 'Saldo no fim do mês'} to="/contas" goLabel="ver as contas"><Money cents={money.bank} /></Num>
@@ -112,6 +112,7 @@ function Numeros({ meId, today, month, isCurrent, money }: { meId: string; today
       {isCurrent && <Num label="Livre após faturas" tone={money.available < 0 ? 'bad' : 'ok'} to="/contas" goLabel="ver as contas"><Money cents={money.available} /></Num>}
       <Num label="Gastos do mês × média" short="Gastos × média" to="/analise" goLabel="ver a análise" tone={vs.kind === 'diff' ? (vs.pct > 0 ? 'bad' : 'ok') : undefined}>
         {vs.kind === 'empty' ? <span className="text-muted">Sem gastos ainda</span>
+          : vs.kind === 'early' ? <span className="text-muted">Cedo para comparar</span>
           : vs.kind === 'none' ? <span className="text-muted">Sem média ainda</span>
             : vs.kind === 'within' ? <>Dentro da média</>
               : <>{vs.pct > 0 ? '+' : '−'}{Math.abs(vs.pct)}% <span className="block text-xs font-bold sm:inline"><span aria-hidden="true" className="max-sm:hidden">· </span><Money cents={Math.abs(vs.diff)} /> {vs.diff > 0 ? 'acima' : 'abaixo'}</span></>}

@@ -169,3 +169,38 @@ export function Info({ children, sobre }: { children: ReactNode; sobre: string }
     </span>
   )
 }
+
+/**
+ * "Quem vê o quê" no fim das telas (02/01/27): uma linha curta SEMPRE visível ("Quem vê o quê: só você vê ›");
+ * tocar abre o texto completo. Nunca esconde a informação (regra de privacidade), só encurta.
+ */
+export function QuemVe({ resumo, children }: { resumo: string; children: ReactNode }) {
+  return (
+    <details className="group rounded-3xl bg-card px-4 py-1 text-sm text-muted shadow-[var(--shadow-soft)]">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 [&::-webkit-details-marker]:hidden">
+        <Icon name="eye" size={16} className="shrink-0" />
+        <span className="min-w-0 flex-1"><strong className="text-ink">Quem vê o quê:</strong> {resumo}</span>
+        <span aria-hidden="true" className="text-brand transition-transform group-open:rotate-90">›</span>
+      </summary>
+      <p className="pb-3 pl-6">{children}</p>
+    </details>
+  )
+}
+
+/**
+ * Aviso de "vazio" igual em todo o app (02/01/27): ícone, frase curta e, quando houver, o próximo passo.
+ */
+export function Vazio({ icon = 'info', children, action }: { icon?: IconName; children: ReactNode; action?: ReactNode }) {
+  return (
+    <div className="flex items-start gap-3 py-1 text-sm">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-card2 text-muted"><Icon name={icon} size={18} /></span>
+      <div className="flex min-w-0 flex-1 flex-col items-start gap-1 pt-2 text-muted">
+        <p>{children}</p>
+        {action}
+      </div>
+    </div>
+  )
+}
+
+/** Link do próximo passo dentro de um `Vazio`. */
+export const vazioLink = 'inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline'

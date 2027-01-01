@@ -16,7 +16,7 @@ import { Money } from '../Money'
 import { Badge, Panel } from '../plan/parts'
 import { ColumnChart } from '../charts'
 import { useToast } from '../Toast'
-import { Button, Field, Notice } from '../ui'
+import { Button, Field, Notice, Vazio } from '../ui'
 import { shareSummary } from './compartilhar'
 import type { AReceberData, LinhaAReceber } from './useAReceber'
 
@@ -59,7 +59,7 @@ export function AReceber({ meId, d, month, selected, onSelect }: {
     <Panel id="a-receber" title={`A receber em ${monthName}`} icon="users"
       note={<span className="num font-bold text-ink"><Money cents={d.totalOpen} />{d.owing.length > 0 && <span className="font-normal text-muted"> de {d.owing.length} {d.owing.length === 1 ? 'pessoa' : 'pessoas'}</span>}</span>}>
       {d.list.length === 0 ? (
-        <p className="text-sm text-muted">Nenhum gasto de outra pessoa em {monthName}. Abra um lançamento e escolha “De quem é este gasto?”.</p>
+        <Vazio icon="users">Nenhum gasto de outra pessoa em {monthName}. Abra um lançamento e escolha “De quem é este gasto?”.</Vazio>
       ) : (
         <ul className="flex flex-col divide-y divide-line">
           {d.list.map(({ person, m }) => {

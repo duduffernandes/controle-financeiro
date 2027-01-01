@@ -84,3 +84,6 @@ export function cleanName(description: string): { name: string; city: string | n
   if (city && needsCase(city)) city = titleCase(city)
   return { name: name || original, city, changed: (name || original) !== original || city !== null }
 }
+
+/** Só o nome limpo, para mostrar em qualquer tela (o banco guarda o original). */
+export const displayName = (description: string): string => cleanName(description).name

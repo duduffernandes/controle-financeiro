@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { Vazio } from '../ui'
 import { monthsBack } from '../../domain/analysis'
 import { averageOf, compareMonths } from '../../domain/compare'
 import { monthLabel, monthOf, shiftMonth, type YearMonth } from '../../lib/months'
@@ -81,7 +82,7 @@ export function Comparar({ a, month, today, window, sideA, sideB, onChange }: {
           <h2 id="an-cmp-t" className="text-base font-bold">{nameA} × {nameB}</h2>
           <span className="text-xs text-muted">← gastou menos · gastou mais →</span>
         </div>
-        {r.rows.length === 0 ? <p className="text-sm text-muted">Nenhum gasto nos dois meses.</p> : (
+        {r.rows.length === 0 ? <Vazio icon="equal">Nenhum gasto nos dois meses.</Vazio> : (
           <ul className="divide-y divide-line">
             {r.rows.map((x) => {
               const w = (Math.abs(x.diff) / maxAbs) * 50

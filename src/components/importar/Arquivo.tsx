@@ -5,7 +5,7 @@ import { formatDateBR, todayInSaoPaulo } from '../../lib/dates'
 import { Icon } from '../icons'
 import { TwoCol } from '../layout/TwoCol'
 import { Panel, panel } from '../plan/parts'
-import { Button } from '../ui'
+import { Button, Vazio } from '../ui'
 
 export interface Origem { value: string; kind: 'account' | 'card'; name: string; last4: string | null; hint: string; id: string }
 export interface Anterior { id: string; name: string; date: string; format: string; count: number }
@@ -61,7 +61,7 @@ export function Arquivo({ origens, value, onSource, onFile, busy, pending, remin
 
   const historico = (
     <Panel id="importacoes-anteriores" title="Importações anteriores" icon="calendar">
-      {anteriores.length === 0 ? <p className="text-sm text-muted">Nenhuma ainda.</p> : (
+      {anteriores.length === 0 ? <Vazio icon="upload">Nenhuma importação ainda.</Vazio> : (
         <ul className="flex flex-col divide-y divide-line">
           {anteriores.slice(0, wide ? 8 : 5).map((b) => (
             <li key={b.id} className="flex items-center justify-between gap-2 py-2">

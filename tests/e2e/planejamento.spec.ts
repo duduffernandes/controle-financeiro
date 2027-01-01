@@ -127,7 +127,7 @@ test('contas a pagar: grupos, calendário que filtra, ✓ Paguei e Desfazer', as
   // Casa
   await page.getByRole('radio', { name: 'Casa' }).click()
   await expect(page.getByRole('region', { name: /^Próximos 7 dias/ })).toContainText('Aluguel exemplo')
-  await expect(page.getByText(/visível e editável pelos dois/)).toBeVisible()
+  await expect(page.getByText('Quem vê o quê: os dois veem e editam')).toBeVisible()
 })
 
 test('entradas, parcelas e metas', async ({ page }) => {
@@ -139,7 +139,10 @@ test('entradas, parcelas e metas', async ({ page }) => {
   await page.goto('./#/planejar?aba=parcelas')
   const azul = page.getByRole('region', { name: 'Cartão Azul' })
   await expect(azul).toContainText('do limite de R$ 3.000,00')
-  await expect(page.getByRole('region', { name: 'Próximas parcelas por fatura' }).getByRole('row', { name: /Cartão Azul/ })).toContainText('R$ 200,00')
+  const proximas = page.getByRole('region', { name: 'Próximas parcelas por fatura' })
+  // Computador: tabela por cartão; celular: uma linha por fatura (sem cortar de lado)
+  if ((page.viewportSize()?.width ?? 0) >= 1024) await expect(proximas.getByRole('row', { name: /Cartão Azul/ })).toContainText('R$ 200,00')
+  else await expect(proximas.getByRole('listitem').first()).toContainText('R$ 200,00')
   await expect(page.getByRole('region', { name: 'Terminam logo' })).toContainText('Cartão Azul: acaba 1 parcela')
 
   await page.goto('./#/planejar?aba=metas')

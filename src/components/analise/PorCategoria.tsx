@@ -1,4 +1,6 @@
 import { Link } from 'react-router'
+import { Vazio } from '../ui'
+import { displayName } from '../../domain/cleanName'
 import { topMerchants, type CategoryStat } from '../../domain/analysis'
 import { rollupDrivers } from '../../domain/categoryTree'
 import { targetBar } from '../../domain/targetBar'
@@ -22,7 +24,7 @@ export function PorCategoria({ a, view, month, today, window, selected, onSelect
 }) {
   const wide = useMedia('(min-width: 1024px)')
   const stats = a.stats
-  if (stats.length === 0) return <p className="rounded-3xl bg-card p-5 text-sm text-muted">Nenhum gasto neste mês ainda.</p>
+  if (stats.length === 0) return <div className="rounded-3xl bg-card p-5"><Vazio icon="pie">Nenhum gasto neste mês ainda.</Vazio></div>
   // No computador sempre há um aberto (o primeiro, se nada foi escolhido)
   const chosen = stats.find((s) => key(s.id) === selected) ?? (wide ? stats[0] : undefined)
   const detail = chosen && <Detalhe s={chosen} a={a} view={view} month={month} today={today} window={window} inSheet={!wide} />
@@ -180,7 +182,7 @@ function Detalhe({ s, a, view, month, today, window, inSheet }: { s: CategorySta
           <ul className="divide-y divide-line text-sm">
             {top.map((m) => (
               <li key={m.name} className="flex min-h-11 items-center justify-between gap-3">
-                <span className="min-w-0 truncate">{m.name}</span>
+                <span className="min-w-0 truncate">{displayName(m.name)}</span>
                 <span className="flex shrink-0 items-center gap-2"><Money cents={m.cents} className="font-bold" /><span className="text-xs text-muted">{m.count}×</span></span>
               </li>
             ))}

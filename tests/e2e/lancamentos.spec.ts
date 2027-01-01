@@ -175,9 +175,9 @@ test('a revisar: ver os valores, tirar um do lote e marcar como pagamento de fat
   ])
   await login(page)
   await page.goto('./#/lancamentos?aba=revisar')
-  const grupo = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'PAGTO CARTAO EXEMPLO 0000-4321' }) })
+  const grupo = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Pagto Cartão Exemplo 0000-4321' }) })
   await grupo.getByRole('button', { name: /3 lançamentos.*Ver os 3/ }).click()
-  const lista = grupo.getByRole('list', { name: /Lançamentos de PAGTO/ })
+  const lista = grupo.getByRole('list', { name: /Lançamentos de Pagto/ })
   await expect(lista.getByRole('listitem')).toHaveCount(3)
   await expect(grupo).toContainText('Menor R$ 150,00 · Maior R$ 1.200,00 · Média R$ 816,67')
   // O de R$ 150 não é pagamento: sai do lote e fica no A revisar

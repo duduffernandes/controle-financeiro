@@ -492,11 +492,9 @@ export function Lancamentos() {
     <div className="flex min-w-0 flex-col gap-4">
       <PageTop title="Lançamentos" subtitle={subtitle} controls={showMonth || !viewingOther ? <>
         {showMonth && (
-          <div className="rounded-full bg-card shadow-sm md:bg-card2 md:shadow-none">
-            {origin === 'cards'
-              ? <MonthPicker value={dueMonth} onChange={(m) => set({ fatura: m })} prefix="Fatura que vence em" />
-              : <MonthPicker value={month} onChange={(m) => set({ mes: m })} />}
-          </div>
+          origin === 'cards'
+            ? <MonthPicker value={dueMonth} onChange={(m) => set({ fatura: m })} prefix="Fatura que vence em" />
+            : <MonthPicker value={month} onChange={(m) => set({ mes: m })} />
         )}
         {!viewingOther && (
           <Link to="/importar" className="hidden min-h-11 items-center gap-1.5 rounded-full bg-card2 px-4 text-sm font-semibold lg:inline-flex">

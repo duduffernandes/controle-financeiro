@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { displayName } from '../../domain/cleanName'
 import { CategoryOptions } from '../CategorySelect'
 import { toTx, useBillPayments, useBills, useCards, useCategories, useTransactions, useWriteBill, type BillRow } from '../../data/finance'
 import { useHomePrefs } from '../../data/homePrefs'
@@ -13,7 +14,7 @@ import { TwoCol } from '../layout/TwoCol'
 import { Badge, Panel, Tile, panel } from './parts'
 import { Money } from '../Money'
 import { useToast } from '../Toast'
-import { Button, Esqueleto, Field, Info, Notice } from '../ui'
+import { Button, Esqueleto, Field, Info, Notice, Vazio } from '../ui'
 import { selectClass, type PlanScope } from './common'
 
 export const toBill = (b: BillRow): Bill => ({
@@ -259,12 +260,12 @@ export function ContasPagar({ scope, onSummary }: { scope: PlanScope; onSummary:
             {suggestions.map((s) => (
               <li key={s.key} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card p-3">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold">{s.description}</p>
+                  <p className="truncate font-semibold">{displayName(s.description)}</p>
                   <p className="text-sm text-muted">Perto do dia {s.day} · {s.estimated && '~'}<Money cents={s.amountCents} /></p>
                 </div>
                 <div className="flex gap-2">
-                  <Button type="button" aria-label={`Criar conta ${s.description}`} onClick={() => { setPrefill(s); setEditing('new') }}>Criar conta</Button>
-                  <Button type="button" variant="secondary" aria-label={`Agora não: ${s.description}`} onClick={() => prefs.dismiss(s.key)}>Agora não</Button>
+                  <Button type="button" aria-label={`Criar conta ${displayName(s.description)}`} onClick={() => { setPrefill(s); setEditing('new') }}>Criar conta</Button>
+                  <Button type="button" variant="secondary" aria-label={`Agora não: ${displayName(s.description)}`} onClick={() => prefs.dismiss(s.key)}>Agora não</Button>
                 </div>
               </li>
             ))}
@@ -274,7 +275,7 @@ export function ContasPagar({ scope, onSummary }: { scope: PlanScope; onSummary:
 
       <section aria-labelledby="cadastro-contas" className={panel}>
         <h2 id="cadastro-contas" className="font-bold">Contas cadastradas · {active.length}</h2>
-        {active.length === 0 && <p className="text-sm text-muted">Nenhuma ainda. Cadastre aluguel, luz, internet, escola, assinaturas…</p>}
+        {active.length === 0 && <Vazio icon="receipt">Nenhuma ainda. Cadastre aluguel, luz, internet, escola, assinaturas…</Vazio>}
         <ul className="flex flex-col divide-y divide-line text-sm">
           {active.map((b) => (
             <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 py-1">

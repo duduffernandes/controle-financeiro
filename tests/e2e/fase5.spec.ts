@@ -47,7 +47,8 @@ test('planejamento: orçamento, conta da casa, calendário, parcelas e meta', as
   // Conta da Casa vencendo hoje
   await page.getByRole('button', { name: 'Contas a pagar' }).click()
   await page.getByRole('radio', { name: 'Casa' }).click()
-  await expect(page.getByText('Visível e editável pelos dois.')).toBeVisible()
+  // "Quem vê o quê" curto, sempre à mostra
+  await expect(page.getByText('Quem vê o quê: os dois veem e editam')).toBeVisible()
   await page.getByRole('button', { name: '+ Nova conta' }).click()
   await page.getByLabel('Nome').fill('Aluguel')
   await page.getByLabel('Valor', { exact: true }).fill('1.000,00')

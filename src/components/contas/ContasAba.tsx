@@ -15,7 +15,7 @@ import { Sheet } from '../layout/Sheet'
 import { TwoCol } from '../layout/TwoCol'
 import { Money } from '../Money'
 import { Badge, Panel, PaceBar, Tile, Tiles, panel } from '../plan/parts'
-import { Button, Field, Notice } from '../ui'
+import { Button, Field, Notice, Vazio, vazioLink } from '../ui'
 import type { ContasData } from './useContas'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
@@ -51,16 +51,14 @@ export function ContasAba({ d, readOnly, selected, onSelect, onEdit, onNew }: {
               onSelect={() => onSelect(a.row.id)} onEdit={() => onEdit(a.row.id)} onCheck={() => setChecking(a.row.id)} />
           </li>
         ))}
-        {!readOnly && (
-          <li className="min-w-0">
-            <button type="button" onClick={onNew}
-              className="flex h-full min-h-24 w-full flex-col items-start justify-center gap-1 rounded-3xl border-2 border-dashed border-line p-5 text-left hover:bg-card">
-              <span className="flex items-center gap-2 font-bold"><Icon name="plus" size={18} /> Nova conta</span>
-              <span className="text-sm text-muted">Só o apelido, o banco e o saldo de hoje. Nunca o número da conta nem a senha.</span>
-            </button>
-          </li>
-        )}
       </ul>
+      {/* Botão pequeno no fim da lista (02/01/27): não ocupa o lugar de uma conta */}
+      {!readOnly && (
+        <button type="button" onClick={onNew}
+          className="flex min-h-11 w-fit items-center gap-2 rounded-full border border-dashed border-line px-4 text-sm font-semibold text-brand hover:bg-card">
+          <Icon name="plus" size={16} /> Nova conta<span className="sr-only">: só o apelido, o banco e o saldo de hoje</span>
+        </button>
+      )}
       {current && <Historico d={d} a={current} />}
     </>
   )
@@ -159,7 +157,7 @@ function Historico({ d, a }: { d: ContasData; a: Acc }) {
           columns={series.map((m) => ({ key: m.month, label: SHORT[Number(m.month.slice(5, 7)) - 1] ?? '', cents: m.cents, tone: (m.cents ?? 0) < 0 ? 'bad' : 'brand' }))} />
       </Panel>
       <Panel id="importacoes" title="Últimas importações" icon="upload">
-        {imports.length === 0 ? <p className="text-sm text-muted">Nenhum extrato importado nesta conta ainda.</p> : (
+        {imports.length === 0 ? <Vazio icon="upload" action={<Link to="/importar" className={vazioLink}>Importar agora ›</Link>}>Nenhum extrato importado nesta conta ainda.</Vazio> : (
           <ul className="flex flex-col divide-y divide-line text-sm">
             {imports.map((b) => (
               <li key={b.id} className="py-2">

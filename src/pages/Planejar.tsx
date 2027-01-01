@@ -1,10 +1,10 @@
 import { useState } from 'react'
+import { QuemVe } from '../components/ui'
 import { useSearchParams } from 'react-router'
 import { useViewer } from '../data/viewer'
 import { PageTop } from '../components/layout/PageTop'
 import { SectionTabs, pickTab, type TabItem } from '../components/layout/SectionTabs'
 import { MonthPicker } from '../components/MonthPicker'
-import { Icon } from '../components/icons'
 import type { PlanScope } from '../components/plan/common'
 import { Orcamento } from '../components/plan/Orcamento'
 import { ContasPagar, useContasBadge } from '../components/plan/ContasPagar'
@@ -55,17 +55,15 @@ export function Planejar() {
     <div className="flex min-w-0 flex-col gap-4">
       <PageTop title="Planejamento" subtitle={summary || undefined} controls={<>
         {!personalOnly && (
-          <div role="radiogroup" aria-label="Meu ou Casa" className="grid w-full grid-cols-2 rounded-full bg-card p-1 shadow-sm md:w-56 md:bg-card2 md:shadow-none">
+          <div role="radiogroup" aria-label="Meu ou Casa" className="grid min-w-0 flex-1 grid-cols-2 rounded-full bg-card p-1 shadow-[var(--shadow-soft)] md:w-56 md:flex-none md:bg-card2 md:shadow-none">
             {([['personal', 'Meu'], ['household', 'Casa']] as const).map(([v, label]) => (
               <button key={v} type="button" role="radio" aria-checked={scope === v} onClick={() => set({ de: v === 'household' ? 'casa' : null })}
-                className={`min-h-10 rounded-full px-4 text-sm font-semibold ${scope === v ? 'bg-brand text-brand-ink shadow-sm' : 'text-muted'}`}>{label}</button>
+                className={`min-h-11 rounded-full px-4 text-sm font-semibold ${scope === v ? 'bg-brand text-brand-ink shadow-sm' : 'text-muted'}`}>{label}</button>
             ))}
           </div>
         )}
         {WITH_MONTH.includes(tab) && (
-          <div className="rounded-full bg-card shadow-sm md:bg-card2 md:shadow-none">
-            <MonthPicker value={month} onChange={(m) => set({ mes: m === monthOf(today) ? null : m })} />
-          </div>
+          <MonthPicker value={month} onChange={(m) => set({ mes: m === monthOf(today) ? null : m })} />
         )}
       </>} />
       <SectionTabs label="Seções do planejamento" tabs={tabs} value={tab} onChange={(t) => set({ aba: t === 'economizar' ? null : t, cartao: null })} />
@@ -77,15 +75,11 @@ export function Planejar() {
       {tab === 'parcelas' && <Parcelas onSummary={onSummary} />}
       {tab === 'metas' && <Metas key={view} scope={view} onSummary={onSummary} />}
 
-      <p className="flex items-start gap-2 rounded-3xl bg-card px-4 py-3 text-sm text-muted shadow-[var(--shadow-soft)]">
-        <Icon name="eye" size={16} className="mt-0.5 shrink-0" />
-        <span>
-          <strong className="text-ink">Quem vê o quê: </strong>
+      <QuemVe resumo={personalOnly || view === 'personal' ? `só você vê · ${otherName} não vê` : 'os dois veem e editam'}>
           {personalOnly ? `${tab === 'entradas' ? 'Entradas' : 'Cartões e parcelas'} são só seus (e de quem você liberou em Ajustes). ${otherName} não vê.`
             : view === 'personal' ? `Só você vê (e quem você liberou em Ajustes). ${otherName} não vê.`
               : `O que está em Casa é visível e editável pelos dois. Seus bancos, cartões e saldos continuam só seus.`}
-        </span>
-      </p>
+      </QuemVe>
     </div>
   )
 }

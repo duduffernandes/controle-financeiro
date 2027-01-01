@@ -4,7 +4,7 @@ import { DuplicatePersonError, usePeople, useSavePerson, type PersonRow } from '
 import { Sheet } from '../layout/Sheet'
 import { Panel } from '../plan/parts'
 import { useToast } from '../Toast'
-import { Button, Field } from '../ui'
+import { Button, Field, Vazio } from '../ui'
 import { COLOR_PT } from './Categorias'
 
 /** Bolinha com a inicial e a cor da pessoa. */
@@ -27,7 +27,7 @@ export function Pessoas({ ownerId }: { ownerId: string }) {
   return (
     <Panel id="pessoas" title="Pessoas" icon="users" note="Só você vê">
       <p className="text-sm text-muted">Pessoas de quem você paga gastos e recebe de volta (aba “A receber” em Casa).</p>
-      {active.length === 0 && !people.isLoading && <p className="text-sm text-muted">Nenhuma pessoa ainda.</p>}
+      {active.length === 0 && !people.isLoading && <Vazio icon="users">Nenhuma pessoa ainda.</Vazio>}
       <ul className="flex flex-col divide-y divide-line">
         {active.map((p) => (
           <li key={p.id} className="flex min-h-12 items-center justify-between gap-2 py-1">

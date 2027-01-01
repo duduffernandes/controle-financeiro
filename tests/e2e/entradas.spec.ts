@@ -37,7 +37,7 @@ test('Entradas: sugere só o salário e o saldo previsto usa ele', async ({ page
   await login(page)
   await page.goto('./#/planejar?aba=entradas')
   const sug = page.getByRole('region', { name: 'Encontramos entradas que se repetem' })
-  await expect(sug.getByRole('button', { name: /Criar entrada .*salario empresa/i })).toBeVisible()
+  await expect(sug.getByRole('button', { name: /Criar entrada .*sal[aá]rio empresa/i })).toBeVisible()
   await expect(sug.getByText(/eduardo teste/i)).toHaveCount(0)
   await expect(sug.getByText(/resgate/i)).toHaveCount(0)
   await expect(page.getByText(/usa só as entradas que se repetem/)).toBeVisible()
@@ -53,7 +53,7 @@ test('A revisar: entrada com categoria de gasto abre "reembolso" e vira Reembols
     amount_cents: 3000, category_id: cat, needs_review: true, import_batch_id: batch }).select('id').single<{ id: string }>()).data?.id
   await login(page)
   await page.goto(`./#/lancamentos?aba=revisar&lote=${batch}`)
-  const grupo = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'PIX DEVOLUCAO COMPRA FICTICIA' }) })
+  const grupo = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'Pix · Devolucao Compra Ficticia' }) })
   await expect(grupo.getByRole('button', { name: 'Isto é reembolso de um gasto' })).toHaveAttribute('aria-pressed', 'true')
   await expect(grupo.getByLabel(/Categoria do reembolso/)).toHaveValue(cat ?? '')
   await grupo.getByRole('button', { name: /^Confirmar \(1\)/ }).click()

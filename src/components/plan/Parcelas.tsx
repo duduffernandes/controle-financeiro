@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router'
 import { toTx, useCards, useTransactions, type CardRow } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
 import { bestPurchaseDay, cardOverview, simulatePurchase, type CardOverview } from '../../domain/cardView'
-import { futureInstallments, installmentEndings, type Invoice } from '../../domain/planning'
+import { futureInstallments, installmentEndings, invoiceDue, invoiceMonthOf, type Invoice } from '../../domain/planning'
+import { cutoffDate } from '../../domain/average'
 import { formatDateBR, todayInSaoPaulo } from '../../lib/dates'
 import { formatCents, parseBRLToCents } from '../../lib/money'
 import { monthLabel, monthOf, shiftMonth, type YearMonth } from '../../lib/months'
@@ -12,7 +13,7 @@ import { TwoCol } from '../layout/TwoCol'
 import { PaceBar, Panel, Tile, panel } from './parts'
 import { Delta } from '../charts'
 import { Money } from '../Money'
-import { Button, Esqueleto, Field, Notice } from '../ui'
+import { Button, Esqueleto, Field, Notice, Vazio } from '../ui'
 import { selectClass } from './common'
 
 const INVOICE_LABEL: Record<Invoice['state'], string> = { open: 'Aberta', closed: 'Fechada, a pagar', paid: 'Paga', future: 'Futura' }
@@ -75,8 +76,28 @@ export function Parcelas({ onSummary }: { onSummary: (s: string) => void }) {
       {months.length > 0 && selected.some(({ o }) => o.upcoming.some((u) => u.cents > 0)) && (
         <section aria-labelledby="proximas-parcelas" className={panel}>
           <h2 id="proximas-parcelas" className="font-bold">Próximas parcelas por fatura</h2>
-          <div className="min-w-0 overflow-x-auto" tabIndex={0} role="region" aria-label="Tabela de parcelas por fatura (role para o lado se precisar)">
-            <table className="w-full min-w-[32rem] text-sm">
+          {/* Estreito (celular): uma linha por fatura, sem cortar de lado (02/01/27). Largo: tabela por cartão. */}
+          <div className="@container min-w-0">
+          <ul className="flex flex-col divide-y divide-line text-sm @xl:hidden">
+            {months.map((m) => {
+              const total = selected.reduce((t, x) => t + cents(x.o, m), 0)
+              return (
+                <li key={m} className="flex flex-col gap-0.5 py-2">
+                  <span className="flex items-baseline justify-between gap-3">
+                    <span className="font-semibold capitalize">{short(m)}</span>
+                    {total ? <Money cents={total} className="whitespace-nowrap font-bold" /> : <span className="text-muted">—</span>}
+                  </span>
+                  {selected.length > 1 && selected.filter((x) => cents(x.o, m)).map((x) => (
+                    <span key={x.card.id} className="flex justify-between gap-3 text-xs text-muted">
+                      <span className="min-w-0 truncate">{x.card.nickname}</span><Money cents={cents(x.o, m)} className="whitespace-nowrap" />
+                    </span>
+                  ))}
+                </li>
+              )
+            })}
+          </ul>
+          <div className="hidden min-w-0 overflow-x-auto @xl:block">
+            <table className="w-full text-sm">
               <caption className="sr-only">Parcelas já combinadas nas próximas 6 faturas, por cartão</caption>
               <thead>
                 <tr className="border-b border-line text-xs text-muted">
@@ -88,17 +109,18 @@ export function Parcelas({ onSummary }: { onSummary: (s: string) => void }) {
                 {selected.map(({ card, o }) => (
                   <tr key={card.id} className="border-b border-line">
                     <th scope="row" className="py-2 text-left font-semibold">{card.nickname}</th>
-                    {months.map((m) => <td key={m} className="num py-2 text-right">{cents(o, m) ? <Money cents={cents(o, m)} /> : <span className="text-muted">—</span>}</td>)}
+                    {months.map((m) => <td key={m} className="num whitespace-nowrap py-2 pl-2 text-right">{cents(o, m) ? <Money cents={cents(o, m)} /> : <span className="text-muted">—</span>}</td>)}
                   </tr>
                 ))}
                 {selected.length > 1 && (
                   <tr>
                     <th scope="row" className="py-2 text-left font-bold">Total por mês</th>
-                    {months.map((m) => <td key={m} className="num py-2 text-right font-bold"><Money cents={selected.reduce((t, x) => t + cents(x.o, m), 0)} /></td>)}
+                    {months.map((m) => <td key={m} className="num whitespace-nowrap py-2 pl-2 text-right font-bold"><Money cents={selected.reduce((t, x) => t + cents(x.o, m), 0)} /></td>)}
                   </tr>
                 )}
               </tbody>
             </table>
+          </div>
           </div>
         </section>
       )}
@@ -110,7 +132,7 @@ export function Parcelas({ onSummary }: { onSummary: (s: string) => void }) {
           <ul className="flex flex-col divide-y divide-line text-sm">
             {endings.map((e) => (
               <li key={`${e.card}-${e.dueMonth}`} className="py-2">
-                <strong>{short(e.dueMonth)}</strong> · {e.card}: {e.count === 1 ? 'acaba 1 parcela' : `acabam ${String(e.count)} parcelas`} · libera{' '}
+                <strong className="capitalize">{short(e.dueMonth)}</strong> · {e.card}: {e.count === 1 ? 'acaba 1 parcela' : `acabam ${String(e.count)} parcelas`} · libera{' '}
                 <Money cents={e.freedCents} className="font-semibold text-ok" /> por mês a partir da fatura de {short(shiftMonth(e.dueMonth, 1))}
               </li>
             ))}
@@ -161,6 +183,8 @@ export function Parcelas({ onSummary }: { onSummary: (s: string) => void }) {
 function CardBlock({ card, o, today }: { card: CardRow; o: CardOverview; today: string }) {
   const id = `cartao-${card.id}`
   const best = bestPurchaseDay({ closingDay: card.closing_day, dueDay: card.due_day }, today)
+  // Mesmo formato do Início e de Contas: a próxima data de fechamento e de vencimento (dd/mm)
+  const cycle = invoiceMonthOf(today, card.closing_day)
   const relevant = [
     ...o.invoices.filter((i) => i.state === 'paid').slice(-1),
     ...o.invoices.filter((i) => i.state === 'closed' || i.state === 'open'),
@@ -173,7 +197,7 @@ function CardBlock({ card, o, today }: { card: CardRow; o: CardOverview; today: 
     <section aria-labelledby={id} className={panel}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 id={id} className="flex items-center gap-2 text-lg font-bold"><Icon name="card" size={18} className="text-muted" />{card.nickname}</h3>
-        {card.last4 && <span className="text-xs text-muted">Final {card.last4}</span>}
+        {card.last4 && <span className="text-xs text-muted"><span aria-hidden="true">•••</span><span className="sr-only">final </span>{card.last4}</span>}
       </div>
       <div>
         <p className="text-xs font-semibold text-muted">Fatura aberta</p>
@@ -194,8 +218,8 @@ function CardBlock({ card, o, today }: { card: CardRow; o: CardOverview; today: 
         <p className="text-sm text-muted">Limite não informado. Ele vem sozinho ao importar a fatura em PDF, ou informe em <Link to="/contas" className="text-brand underline">Contas e cartões</Link>.</p>
       )}
       <dl className="grid grid-cols-3 gap-2">
-        <Tile label="Fecha">dia {card.closing_day}</Tile>
-        <Tile label="Vence">dia {card.due_day}</Tile>
+        <Tile label="Fecha">{formatDateBR(cutoffDate(cycle, card.closing_day)).slice(0, 5)}</Tile>
+        <Tile label="Vence">{formatDateBR(invoiceDue(cycle, card.closing_day, card.due_day)).slice(0, 5)}</Tile>
         <Tile label="Melhor dia" tone="ok">Dia {best.day}</Tile>
       </dl>
       <p className="text-sm">Parcelas futuras: <Money cents={o.installmentsLeftCents} className="font-semibold" />
@@ -204,7 +228,7 @@ function CardBlock({ card, o, today }: { card: CardRow; o: CardOverview; today: 
       <details className="rounded-2xl border border-line px-3">
         <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">Faturas e parcelamentos<span className="sr-only"> de {card.nickname}</span></summary>
         <div className="flex flex-col gap-4 pb-3">
-          {relevant.length === 0 ? <p className="text-sm text-muted">Sem lançamentos neste cartão.</p> : (
+          {relevant.length === 0 ? <Vazio icon="card">Sem lançamentos neste cartão.</Vazio> : (
             <ul className="flex flex-col divide-y divide-line text-sm">
               {relevant.map((i) => {
                 const dueMonth = monthOf(i.due)

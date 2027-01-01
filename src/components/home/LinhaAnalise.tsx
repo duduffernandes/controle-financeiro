@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { EARLY_DAYS, isEarlyInMonth } from '../../domain/monthVs'
 import { Link } from 'react-router'
 import type { Driver } from '../../domain/average'
 import { costLabel, viewName, type CostView } from '../../domain/costView'
@@ -75,6 +76,8 @@ export function LinhaAnalise({ meId, today, month }: { meId: string; today: stri
     const ups = a.groups.filter((d) => d.average > 0 && d.diff > 0).sort((x, y) => y.diff - x.diff)
     const downs = a.groups.filter((d) => d.average > 0 && d.diff < 0).sort((x, y) => x.diff - y.diff)
     const up = ups[0]
+    // Até o dia 5 a comparação "até o mesmo dia" exagera: não compara (opção A, 02/01/27)
+    const early = isEarlyInMonth(today, a.isCurrent) && current > 0
     const down = downs[0]
     slides.push({ key: 'media', name: 'Mês × média', node: (
       <Caixa id="cx-media" icon="sliders" title="Mês contra a média" badge={tag} detailsTitle="O que puxou o mês"
@@ -86,11 +89,13 @@ export function LinhaAnalise({ meId, today, month }: { meId: string; today: stri
           <div className="flex flex-wrap items-center gap-2">
             <Valor cents={c.status === 'ok' ? c.currentWithOutside : current} />
             {a.isCurrent && current === 0 ? <span className="text-sm font-semibold text-muted">Sem gastos ainda este mês</span>
-              : average !== null && <SelPill current={current} average={average} amount />}
+              : early ? <span className="text-sm font-semibold text-muted">Cedo para comparar</span>
+                : average !== null && <SelPill current={current} average={average} amount />}
           </div>
           <p className="mt-2 text-sm text-muted">{costLabel(view)} {when}</p>
         </div>
-        {c.status === 'ok' ? (
+        {early ? <p className="text-sm text-muted">A comparação com a média começa no dia {EARLY_DAYS + 1}: com poucos dias, uma compra já pareceria um recorde.</p>
+          : c.status === 'ok' ? (
           <>
             <BarraAlvo bar={bar} label={`${costLabel(view)} contra a média`} />
             <p className="text-sm text-muted">
@@ -192,6 +197,7 @@ export function LinhaAnalise({ meId, today, month }: { meId: string; today: stri
       footer={<Link to={`/analise?aba=categorias${month === monthOf(today) ? '' : `&mes=${month}`}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline">Ver detalhes<span className="sr-only"> de Categorias contra a média</span> ›</Link>}>
       {a.isCurrent && c.status !== 'future' && c.current === 0
         ? <p className="text-sm text-muted">Sem gastos ainda este mês. A comparação aparece depois do 1º gasto.</p>
+        : isEarlyInMonth(today, a.isCurrent) ? <p className="text-sm text-muted">Cedo para comparar: as categorias contra a média aparecem a partir do dia {EARLY_DAYS + 1}.</p>
         : vars.length === 0 ? <p className="text-sm text-muted">Nenhum gasto para comparar.</p> : (
         <FitArea total={vars.length} rowRem={3.5}>{(n) => {
           const restN = varsTotal - n

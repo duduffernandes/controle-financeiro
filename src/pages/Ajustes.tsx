@@ -4,11 +4,10 @@ import { Categorias } from '../components/ajustes/Categorias'
 import { Perfil } from '../components/ajustes/Perfil'
 import { Regras, useRegras } from '../components/ajustes/Regras'
 import { Seguranca } from '../components/ajustes/Seguranca'
-import { Icon } from '../components/icons'
 import { PageTop } from '../components/layout/PageTop'
 import { SectionTabs, pickTab, type TabItem } from '../components/layout/SectionTabs'
 import { SeusDados } from '../components/SeusDados'
-import { Esqueleto } from '../components/ui'
+import { Esqueleto, QuemVe } from '../components/ui'
 import { useCategories } from '../data/finance'
 import { grantFor } from '../data/household'
 import { useViewer } from '../data/viewer'
@@ -63,15 +62,12 @@ export function Ajustes() {
           {tab === 'dados' && <SeusDados meId={meId} />}
         </>
       )}
-      <p className="flex items-start gap-2 rounded-3xl bg-card px-4 py-3 text-sm text-muted shadow-[var(--shadow-soft)]">
-        <Icon name="eye" size={16} className="mt-0.5 shrink-0" />
-        <span><strong className="text-ink">Quem vê o quê: </strong>
+      <QuemVe resumo={!other ? 'só você vê' : data && meId && grantFor(data.grants, meId, other.id).can_read ? `${other.name} vê seus dados pessoais` : `${other.name} vê só o que é Casa`}>
           {!other ? 'Só você vê os seus dados.'
             : data && meId && grantFor(data.grants, meId, other.id).can_read
               ? `${other.name} vê o que você marca como Casa e também os seus dados pessoais (liberado em Segurança${grantFor(data.grants, meId, other.id).can_edit ? ', podendo editar' : ', sem editar'}).`
               : `${other.name} vê só o que você marca como Casa (data, descrição, valor, categoria, parcela e quem pagou). Seus bancos, cartões e saldos são só seus.`}
-        </span>
-      </p>
+      </QuemVe>
     </div>
   )
 }

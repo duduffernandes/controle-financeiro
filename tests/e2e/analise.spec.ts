@@ -56,8 +56,12 @@ test('visão geral: mês × média, pra onde foi, sobra, 12 meses e o que puxou'
   await expect(sobra).toContainText(/guardou/)
   await expect(page.getByRole('region', { name: /por mês · últimos 4 meses/ })).toBeVisible()
   const puxou = page.getByRole('region', { name: 'O que puxou o mês' })
-  await expect(puxou).toContainText('Alimentação')
-  await expect(puxou).toContainText('Transporte')
+  // Até o dia 5 o mês é cedo demais para comparar (EARLY_DAYS)
+  if (Number(today.slice(8, 10)) <= 5) await expect(puxou).toContainText('Cedo para comparar')
+  else {
+    await expect(puxou).toContainText('Alimentação')
+    await expect(puxou).toContainText('Transporte')
+  }
   expect(await noHorizontalScroll(page)).toBe(true)
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/analise-geral-${test.info().project.name}.png`, fullPage: true })
 

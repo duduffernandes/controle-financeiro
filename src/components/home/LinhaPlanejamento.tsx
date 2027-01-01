@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Vazio } from '../ui'
 import { Link } from 'react-router'
 import { useCategories, useContributions, useGoals, useWriteBill } from '../../data/finance'
 import { useMonthBudgets } from '../../data/homeMoney'
@@ -101,7 +102,7 @@ function Orcamento({ today }: { today: string }) {
     <Caixa id="cx-orcamento" icon="pie" title="Orçamento do mês"
       badge={near > 0 ? <span className="rounded-full bg-warn-bg px-2.5 py-1 text-xs font-bold text-warn">{near} perto do limite</span> : undefined}
       footer={<Link to="/planejar?aba=orcamento" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline">Ver orçamento ›</Link>}>
-      {list.length === 0 ? <p className="text-sm text-muted">Nenhum orçamento ainda. Crie um em Planejamento.</p> : (
+      {list.length === 0 ? <Vazio icon="pie">Nenhum orçamento ainda. Crie um em Planejamento.</Vazio> : (
         <ul className="flex flex-col gap-3">
           {list.slice(0, 7).map(({ b, st }) => {
             const name = `${labelOf(categories.data ?? [], b.category_id)}${b.scope === 'household' ? ' (Casa)' : ''}`
@@ -139,7 +140,7 @@ function Meta({ meId, today }: { meId: string; today: string }) {
   const { best, others } = data
   const footer = <Link to="/planejar?aba=metas" className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline">Ver metas ›</Link>
   if (!best) {
-    return <Caixa id="cx-meta" icon="gift" title="Meta mais próxima" footer={footer}><p className="text-sm text-muted">Nenhuma meta em andamento.</p></Caixa>
+    return <Caixa id="cx-meta" icon="gift" title="Meta mais próxima" footer={footer}><Vazio icon="gift">Nenhuma meta em andamento.</Vazio></Caixa>
   }
   const { goal, progress } = best
   const date = goal.targetDate ? `${goal.targetDate.slice(5, 7)}/${goal.targetDate.slice(0, 4)}` : null

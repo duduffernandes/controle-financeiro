@@ -165,7 +165,12 @@ test('melhorias: Metade, "Sempre da pessoa", últimos 12 meses, regra de recebim
   await detMae.getByText('Últimos 12 meses').click()
   await expect(detMae).toContainText('Pagou em 1 de 12 meses')
   await shot(page, 'historico-pagou')
-  if (test.info().project.name !== 'computador-1440') await page.keyboard.press('Escape')
+  if (test.info().project.name !== 'computador-1440') {
+    await page.keyboard.press('Escape')
+    // Espera a janela fechar: fechar tira ?pessoa= do endereço e voltaria para a Casa depois do goto
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page).not.toHaveURL(/pessoa=/)
+  }
 
   // Regra de recebimento pelo editor de regras
   await page.goto('./#/ajustes?aba=regras&regras=todas')

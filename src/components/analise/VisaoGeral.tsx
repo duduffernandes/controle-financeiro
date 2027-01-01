@@ -1,10 +1,11 @@
 import { Link } from 'react-router'
+import { EARLY_DAYS, isEarlyInMonth } from '../../domain/monthVs'
 import { targetBar } from '../../domain/targetBar'
 import { costLabel, type CostView } from '../../domain/costView'
 import { monthLabel, monthOf, shiftMonth, type YearMonth, monthsText } from '../../lib/months'
 import { ColumnChart } from '../charts'
 import { Money } from '../Money'
-import { Notice } from '../ui'
+import { Notice, Vazio } from '../ui'
 import { BarraAlvo } from '../home/Caixa'
 import type { Analise } from './useAnalise'
 import { Box, OndeFoi, Pct, groupInfo, listLink, mon } from './parts'
@@ -12,6 +13,8 @@ import { Box, OndeFoi, Pct, groupInfo, listLink, mon } from './parts'
 /** Visão geral: Mês × média, Pra onde foi, Sobra do mês, custo dos meses do "Comparar com" e o que puxou o mês. */
 export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view: CostView; month: YearMonth; today: string; window: number }) {
   const { c, cats } = a
+  // Até o dia 5 não compara (opção A do Eduardo, 02/01/27)
+  const early = isEarlyInMonth(today, a.isCurrent) && c.status !== 'future' && c.current > 0
   const pctOf = (d: { diff: number; average: number }) => (d.average > 0 ? Math.round((d.diff / d.average) * 100) : null)
   const ups = a.groups.filter((d) => d.average > 0 && d.diff > 0).sort((x, y) => y.diff - x.diff).slice(0, 3)
   const downs = a.groups.filter((d) => d.average > 0 && d.diff < 0).sort((x, y) => x.diff - y.diff).slice(0, 3)
@@ -36,7 +39,8 @@ export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view
                 <p className="leading-none"><Money cents={c.status === 'ok' ? c.currentWithOutside : current} size="tile" /></p>
                 <p className="mt-1 text-sm text-muted">{costLabel(view)} {a.isCurrent ? `até o dia ${a.day}` : `em ${mon(month)}`}</p>
               </div>
-              {c.status === 'ok' ? (
+              {early ? <Notice>Cedo para comparar: a comparação com a média começa no dia {EARLY_DAYS + 1}. Com poucos dias, uma compra já pareceria um recorde.</Notice>
+                : c.status === 'ok' ? (
                 <>
                   <BarraAlvo bar={bar} label={`${costLabel(view)} contra a média`} />
                   <p className="text-sm text-muted">
@@ -63,7 +67,7 @@ export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view
 
         {flow ? (
           <Box id="an-sobra" title="Sobra do mês" icon="coins" note="Das suas contas">
-            {flow.saved === null ? <p className="text-sm text-muted">Nenhum lançamento nas contas neste mês.</p> : (
+            {flow.saved === null ? <Vazio icon="bank">Nenhum lançamento nas contas neste mês.</Vazio> : (
               <>
                 <p className={`leading-none ${flow.saved < 0 ? 'text-bad' : 'text-ok'}`}><Money cents={flow.saved} size="tile" signed={flow.saved < 0} /></p>
                 <div className="grid grid-cols-2 gap-2">
@@ -99,7 +103,8 @@ export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view
       </Box>
 
       <Box id="an-puxou" title="O que puxou o mês" icon="trendingUp" note={c.status === 'ok' && c.mode === 'partial' ? `comparado até o dia ${String(c.day)}` : undefined}>
-        {c.status !== 'ok' ? <p className="text-sm text-muted">Aparece quando houver um mês completo antes deste.</p> : (
+        {early ? <p className="text-sm text-muted">Cedo para comparar: aparece a partir do dia {EARLY_DAYS + 1}.</p>
+          : c.status !== 'ok' ? <p className="text-sm text-muted">Aparece quando houver um mês completo antes deste.</p> : (
           <div className="grid gap-4 md:grid-cols-2">
             <Drivers title="Acima da média" list={ups} pctOf={pctOf} cats={cats} view={view} month={month} />
             <Drivers title="Abaixo da média" list={downs} pctOf={pctOf} cats={cats} view={view} month={month} />

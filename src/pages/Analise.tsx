@@ -55,16 +55,13 @@ export function Analise() {
     <div className="flex min-w-0 flex-col gap-4">
       <PageTop title="Análise" subtitle={subtitle} controls={
         <div role="toolbar" aria-label="Visão, média e mês da Análise" className="flex min-w-0 flex-wrap items-center gap-2">
-          <div role="radiogroup" aria-label="Visão" className="grid min-w-0 flex-1 grid-cols-3 rounded-full bg-card p-1 shadow-[var(--shadow-soft)] md:flex-none md:bg-card2 md:shadow-none">
+          <div role="radiogroup" aria-label="Visão" className="grid w-full min-w-0 grid-cols-3 rounded-full bg-card p-1 shadow-[var(--shadow-soft)] sm:w-auto sm:flex-1 md:flex-none md:bg-card2 md:shadow-none">
             {COST_VIEWS.map((v) => (
               <button key={v.id} type="button" role="radio" aria-checked={view === v.id} title={v.explain} onClick={() => setPrefs({ averageView: v.id })}
                 className={`min-h-11 rounded-full px-4 text-sm font-semibold ${view === v.id ? 'bg-brand text-brand-ink shadow-sm' : 'text-muted hover:text-ink'}`}>{v.label}</button>
             ))}
           </div>
-          <MediaTopo />
-          <div className="rounded-full bg-card shadow-[var(--shadow-soft)] md:bg-card2 md:shadow-none">
-            <MonthPicker value={sel.month} onChange={chooseMonth} />
-          </div>
+          <MonthPicker value={sel.month} onChange={chooseMonth} max={monthOf(today)} extra={<MediaTopo />} />
           {!sel.isCurrent && (
             <button type="button" onClick={() => chooseMonth(monthOf(today))}
               className="inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-brand underline-offset-2 hover:underline">

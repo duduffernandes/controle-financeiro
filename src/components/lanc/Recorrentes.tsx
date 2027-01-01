@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { displayName } from '../../domain/cleanName'
 import { Link } from 'react-router'
 import { toTx, useBills, type AccountRow, type CardRow, type Category, type TxRow } from '../../data/finance'
 import { useHomePrefs } from '../../data/homePrefs'
@@ -54,8 +55,8 @@ export function Recorrentes({ txs, categories, cards, accounts, own, today }: {
 
   const attention = shown.flatMap((r) => {
     const out: { key: string; icon: 'up' | 'risk' | 'dots'; tone: string; text: string }[] = []
-    if (r.badges.includes('aumentou')) out.push({ key: `a${r.key}`, icon: 'up', tone: 'bg-bad-bg', text: `${r.description} aumentou ${r.increasePct}% (${formatCents(r.increaseCents)} a mais por mês)` })
-    if (r.badges.includes('parou')) out.push({ key: `p${r.key}`, icon: 'dots', tone: 'bg-card2', text: `${r.description} não aparece desde ${dm(r.lastDate)}` })
+    if (r.badges.includes('aumentou')) out.push({ key: `a${r.key}`, icon: 'up', tone: 'bg-bad-bg', text: `${displayName(r.description)} aumentou ${r.increasePct}% (${formatCents(r.increaseCents)} a mais por mês)` })
+    if (r.badges.includes('parou')) out.push({ key: `p${r.key}`, icon: 'dots', tone: 'bg-card2', text: `${displayName(r.description)} não aparece desde ${dm(r.lastDate)}` })
     return out
   })
   const similar = shown.filter((r) => r.badges.includes('parecido'))
@@ -114,7 +115,7 @@ export function Recorrentes({ txs, categories, cards, accounts, own, today }: {
                   <CategoryIcon categoryId={r.categoryId} size={36} />
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-1.5">
-                      <span className="font-semibold">{r.description}</span>
+                      <span className="font-semibold">{displayName(r.description)}</span>
                       {r.badges.map((b) => <span key={b} className={`rounded-full px-2 py-0.5 text-xs font-bold ${BADGE[b][1]}`}>{b === 'aumentou' ? `↑ Aumentou ${r.increasePct}%` : BADGE[b][0]}</span>)}
                       {r.scope === 'household' && <span className="rounded-full bg-card2 px-2 py-0.5 text-xs font-semibold">Casa</span>}
                     </p>
@@ -129,15 +130,15 @@ export function Recorrentes({ txs, categories, cards, accounts, own, today }: {
                 <p className="font-bold xl:text-right">{approx && '≈ '}<Money cents={r.latest} /></p>
                 <div className="flex flex-wrap gap-2 xl:flex-nowrap xl:justify-end">
                   {r.billId ? (
-                    <Link to="/planejar?aba=contas" aria-label={`Ver a conta fixa ${r.description}`} className="inline-flex min-h-11 items-center rounded-full bg-card2 px-4 text-sm font-semibold text-brand">Ver ›</Link>
+                    <Link to="/planejar?aba=contas" aria-label={`Ver a conta fixa ${displayName(r.description)}`} className="inline-flex min-h-11 items-center rounded-full bg-card2 px-4 text-sm font-semibold text-brand">Ver ›</Link>
                   ) : !own ? null : r.badges.includes('parou') ? (
-                    <button type="button" onClick={() => dismiss(cancelKey(r.key, monthOf(today)), `${r.description} marcada como cancelada.`)}
-                      aria-label={`Marcar como cancelada: ${r.description}`} className="min-h-11 rounded-full bg-brand px-4 text-sm font-semibold text-brand-ink">Marcar como cancelada</button>
+                    <button type="button" onClick={() => dismiss(cancelKey(r.key, monthOf(today)), `${displayName(r.description)} marcada como cancelada.`)}
+                      aria-label={`Marcar como cancelada: ${displayName(r.description)}`} className="min-h-11 rounded-full bg-brand px-4 text-sm font-semibold text-brand-ink">Marcar como cancelada</button>
                   ) : (
                     <>
-                      <button type="button" onClick={() => setVirar(r)} aria-label={`Virar conta fixa: ${r.description}`} className="min-h-11 whitespace-nowrap rounded-full bg-brand px-4 text-sm font-semibold text-brand-ink">Virar conta fixa</button>
-                      <button type="button" onClick={() => dismiss(notRecurringKey(r.key), `${r.description} saiu da lista.`)}
-                        aria-label={`Não é recorrente: ${r.description}`} className="min-h-11 whitespace-nowrap rounded-full bg-card2 px-4 text-sm font-semibold text-brand">Não é recorrente</button>
+                      <button type="button" onClick={() => setVirar(r)} aria-label={`Virar conta fixa: ${displayName(r.description)}`} className="min-h-11 whitespace-nowrap rounded-full bg-brand px-4 text-sm font-semibold text-brand-ink">Virar conta fixa</button>
+                      <button type="button" onClick={() => dismiss(notRecurringKey(r.key), `${displayName(r.description)} saiu da lista.`)}
+                        aria-label={`Não é recorrente: ${displayName(r.description)}`} className="min-h-11 whitespace-nowrap rounded-full bg-card2 px-4 text-sm font-semibold text-brand">Não é recorrente</button>
                     </>
                   )}
                 </div>

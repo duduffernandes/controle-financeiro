@@ -40,7 +40,7 @@ test('gasto da Casa aparece para o outro só com os campos permitidos', async ({
   // Nada mais largo que a tela (sem rolagem lateral)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
   await page.getByRole('textbox', { name: /^Valor/ }).fill('234,56')
-  await page.getByRole('radio', { name: 'Casa (50/50)' }).click()
+  await page.getByRole('radio', { name: 'Casa', exact: true }).click()
   await page.getByLabel('Descrição').fill(desc)
   await page.getByLabel('Conta ou cartão').selectOption({ label: cardName })
   await page.getByRole('button', { name: 'Alimentação', exact: true }).click()

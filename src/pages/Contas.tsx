@@ -8,7 +8,7 @@ import { Icon } from '../components/icons'
 import { PageTop } from '../components/layout/PageTop'
 import { SectionTabs, pickTab, type TabItem } from '../components/layout/SectionTabs'
 import { Sheet } from '../components/layout/Sheet'
-import { Button, Notice } from '../components/ui'
+import { Button, Notice, QuemVe } from '../components/ui'
 import { formatCents } from '../lib/money'
 
 type Tab = 'contas' | 'cartoes' | 'arquivados'
@@ -91,15 +91,11 @@ export function Contas() {
         </Sheet>
       )}
 
-      <p className="flex items-start gap-2 rounded-3xl bg-card px-4 py-3 text-sm text-muted shadow-[var(--shadow-soft)]">
-        <Icon name="eye" size={16} className="mt-0.5 shrink-0" />
-        <span>
-          <strong className="text-ink">Quem vê o quê: </strong>
+      <QuemVe resumo={readOnly ? 'liberado para você só ver' : `só você vê · ${otherName} não vê`}>
           {readOnly
             ? `Estas são as contas de ${ownerId ? nameOf(ownerId) : 'outra pessoa'}, liberadas para você ver em Ajustes, sem editar.`
             : `Suas contas, cartões e saldos são só seus (e de quem você liberou em Ajustes). ${otherName} vê apenas os gastos que você marca como Casa. Nunca pedimos senha do banco, número completo do cartão ou CVV.`}
-        </span>
-      </p>
+      </QuemVe>
     </div>
   )
 }

@@ -4,11 +4,10 @@ import { Colunas } from '../components/importar/Colunas'
 import { Conferir, type ImportDone } from '../components/importar/Conferir'
 import { Etapas, type Etapa } from '../components/importar/Etapas'
 import { Pronto } from '../components/importar/Pronto'
-import { Icon } from '../components/icons'
 import { PageTop } from '../components/layout/PageTop'
 import { Sheet } from '../components/layout/Sheet'
 import { useToast } from '../components/Toast'
-import { Button, Esqueleto, Notice } from '../components/ui'
+import { Button, Esqueleto, Notice, QuemVe } from '../components/ui'
 import {
   toTx, useAccounts, useCards, useCategories, useCategoryRules, useImportBatches, useImportTemplates, useTransactions, useUndoImport,
 } from '../data/finance'
@@ -269,12 +268,9 @@ export function Importar() {
           onUndo={() => void onUndo(step.done.batchId)} />
       )}
 
-      <p className="flex items-start gap-2 rounded-3xl bg-card px-4 py-3 text-sm text-muted shadow-[var(--shadow-soft)]">
-        <Icon name="eye" size={16} className="mt-0.5 shrink-0" />
-        <span><strong className="text-ink">Quem vê o quê: </strong>
-          O que você marcar como Casa aparece para a casa só com data, descrição, valor, categoria, parcela e quem pagou. O arquivo, o banco, o cartão e os saldos são só seus.
-        </span>
-      </p>
+      <QuemVe resumo="o arquivo não sai do aparelho; banco e saldos são só seus">
+        O que você marcar como Casa aparece para a casa só com data, descrição, valor, categoria, parcela e quem pagou. O arquivo, o banco, o cartão e os saldos são só seus.
+      </QuemVe>
 
       <Sheet open={locked !== null} onClose={() => { setLocked(null); setPassword('') }} title="Este PDF tem senha" side="center">
         <form onSubmit={(e) => void onPassword(e)} className="flex flex-col gap-3">

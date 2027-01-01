@@ -77,7 +77,7 @@ export function Acerto({ d, pixOpen }: { d: CasaData; pixOpen: boolean }) {
           {short(r.m)} mudou depois de fechado: a diferença de <Money cents={Math.abs(r.s.owed - (r.snap ?? 0))} /> entrou no saldo pendente, sem reescrever o mês.
         </Notice>
       ))}
-      {rows.length === 0 ? <Notice tone="info">Nenhum gasto da casa ainda. Ao lançar, escolha Casa (50/50).</Notice> : (
+      {rows.length === 0 ? <Notice tone="info">Nenhum gasto da casa ainda. Ao lançar, escolha Casa.</Notice> : (
         <section aria-labelledby="meses-acerto" className={`@container ${panel}`}>
           <h2 id="meses-acerto" className="font-bold">Meses</h2>
           <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_5.5rem_7rem_8rem] gap-3 border-b border-line pb-2 text-xs font-semibold text-muted @[46rem]:grid">

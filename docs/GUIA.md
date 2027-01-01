@@ -19,7 +19,7 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 - **Pessoal:** só você vê.
 - **Casa:** os dois veem — mas só data, descrição, valor, categoria, parcela e quem pagou. Nunca banco, cartão ou saldo.
 - Em cada lançamento você escolhe **Pessoal** ou **Casa**. Dá para mudar depois.
-- **Quem vê o quê** aparece no Início, em Ajustes e na Importação e mostra sempre o que está liberado entre vocês.
+- **Quem vê o quê** aparece no fim de todas as telas, numa linha curta que sempre fica à mostra; toque nela para ler o texto completo.
   O Eduardo, como administrador, muda essas permissões em Ajustes → Segurança (com as duas etapas ativas).
 
 ## 3. Como o app é organizado
@@ -48,7 +48,7 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 ## 5. Análise
 
 Abas **Geral, Categorias, Evolução e Comparar**. A visão pode ser **Meu** (só pessoais), **Casa** ou **Tudo** (pessoais + a
-sua metade da Casa, o seu custo real). Toda comparação usa a média dos meses anteriores COM DADOS, até o mesmo dia.
+sua metade da Casa, o seu custo real). Toda comparação usa a média dos meses anteriores COM DADOS, até o mesmo dia. Até o dia 5 o app mostra "Cedo para comparar": com poucos dias, uma compra já pareceria um recorde.
 Tocar numa barra abre os lançamentos daquele mês. Comparar põe dois meses (ou um mês e a média) lado a lado.
 
 ## 6. Lançamentos

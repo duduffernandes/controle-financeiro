@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { displayName } from '../../domain/cleanName'
 import { useAccounts } from '../../data/finance'
 import { useHomePrefs } from '../../data/homePrefs'
 import { stoppedKey, useIncomeOutlook } from '../../data/incomeOutlook'
@@ -80,15 +81,15 @@ export function Entradas({ month, onSummary }: { month: YearMonth; onSummary: (s
                     return (
                       <li key={r.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 py-3 xl:grid-cols-[minmax(0,1fr)_9rem_8rem_8rem_11rem]">
                         <span className="min-w-0">
-                          <span className="block truncate font-semibold">{r.description}</span>
+                          <span className="block truncate font-semibold">{displayName(r.description)}</span>
                           <span className="block text-sm text-muted">Todo dia {r.day}{r.varies ? ' · varia' : ''}</span>
                         </span>
                         <span className="hidden truncate text-sm text-muted xl:block">{r.account_id ? accName.get(r.account_id) ?? '—' : '—'}</span>
                         <span className="order-3 xl:order-none"><Badge tone={st.tone}>{st.label}</Badge></span>
                         <Money cents={r.amount_cents} className="text-right font-semibold" />
                         <span className="order-4 flex justify-end gap-1 xl:order-none">
-                          <Button type="button" variant="ghost" onClick={() => setEditing(fromRow(r))} aria-label={`Editar ${r.description}`}>Editar</Button>
-                          <Button type="button" variant="ghost" aria-label={`Arquivar ${r.description}`}
+                          <Button type="button" variant="ghost" onClick={() => setEditing(fromRow(r))} aria-label={`Editar ${displayName(r.description)}`}>Editar</Button>
+                          <Button type="button" variant="ghost" aria-label={`Arquivar ${displayName(r.description)}`}
                             onClick={() => archive.mutate({ id: r.id, archived: true }, { onSuccess: () => toast({ message: 'Entrada arquivada.' }) })}>Arquivar</Button>
                         </span>
                       </li>
@@ -104,11 +105,11 @@ export function Entradas({ month, onSummary }: { month: YearMonth; onSummary: (s
           <ul className="flex flex-col gap-2">
             {stopped.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card p-3">
-                <p className="min-w-0"><strong>{r.description}</strong> não entrou nos últimos 2 meses. Continua no saldo previsto até você decidir.</p>
+                <p className="min-w-0"><strong>{displayName(r.description)}</strong> não entrou nos últimos 2 meses. Continua no saldo previsto até você decidir.</p>
                 <div className="flex gap-2">
-                  <Button type="button" aria-label={`Arquivar ${r.description}`}
+                  <Button type="button" aria-label={`Arquivar ${displayName(r.description)}`}
                     onClick={() => archive.mutate({ id: r.id, archived: true }, { onSuccess: () => toast({ message: 'Entrada arquivada: saiu do saldo previsto.' }) })}>Arquivar</Button>
-                  <Button type="button" variant="secondary" aria-label={`Continua: ${r.description}`} onClick={() => prefs.dismiss(stoppedKey(r.id, outlook.month))}>Continua</Button>
+                  <Button type="button" variant="secondary" aria-label={`Continua: ${displayName(r.description)}`} onClick={() => prefs.dismiss(stoppedKey(r.id, outlook.month))}>Continua</Button>
                 </div>
               </li>
             ))}
@@ -124,12 +125,12 @@ export function Entradas({ month, onSummary }: { month: YearMonth; onSummary: (s
             {suggestions.map((s) => (
               <li key={s.key} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card p-3">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold">{s.description}</p>
+                  <p className="truncate font-semibold">{displayName(s.description)}</p>
                   <p className="text-sm text-muted">Perto do dia {s.day} · <Money cents={s.amountCents} />{s.varies ? ' (varia)' : ''}</p>
                 </div>
                 <div className="flex gap-2">
-                  <Button type="button" onClick={() => setEditing(fromSuggestion(s))} aria-label={`Criar entrada ${s.description}`}>Criar entrada</Button>
-                  <Button type="button" variant="secondary" onClick={() => prefs.dismiss(s.key)} aria-label={`Agora não: ${s.description}`}>Agora não</Button>
+                  <Button type="button" onClick={() => setEditing(fromSuggestion(s))} aria-label={`Criar entrada ${displayName(s.description)}`}>Criar entrada</Button>
+                  <Button type="button" variant="secondary" onClick={() => prefs.dismiss(s.key)} aria-label={`Agora não: ${displayName(s.description)}`}>Agora não</Button>
                 </div>
               </li>
             ))}
@@ -143,7 +144,7 @@ export function Entradas({ month, onSummary }: { month: YearMonth; onSummary: (s
           <ul className="mt-2 flex flex-col gap-2">
             {archived.map((r) => (
               <li key={r.id} className="flex items-center justify-between gap-2">
-                <span className="truncate">{r.description}</span>
+                <span className="truncate">{displayName(r.description)}</span>
                 <Button type="button" variant="secondary" onClick={() => archive.mutate({ id: r.id, archived: false })}>Voltar a usar</Button>
               </li>
             ))}

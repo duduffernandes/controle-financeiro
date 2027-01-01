@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { displayName } from '../../domain/cleanName'
 import { CategoryOptions } from '../CategorySelect'
 import { CategoryDot } from '../CategoryIcon'
 import { Money } from '../Money'
@@ -255,7 +256,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
               aria-current={wide && active && gid(active) === gid(g) ? 'true' : undefined}
               className={`flex min-w-0 flex-col gap-3 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] ${wide && active && gid(active) === gid(g) ? 'ring-2 ring-brand/60' : ''}`}>
               <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h3 id={id} className="min-w-0 truncate font-bold">{g.label}</h3>
+                <h3 id={id} className="min-w-0 truncate font-bold">{displayName(g.label)}</h3>
                 <button type="button" aria-expanded={isOpen} aria-controls={`${id}-lista`} onClick={() => setOpen((o) => ({ ...o, [gid(g)]: !isOpen }))}
                   className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm text-muted underline-offset-2 hover:underline">
                   {total} {total === 1 ? 'lançamento' : 'lançamentos'}{g.kind === 'income' ? ' · receita' : ''} · <Money cents={g.total} />
@@ -263,7 +264,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
                 </button>
               </div>
               {isOpen && (
-                <Detalhe id={`${id}-lista`} label={g.label} rows={g.ids.map((i) => rowById.get(i)).filter((r): r is TxRow => !!r)}
+                <Detalhe id={`${id}-lista`} label={displayName(g.label)} rows={g.ids.map((i) => rowById.get(i)).filter((r): r is TxRow => !!r)}
                   excluded={off[gid(g)] ?? []} onToggle={(rid, on) => toggle(g, rid, on)} onOpen={onOpen} sourceLabel={sourceLabel} />
               )}
               <p className="-mt-2 text-sm text-muted">{g.suggestion ? 'Sugestão pela descrição' : 'Escolha a categoria'} (vale para {n === 1 ? 'ele' : `os ${n}`}{n < total ? ` marcados de ${total}` : ''}):</p>
@@ -281,7 +282,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
                   })}
                 </div>
                 <label className="inline-flex">
-                  <span className="sr-only">Outra categoria para {g.label}</span>
+                  <span className="sr-only">Outra categoria para {displayName(g.label)}</span>
                   <select value={quick.includes(ch.cat) ? '' : ch.cat} onChange={(e) => set(g, { cat: e.target.value })}
                     className={`min-h-11 max-w-56 rounded-full border px-3 text-sm font-semibold ${ch.cat && !quick.includes(ch.cat) ? 'border-brand text-brand' : 'border-line bg-card'}`}>
                     <option value="">Outra…</option>
@@ -320,7 +321,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
                     <span className="font-medium">{sp.mode === 'fatura' ? 'Fatura de qual cartão?' : sp.mode === 'reembolso' ? 'Reembolso de qual gasto?'
                       : sp.mode === 'pessoa' ? 'Quem pagou?' : g.kind === 'expense' ? 'Foi para qual conta?' : 'Veio de qual conta?'}</span>
                     <select value={sp.target} onChange={(e) => setSpecial((x) => ({ ...x, [gid(g)]: { ...sp, target: e.target.value } }))}
-                      aria-label={sp.mode === 'reembolso' ? `Categoria do reembolso: ${g.label}` : undefined}
+                      aria-label={sp.mode === 'reembolso' ? `Categoria do reembolso: ${displayName(g.label)}` : undefined}
                       className="min-h-11 rounded-xl border border-line bg-card px-3">
                       <option value="">Escolha…</option>
                       {sp.mode === 'fatura'
@@ -346,7 +347,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   {g.kind === 'expense' && (
-                    <div role="radiogroup" aria-label={`Pessoal ou Casa: ${g.label}`} className="grid grid-cols-2 rounded-full bg-card2 p-1">
+                    <div role="radiogroup" aria-label={`Pessoal ou Casa: ${displayName(g.label)}`} className="grid grid-cols-2 rounded-full bg-card2 p-1">
                       {([['personal', 'Pessoal'], ['household', 'Casa']] as const).map(([k, label]) => (
                         <button key={k} type="button" role="radio" aria-checked={ch.scope === k} onClick={() => set(g, { scope: k })}
                           className={`min-h-10 min-w-24 rounded-full px-3 text-sm font-semibold ${ch.scope === k ? 'bg-brand text-brand-ink shadow-sm' : 'text-muted'}`}>{label}</button>

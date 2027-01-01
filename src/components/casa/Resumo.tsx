@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { displayName } from '../../domain/cleanName'
 import { targetBar } from '../../domain/targetBar'
 import { monthLabel, type YearMonth, monthsText } from '../../lib/months'
 import { ColumnChart } from '../charts'
@@ -6,7 +7,7 @@ import { BarraAlvo } from '../home/Caixa'
 import { CategoryIcon } from '../CategoryIcon'
 import { Icon } from '../icons'
 import { Money } from '../Money'
-import { Button, Info } from '../ui'
+import { Button, Info, Vazio, vazioLink } from '../ui'
 import { Badge, Panel, Tile, Tiles } from '../plan/parts'
 import type { CasaData } from './useCasa'
 
@@ -78,7 +79,7 @@ export function Resumo({ d, month, go }: { d: CasaData; month: YearMonth; go: (p
               <ul className="flex flex-col gap-2 text-sm">
                 {disputed.map((e) => (
                   <li key={e.transaction_id} className="flex flex-col gap-1 rounded-2xl bg-warn-bg p-3">
-                    <span><strong>{Name(counts?.get(e.transaction_id)?.disputedBy ?? '')} contestou</strong> “{e.description}” de <Money cents={e.amount_cents} /></span>
+                    <span><strong>{Name(counts?.get(e.transaction_id)?.disputedBy ?? '')} contestou</strong> “{displayName(e.description)}” de <Money cents={e.amount_cents} /></span>
                     <Link to={`/casa?aba=lancamentos&mes=${e.date.slice(0, 7)}&gasto=${e.transaction_id}`} className="w-fit font-semibold text-brand underline-offset-2 hover:underline">
                       Ver conversa<span className="sr-only">: {e.description}</span>
                     </Link>
@@ -103,7 +104,7 @@ export function Resumo({ d, month, go }: { d: CasaData; month: YearMonth; go: (p
 
       <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <Panel id="por-categoria" title="Por categoria" icon="pie" note={<Link to={`/casa?aba=lancamentos&mes=${month}`} className="font-semibold text-brand">Ver lançamentos ›</Link>}>
-          {stats.byCategory.length === 0 ? <p className="text-sm text-muted">Nenhum gasto da casa neste mês.</p> : (
+          {stats.byCategory.length === 0 ? <Vazio icon="house" action={<Link to="/novo?casa=1" className={vazioLink}>+ Lançar gasto da casa</Link>}>Nenhum gasto da casa neste mês.</Vazio> : (
             <ul className="flex flex-col divide-y divide-line">
               {stats.byCategory.map((c) => {
                 const info = cat(c.categoryId)

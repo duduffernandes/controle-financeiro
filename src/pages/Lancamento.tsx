@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { displayName } from '../domain/cleanName'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import {
   toTx, useAccounts, useCards, useCategories, useDeleteTransactions, useInsertTransactions,
@@ -272,9 +273,9 @@ export function LancamentoForm({ existing, history: historyRows, onDone, templat
             <div className="flex gap-2 overflow-x-auto pb-1" role="group" aria-labelledby="atalhos-titulo">
               {shortcuts.map((sc) => (
                 <button key={sc.key} type="button" onClick={() => applyShortcut(sc)}
-                  aria-label={`Atalho: ${sc.description}, último valor ${formatCents(sc.lastAmountCents)}`}
+                  aria-label={`Atalho: ${displayName(sc.description)}, último valor ${formatCents(sc.lastAmountCents)}`}
                   className="flex min-h-11 shrink-0 flex-col items-start justify-center rounded-2xl bg-card px-3 py-1 text-left shadow-[var(--shadow-soft)] hover:bg-card2">
-                  <span className="max-w-40 truncate text-sm font-semibold">{sc.description}</span>
+                  <span className="max-w-40 truncate text-sm font-semibold">{displayName(sc.description)}</span>
                   <span className="num text-xs text-muted">{formatCents(sc.lastAmountCents)}</span>
                 </button>
               ))}
@@ -305,7 +306,7 @@ export function LancamentoForm({ existing, history: historyRows, onDone, templat
               <button key={s} type="button" role="radio" aria-checked={scope === s}
                 onClick={() => setScope(s)}
                 className={`min-h-11 rounded-lg text-sm font-medium ${scope === s ? 'bg-brand text-brand-ink' : 'text-ink'}`}>
-                {s === 'personal' ? 'Pessoal' : 'Casa (50/50)'}
+                {s === 'personal' ? 'Pessoal' : 'Casa'}
               </button>
             ))}
           </div>

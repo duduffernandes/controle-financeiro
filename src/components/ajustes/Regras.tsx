@@ -1,4 +1,5 @@
 import { usePeople } from '../../data/people'
+import { displayName } from '../../domain/cleanName'
 import { KIND_LABEL } from '../../lib/labels'
 import { useMemo, useState, type FormEvent } from 'react'
 import {
@@ -405,7 +406,7 @@ function RegraForm({ draft, cats, meId, onDone }: { draft: Draft; cats: Category
               <p>Esta regra pega <strong>{matches.all.length}</strong> {matches.all.length === 1 ? 'lançamento que você já tem' : 'lançamentos que você já tem'}{categoryId && <>, {matches.toChange.length} com outra categoria</>}:</p>
               <ul className="mt-1 flex flex-col text-muted">
                 {matches.all.slice(0, 4).map((t) => (
-                  <li key={t.id} className="flex justify-between gap-2"><span className="min-w-0 truncate">{formatDateBR(t.date)} · {t.description}</span><Money cents={t.amountCents} className="shrink-0" /></li>
+                  <li key={t.id} className="flex justify-between gap-2"><span className="min-w-0 truncate">{formatDateBR(t.date)} · {displayName(t.description)}</span><Money cents={t.amountCents} className="shrink-0" /></li>
                 ))}
               </ul>
               {categoryId && !noCat && matches.toChange.length > 0 && (

@@ -11,6 +11,9 @@ import type { Saving, SpendItem } from '../domain/savings'
 import { formatDateBR } from '../lib/dates'
 import { monthOf } from '../lib/months'
 
+/** Ação secundária das sugestões: texto azul, área de toque de 44 px. */
+const small = 'inline-flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-brand hover:bg-card2 disabled:opacity-50'
+
 const addDays = (iso: string, d: number) => new Date(Date.parse(`${iso}T12:00:00Z`) + d * 86_400_000).toISOString().slice(0, 10)
 
 /** Vou fazer / Adiar 30 dias / Ignorar uma sugestão (guarda só a decisão). */
@@ -85,10 +88,11 @@ export function SavingCard({ sug, view, itemsById, onAct, busy, compact = false 
         </div>
       )}
       {onAct && !compact && (
-        <div className="flex flex-wrap gap-2">
-          <Button disabled={busy} onClick={() => onAct('doing')}>Vou fazer<span className="sr-only">: {sug.title}</span></Button>
-          <Button variant="secondary" disabled={busy} onClick={() => onAct('snoozed')}>Adiar 30 dias<span className="sr-only">: {sug.title}</span></Button>
-          <Button variant="ghost" disabled={busy} onClick={() => onAct('ignored')}>Ignorar<span className="sr-only">: {sug.title}</span></Button>
+        // "Vou fazer" em destaque; Adiar e Ignorar menores, na mesma linha (02/01/27)
+        <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
+          <Button disabled={busy} onClick={() => onAct('doing')} className="mr-1">Vou fazer<span className="sr-only">: {sug.title}</span></Button>
+          <button type="button" disabled={busy} onClick={() => onAct('snoozed')} className={small}>Adiar 30 dias<span className="sr-only">: {sug.title}</span></button>
+          <button type="button" disabled={busy} onClick={() => onAct('ignored')} className={small}>Ignorar<span className="sr-only">: {sug.title}</span></button>
         </div>
       )}
       {onAct && compact && (
@@ -98,9 +102,9 @@ export function SavingCard({ sug, view, itemsById, onAct, busy, compact = false 
             Mais opções<span className="sr-only">: {sug.title}</span>
           </Button>
           {more && (
-            <span className="flex w-full flex-wrap gap-2">
-              <Button variant="ghost" disabled={busy} onClick={() => onAct('snoozed')}>Adiar 30 dias</Button>
-              <Button variant="ghost" disabled={busy} onClick={() => onAct('ignored')}>Ignorar</Button>
+            <span className="flex w-full flex-wrap gap-x-1">
+              <button type="button" disabled={busy} onClick={() => onAct('snoozed')} className={small}>Adiar 30 dias</button>
+              <button type="button" disabled={busy} onClick={() => onAct('ignored')} className={small}>Ignorar</button>
             </span>
           )}
         </div>
