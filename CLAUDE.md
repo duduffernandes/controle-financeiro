@@ -291,6 +291,9 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   Pra onde foi, Categorias × média, cada uma com "Ver detalhes"), planejamento, sugestoes
   (`LinhaInicio` + `Caixa`/`Bloco`/`BarraAlvo` em `home/Caixa.tsx`; "Ver detalhes" abre `Sheet` com a visão completa). Escolhas antigas de
   `home_hidden`/`home_order` são convertidas (`visibleSections`, `orderedBlocks`). Texto do saldo: "conta corrente" (sem "+ dinheiro").
+- Mês em andamento SEM nenhum gasto (ex.: dia 1º): nada de "−100%" — "Sem gastos ainda este mês" no topo (`monthVsText` em
+  `src/domain/monthVs.ts`), no Mês × média e no Categorias × média da Análise rápida; "Mais acima/abaixo" some (também na Análise).
+  No celular o topo fica numa linha (mês curto `shortMonth` "Jan/27", "3 meses", ícone de Personalizar) e os 4 números em 2 × 2.
 - Barra única com alvo que anda: `src/domain/targetBar.ts` (verde até a média, laranja até o máximo, vermelho = novo máximo).
 - Visão dos gastos (`src/domain/costView.ts`, `cf-prefs.averageView`): **Meu** = `own` (só pessoais), **Casa** = `house`, **Tudo** = `me`
   (custo real = pessoais + minha metade da Casa; era o "Meu" antigo e continua o padrão). `useCostEntries` aceita os três.

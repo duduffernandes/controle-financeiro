@@ -47,7 +47,7 @@ export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view
                     <p className="text-xs text-muted">Inclui <Money cents={c.currentWithOutside - c.current} /> “fora da média”, que não entram na comparação.</p>
                   )}
                   {c.projection !== null && <p className="text-xs text-muted">Estimativa para o mês inteiro: <Money cents={c.projection} /></p>}
-                  {(ups[0] || downs[0]) && (
+                  {(ups[0] || downs[0]) && !(a.isCurrent && current === 0) && (
                     <div className="grid grid-cols-2 gap-2">
                       {ups[0] && <Chip label="Mais acima" name={groupInfo(cats, ups[0].categoryId).name} pct={pctOf(ups[0])} />}
                       {downs[0] && <Chip label="Mais abaixo" name={groupInfo(cats, downs[0].categoryId).name} pct={pctOf(downs[0])} />}

@@ -85,7 +85,8 @@ export function LinhaAnalise({ meId, today, month }: { meId: string; today: stri
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <Valor cents={c.status === 'ok' ? c.currentWithOutside : current} />
-            {average !== null && <SelPill current={current} average={average} amount />}
+            {a.isCurrent && current === 0 ? <span className="text-sm font-semibold text-muted">Sem gastos ainda este mês</span>
+              : average !== null && <SelPill current={current} average={average} amount />}
           </div>
           <p className="mt-2 text-sm text-muted">{costLabel(view)} {when}</p>
         </div>
@@ -97,7 +98,7 @@ export function LinhaAnalise({ meId, today, month }: { meId: string; today: stri
                 : bar.tone === 'warn' ? <>Passou a média (<Money cents={c.average} />) · alvo agora é o máximo</>
                   : <>Passou o máximo anterior{a.maxSameDay !== null && <> (<Money cents={a.maxSameDay} />)</>}{a.isCurrent ? ' · segue até fechar o mês' : ''}</>}
             </p>
-            {(up || down) && (
+            {(up || down) && !(a.isCurrent && current === 0) && (
               <div className="grid grid-cols-2 gap-2">
                 {up && <Bloco label={`↑ Mais acima · ${pctText(pctOf(up))}`} text={groupInfo(cats, up.categoryId).name} tone="bad" to={listLink(view, month, up.categoryId)} />}
                 {down && <Bloco label={`↓ Mais abaixo · ${pctText(pctOf(down))}`} text={groupInfo(cats, down.categoryId).name} tone="ok" to={listLink(view, month, down.categoryId)} />}
@@ -189,7 +190,9 @@ export function LinhaAnalise({ meId, today, month }: { meId: string; today: stri
   slides.push({ key: 'categorias', name: 'Categorias × média', node: (
     <Caixa id="cx-categorias" icon="trendingUp" title="Categorias contra a média" badge={tag}
       footer={<Link to={`/analise?aba=categorias${month === monthOf(today) ? '' : `&mes=${month}`}`} className="inline-flex min-h-11 items-center text-sm font-semibold text-brand underline-offset-2 hover:underline">Ver detalhes<span className="sr-only"> de Categorias contra a média</span> ›</Link>}>
-      {vars.length === 0 ? <p className="text-sm text-muted">Nenhum gasto para comparar.</p> : (
+      {a.isCurrent && c.status !== 'future' && c.current === 0
+        ? <p className="text-sm text-muted">Sem gastos ainda este mês. A comparação aparece depois do 1º gasto.</p>
+        : vars.length === 0 ? <p className="text-sm text-muted">Nenhum gasto para comparar.</p> : (
         <FitArea total={vars.length} rowRem={3.5}>{(n) => {
           const restN = varsTotal - n
           return (<>
