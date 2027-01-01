@@ -1,3 +1,4 @@
+import { todayInSaoPaulo } from '../../src/lib/dates'
 import { expect, test, type Page } from '@playwright/test'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { PASSWORD, USERS, resetFixtures, signIn } from '../db/helpers'
@@ -69,7 +70,11 @@ test('acerto da casa e média conferem com o exemplo manual', async ({ page }) =
   // Camila: meu custo real de novembro = metade da casa pela regra do acerto
   await page.goto('./#/')
   const media = page.getByRole('region', { name: 'Mês contra a média' })
-  await page.getByRole('toolbar', { name: 'Mês e média do Início' }).getByRole('button', { name: 'Mês anterior' }).click()
+  // Volta até novembro de 2026 (quantos meses depende de hoje)
+  const [y, m] = todayInSaoPaulo().split('-').map(Number) as [number, number]
+  for (let k = (y - 2026) * 12 + (m - 11); k > 0; k--) {
+    await page.getByRole('toolbar', { name: 'Mês e média do Início' }).getByRole('button', { name: 'Mês anterior' }).click()
+  }
   await expect(media).toContainText('Meu custo real em novembro de 2026')
   await expect(media).toContainText('R$ 385,00')
   await page.goto('./#/ajustes?aba=seguranca')

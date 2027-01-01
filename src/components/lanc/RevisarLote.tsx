@@ -4,7 +4,9 @@ import { CategoryDot } from '../CategoryIcon'
 import { Money } from '../Money'
 import { Button, Notice } from '../ui'
 import { useToast } from '../Toast'
-import { toTx, useBulkUpdate, useCategoryRules, useSaveRule, type Category, type TxRow } from '../../data/finance'
+import { toTx, useAccounts, useBulkUpdate, useCards, useCategoryRules, useReclassify, useSaveCategory, useSaveRule, type Category, type TxRow } from '../../data/finance'
+import { cardFromDescription, reclassifyPatch, valueSummary } from '../../domain/reclassify'
+import { formatDateBR } from '../../lib/dates'
 import { labelOf } from '../../domain/categoryTree'
 import { groupForReview, type ReviewGroup } from '../../domain/reviewGroups'
 import { suggestFromHistory } from '../../domain/suggest'
@@ -14,14 +16,19 @@ import type { Scope } from '../../domain/types'
 
 const PAGE = 20
 interface Choice { cat: string; scope: Scope; always: boolean }
+type Special = { mode: 'fatura' | 'transfer'; target: string }
 const gid = (g: ReviewGroup) => `${g.kind}|${g.key}`
 
 /**
  * "A revisar" agrupado por loja: a categoria sugerida já vem marcada, com mais duas opções e "Outra…";
  * Pessoal/Casa; "Lembrar para as próximas compras aqui" (cria a regra) e "Salvar os N".
  */
-export function RevisarLote({ rows, history, categories, ownerId, own, wide }: {
+export function RevisarLote({ rows, history, categories, ownerId, own, wide, onOpen, sourceLabel }: {
   rows: TxRow[]
+  /** Abre um lançamento sozinho (a mesma janela da lista) */
+  onOpen?: (t: TxRow) => void
+  /** Conta ou cartão do lançamento, para a lista "Ver os N" */
+  sourceLabel?: (t: TxRow) => string
   /** Todos os lançamentos da pessoa (o que ela já escolheu antes vira sugestão) */
   history: TxRow[]
   categories: Category[]
@@ -37,6 +44,15 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide }: {
   const [shown, setShown] = useState(PAGE)
   const [choices, setChoices] = useState<Record<string, Partial<Choice>>>({})
   const [busy, setBusy] = useState(false)
+  // Lançamentos tirados do lote (ficam no A revisar), lista aberta e "Isto é…" de cada loja
+  const [off, setOff] = useState<Record<string, string[]>>({})
+  const [open, setOpen] = useState<Record<string, boolean>>({})
+  const [special, setSpecial] = useState<Record<string, Special | undefined>>({})
+  const accounts = useAccounts(ownerId)
+  const cards = useCards(ownerId)
+  const reclassify = useReclassify()
+  const saveCategory = useSaveCategory()
+  const rowById = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows])
   const { groups, popular } = useMemo(() => {
     const done = history.filter((t) => !t.needs_review && t.category_id !== null).map(toTx)
     const ruleList = (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id, renameTo: r.rename_to }))
@@ -57,18 +73,69 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide }: {
     cat: g.suggestion ?? '', scope: g.ids.every((i) => scopeById.get(i) === 'household') ? 'household' : 'personal', always: true, ...choices[gid(g)],
   })
   const set = (g: ReviewGroup, patch: Partial<Choice>) => setChoices((c) => ({ ...c, [gid(g)]: { ...c[gid(g)], ...patch } }))
+  const idsOf = (g: ReviewGroup) => g.ids.filter((i) => !(off[gid(g)] ?? []).includes(i))
+  const toggle = (g: ReviewGroup, id: string, on: boolean) => setOff((o) => {
+    const cur = o[gid(g)] ?? []
+    return { ...o, [gid(g)]: on ? cur.filter((x) => x !== id) : [...cur, id] }
+  })
+  // Só lançamento da CONTA pode virar pagamento de fatura ou transferência
+  const accountRows = (g: ReviewGroup) => idsOf(g).map((i) => rowById.get(i)).filter((r): r is TxRow => !!r && !!r.account_id && !r.card_id)
+  const activeCards = (cards.data ?? []).filter((c) => !c.archived)
+  const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived)
+
+  function startSpecial(g: ReviewGroup, mode: Special['mode']) {
+    const target = mode === 'fatura'
+      ? cardFromDescription(g.label, activeCards) ?? (activeCards.length === 1 ? activeCards[0]?.id ?? '' : '')
+      : ''
+    setSpecial((x) => ({ ...x, [gid(g)]: { mode, target } }))
+  }
+
+  async function confirmSpecial(g: ReviewGroup) {
+    const sp = special[gid(g)]
+    if (!sp?.target) return
+    const op = sp.mode === 'fatura' ? { to: 'card_payment' as const, cardId: sp.target } : { to: 'transfer' as const, accountId: sp.target }
+    const items = accountRows(g).map((r) => ({ id: r.id, patch: reclassifyPatch(r, op) })).filter((x): x is { id: string; patch: NonNullable<typeof x.patch> } => x.patch !== null)
+    if (items.length === 0) return toast({ message: sp.mode === 'transfer' ? 'Escolha uma conta diferente da conta dos lançamentos.' : 'Nada para mudar.' })
+    setBusy(true)
+    try {
+      await reclassify.mutateAsync(items)
+      if (own && choiceOf(g).always && g.key) await saveRule.mutateAsync({ pattern: g.key, category_id: null, scope: null, kind: op.to })
+      const what = sp.mode === 'fatura' ? 'pagamento de fatura' : 'transferência entre suas contas'
+      toast({ message: `${items.length} ${items.length === 1 ? 'lançamento virou' : 'lançamentos viraram'} ${what}.` })
+      setSpecial((x) => ({ ...x, [gid(g)]: undefined }))
+    } catch {
+      toast({ message: 'Não foi possível mudar o tipo. Tente de novo.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  // Resgate de investimento: é entrada (a aplicação contou como gasto); usa a categoria "Resgate…", criando se faltar
+  async function markResgate(g: ReviewGroup) {
+    const found = categories.find((c) => c.kind === 'income' && !c.archived && /resgat/i.test(c.name))
+    if (found) return set(g, { cat: found.id })
+    const household = categories[0]?.household_id
+    if (!household) return
+    try {
+      const id = await saveCategory.mutateAsync({ household_id: household, name: 'Resgate de investimento', kind: 'income', icon: 'trendingUp', color: 'green' })
+      set(g, { cat: id })
+      toast({ message: 'Criei a categoria de entrada “Resgate de investimento”.' })
+    } catch {
+      toast({ message: 'Não foi possível criar a categoria. Escolha em “Outra…”.' })
+    }
+  }
 
   async function save(list: ReviewGroup[]) {
-    const ready = list.filter((g) => choiceOf(g).cat)
+    const ready = list.filter((g) => choiceOf(g).cat && idsOf(g).length > 0)
     if (ready.length === 0) return
     setBusy(true)
     let n = 0
     try {
       for (const g of ready) {
         const ch = choiceOf(g)
-        await bulk.mutateAsync({ ids: g.ids, patch: { category_id: ch.cat, needs_review: false, ...(g.kind === 'expense' ? { scope: ch.scope } : {}) } })
+        await bulk.mutateAsync({ ids: idsOf(g), patch: { category_id: ch.cat, needs_review: false, ...(g.kind === 'expense' ? { scope: ch.scope } : {}) } })
         if (own && ch.always && g.key) await saveRule.mutateAsync({ pattern: g.key, category_id: ch.cat, scope: g.kind === 'expense' && ch.scope === 'household' ? 'household' : null })
-        n += g.ids.length
+        n += idsOf(g).length
       }
       toast({ message: `${n} ${n === 1 ? 'lançamento revisado' : 'lançamentos revisados'}.` })
     } catch {
@@ -80,22 +147,34 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide }: {
 
   if (groups.length === 0) return <Notice tone="ok">Nada para revisar agrupado. Use “Um a um” para os demais.</Notice>
   const visible = groups.slice(0, shown)
-  const readyCount = visible.filter((g) => choiceOf(g).cat).reduce((s, g) => s + g.ids.length, 0)
+  const readyCount = visible.filter((g) => choiceOf(g).cat).reduce((s, g) => s + idsOf(g).length, 0)
   return (
     <section aria-label="A revisar, agrupados por loja" className="flex flex-col gap-3">
       <ul className="flex flex-col gap-3">
         {visible.map((g) => {
           const ch = choiceOf(g)
-          const n = g.ids.length
+          const total = g.ids.length
+          const n = idsOf(g).length
+          const isOpen = open[gid(g)] ?? false
+          const sp = special[gid(g)]
+          const canMove = accountRows(g).length > 0
           const quick = [...new Set([g.suggestion, ...popular[g.kind]].filter((x): x is string => !!x))].slice(0, 3)
           const id = `rev-${gid(g)}`
           return (
             <li key={gid(g)} className="flex min-w-0 flex-col gap-3 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]">
               <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h3 id={id} className="min-w-0 truncate font-bold">{g.label}</h3>
-                <span className="text-sm text-muted">{n} {n === 1 ? 'lançamento' : 'lançamentos'}{g.kind === 'income' ? ' · receita' : ''} · <Money cents={g.total} /></span>
+                <button type="button" aria-expanded={isOpen} aria-controls={`${id}-lista`} onClick={() => setOpen((o) => ({ ...o, [gid(g)]: !isOpen }))}
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full px-2 text-sm text-muted underline-offset-2 hover:underline">
+                  {total} {total === 1 ? 'lançamento' : 'lançamentos'}{g.kind === 'income' ? ' · receita' : ''} · <Money cents={g.total} />
+                  <span className="font-semibold text-brand">{isOpen ? 'Fechar' : `Ver ${total === 1 ? 'o 1' : `os ${total}`}`}</span>
+                </button>
               </div>
-              <p className="-mt-2 text-sm text-muted">{g.suggestion ? 'Sugestão pela descrição' : 'Escolha a categoria'} (vale para {n === 1 ? 'ele' : `os ${n}`}):</p>
+              {isOpen && (
+                <Detalhe id={`${id}-lista`} label={g.label} rows={g.ids.map((i) => rowById.get(i)).filter((r): r is TxRow => !!r)}
+                  excluded={off[gid(g)] ?? []} onToggle={(rid, on) => toggle(g, rid, on)} onOpen={onOpen} sourceLabel={sourceLabel} />
+              )}
+              <p className="-mt-2 text-sm text-muted">{g.suggestion ? 'Sugestão pela descrição' : 'Escolha a categoria'} (vale para {n === 1 ? 'ele' : `os ${n}`}{n < total ? ` marcados de ${total}` : ''}):</p>
               <div className="flex flex-wrap items-center gap-2">
                 <div role="radiogroup" aria-labelledby={id} className="flex flex-wrap gap-2">
                   {quick.map((c) => {
@@ -117,6 +196,45 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide }: {
                   </select>
                 </label>
               </div>
+              {canMove || g.kind === 'income' ? (
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <span className="text-muted">{g.kind === 'expense' ? 'Não é gasto?' : 'Não é receita comum?'}</span>
+                  {g.kind === 'expense' && canMove && activeCards.length > 0 && (
+                    <button type="button" aria-pressed={sp?.mode === 'fatura'} onClick={() => startSpecial(g, 'fatura')}
+                      className="min-h-11 rounded-full border border-line px-3 font-semibold hover:bg-card2">Isto é pagamento de fatura</button>
+                  )}
+                  {g.kind === 'income' && (
+                    <button type="button" onClick={() => void markResgate(g)} disabled={saveCategory.isPending}
+                      className="min-h-11 rounded-full border border-line px-3 font-semibold hover:bg-card2">Isto é resgate de investimento</button>
+                  )}
+                  {canMove && activeAccounts.length > 1 && (
+                    <button type="button" aria-pressed={sp?.mode === 'transfer'} onClick={() => startSpecial(g, 'transfer')}
+                      className="min-h-11 rounded-full border border-line px-3 font-semibold hover:bg-card2">Isto é transferência entre minhas contas</button>
+                  )}
+                </div>
+              ) : null}
+              {sp && (
+                <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-card2 p-3">
+                  <label className="flex min-w-0 flex-col gap-1 text-sm">
+                    <span className="font-medium">{sp.mode === 'fatura' ? 'Fatura de qual cartão?' : g.kind === 'expense' ? 'Foi para qual conta?' : 'Veio de qual conta?'}</span>
+                    <select value={sp.target} onChange={(e) => setSpecial((x) => ({ ...x, [gid(g)]: { ...sp, target: e.target.value } }))}
+                      className="min-h-11 rounded-xl border border-line bg-card px-3">
+                      <option value="">Escolha…</option>
+                      {sp.mode === 'fatura'
+                        ? activeCards.map((c) => <option key={c.id} value={c.id}>{c.nickname}{c.last4 ? ` · final ${c.last4}` : ''}</option>)
+                        : activeAccounts.map((a) => <option key={a.id} value={a.id}>{a.nickname}</option>)}
+                    </select>
+                  </label>
+                  <Button type="button" disabled={!sp.target || busy} onClick={() => void confirmSpecial(g)}>
+                    Confirmar ({accountRows(g).length})
+                  </Button>
+                  <Button type="button" variant="secondary" onClick={() => setSpecial((x) => ({ ...x, [gid(g)]: undefined }))}>Cancelar</Button>
+                  <p className="w-full text-xs text-muted">
+                    {sp.mode === 'fatura' ? 'Sai dos gastos (as compras já estão na fatura) e abate a fatura do cartão.' : 'Não conta como gasto nem como entrada.'}
+                    {accountRows(g).length < n ? ' Só os lançamentos da conta mudam.' : ''}
+                  </p>
+                </div>
+              )}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                   {g.kind === 'expense' && (
@@ -135,7 +253,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide }: {
                   )}
                 </div>
                 {(wide || visible.length === 1) && (
-                  <Button type="button" disabled={!ch.cat || busy} onClick={() => void save([g])}>Salvar {n === 1 ? 'o 1' : `os ${n}`}</Button>
+                  <Button type="button" disabled={!ch.cat || busy || n === 0} onClick={() => void save([g])}>Salvar {n === 1 ? 'o 1' : `os ${n}`}</Button>
                 )}
               </div>
             </li>
@@ -153,5 +271,46 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide }: {
         </div>
       )}
     </section>
+  )
+}
+
+/** "Ver os N": cada lançamento da loja com data, origem e valor; desmarcar tira do lote. */
+function Detalhe({ id, label, rows, excluded, onToggle, onOpen, sourceLabel }: {
+  id: string; label: string; rows: TxRow[]; excluded: string[]
+  onToggle: (id: string, on: boolean) => void
+  onOpen?: ((t: TxRow) => void) | undefined
+  sourceLabel?: ((t: TxRow) => string) | undefined
+}) {
+  const sorted = [...rows].sort((a, b) => b.date.localeCompare(a.date))
+  const sum = valueSummary(rows.map((r) => r.amount_cents))
+  return (
+    <div id={id} className="rounded-2xl border border-line">
+      <ul aria-label={`Lançamentos de ${label}`} className="divide-y divide-line">
+        {sorted.map((r) => {
+          const on = !excluded.includes(r.id)
+          return (
+            <li key={r.id} className={`flex min-w-0 items-center gap-3 px-3 py-2 ${on ? '' : 'opacity-60'}`}>
+              <input type="checkbox" className="size-5 shrink-0" checked={on} onChange={(e) => onToggle(r.id, e.target.checked)}
+                aria-label={`Incluir o de ${formatDateBR(r.date)} no lote`} />
+              <span className="num w-12 shrink-0 text-sm text-muted">{formatDateBR(r.date).slice(0, 5)}</span>
+              <span className="min-w-0 flex-1">
+                {sourceLabel && <span className="block truncate text-sm">{sourceLabel(r)}</span>}
+                {r.description !== label && <span className="block truncate text-xs text-muted">{r.description}</span>}
+              </span>
+              <Money cents={r.amount_cents} className="shrink-0 text-sm font-semibold" />
+              {onOpen && (
+                <button type="button" onClick={() => onOpen(r)} aria-label={`Abrir o lançamento de ${formatDateBR(r.date)}`}
+                  className="min-h-11 shrink-0 rounded-full px-2 text-sm font-semibold text-brand hover:underline">Abrir ›</button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {sum && rows.length > 1 && (
+        <p className="border-t border-line px-3 py-2 text-xs text-muted">
+          Menor <Money cents={sum.min} /> · Maior <Money cents={sum.max} /> · Média <Money cents={sum.avg} />
+        </p>
+      )}
+    </div>
   )
 }

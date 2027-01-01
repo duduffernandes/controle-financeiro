@@ -349,10 +349,14 @@ export function useSaveCategory() {
       if (rest.color !== undefined) patch.color = rest.color
       // Mover subcategoria: muda só o grupo (o banco confere tipo, um nível e nome repetido)
       if (rest.parent_id !== undefined) patch.parent_id = rest.parent_id
-      const { error } = id
-        ? await supabase.from('categories').update(patch).eq('id', id)
-        : await supabase.from('categories').insert(rest)
+      if (id) {
+        const { error } = await supabase.from('categories').update(patch).eq('id', id)
+        fail(error)
+        return id
+      }
+      const { data, error } = await supabase.from('categories').insert(rest).select('id').single<{ id: string }>()
       fail(error)
+      return data?.id ?? ''
     },
     onSettled: invalidate,
   })
@@ -582,6 +586,20 @@ export function useBulkUpdate() {
     mutationFn: async ({ ids, patch }: { ids: string[]; patch: Partial<Pick<TxRow, 'category_id' | 'scope' | 'needs_review' | 'outside_average' | 'person_id' | 'person_cents'>> }) => {
       const { error } = await supabase.from('transactions').update(patch).in('id', ids)
       fail(error)
+    },
+    onSettled: invalidate,
+  })
+}
+
+/** "A revisar": troca o tipo (pagamento de fatura, transferência) — um patch por lançamento (`reclassifyPatch`). */
+export function useReclassify() {
+  const invalidate = useInvalidate()
+  return useMutation({
+    mutationFn: async (items: { id: string; patch: Record<string, unknown> }[]) => {
+      for (let i = 0; i < items.length; i += 10) {
+        const res = await Promise.all(items.slice(i, i + 10).map((x) => supabase.from('transactions').update(x.patch).eq('id', x.id)))
+        for (const r of res) fail(r.error)
+      }
     },
     onSettled: invalidate,
   })

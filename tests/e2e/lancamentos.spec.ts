@@ -163,6 +163,44 @@ test('a revisar: agrupado por loja, escolher a categoria e salvar', async ({ pag
   await expect(page.getByText('Nada a revisar. Tudo tem categoria.')).toBeVisible()
 })
 
+test('a revisar: ver os valores, tirar um do lote e marcar como pagamento de fatura', async ({ page }) => {
+  const edu = await signIn('eduardo')
+  const acc = (await edu.from('accounts').select('id').eq('nickname', 'Corrente').single<{ id: string }>()).data?.id
+  const card = (await edu.from('cards').update({ last4: '4321' }).eq('nickname', 'Cartão Azul').select('id').single<{ id: string }>()).data?.id
+  const base = { kind: 'expense', scope: 'personal', account_id: acc, category_id: null, needs_review: true, description: 'PAGTO CARTAO EXEMPLO 0000-4321' }
+  await edu.from('transactions').insert([
+    { ...base, date: day(month, 2), amount_cents: 120000 },
+    { ...base, date: day(shiftMonth(month, -1), 2), amount_cents: 110000 },
+    { ...base, date: day(shiftMonth(month, -2), 2), amount_cents: 15000 },
+  ])
+  await login(page)
+  await page.goto('./#/lancamentos?aba=revisar')
+  const grupo = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: 'PAGTO CARTAO EXEMPLO 0000-4321' }) })
+  await grupo.getByRole('button', { name: /3 lançamentos.*Ver os 3/ }).click()
+  const lista = grupo.getByRole('list', { name: /Lançamentos de PAGTO/ })
+  await expect(lista.getByRole('listitem')).toHaveCount(3)
+  await expect(grupo).toContainText('Menor R$ 150,00 · Maior R$ 1.200,00 · Média R$ 816,67')
+  // O de R$ 150 não é pagamento: sai do lote e fica no A revisar
+  await lista.getByRole('listitem').filter({ hasText: '150,00' }).getByRole('checkbox').uncheck()
+  await grupo.getByRole('button', { name: 'Isto é pagamento de fatura' }).click()
+  await expect(grupo.getByLabel('Fatura de qual cartão?')).toHaveValue(card ?? '')
+  await shot(page, 'revisar-detalhe')
+  await grupo.getByRole('button', { name: 'Confirmar (2)' }).click()
+  await expect(page.getByText('2 lançamentos viraram pagamento de fatura.')).toBeVisible()
+  const rows = (await edu.from('transactions').select('kind, card_id, needs_review, amount_cents').eq('description', 'PAGTO CARTAO EXEMPLO 0000-4321').order('amount_cents')).data
+  expect(rows).toEqual([
+    { kind: 'expense', card_id: null, needs_review: true, amount_cents: 15000 },
+    { kind: 'card_payment', card_id: card, needs_review: false, amount_cents: 110000 },
+    { kind: 'card_payment', card_id: card, needs_review: false, amount_cents: 120000 },
+  ])
+  // A regra lembra o tipo para as próximas importações
+  const rule = (await edu.from('category_rules').select('kind').eq('pattern', 'pagto cartao exemplo').single<{ kind: string }>()).data
+  expect(rule?.kind).toBe('card_payment')
+  await expect(grupo).toContainText('1 lançamento')
+  expect(await noHorizontalScroll(page)).toBe(true)
+  await edu.from('transactions').delete().eq('description', 'PAGTO CARTAO EXEMPLO 0000-4321')
+})
+
 test('recorrentes: selos, totais e ações', async ({ page }) => {
   await login(page)
   await page.goto('./#/lancamentos?aba=recorrentes')

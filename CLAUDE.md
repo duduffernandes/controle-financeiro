@@ -308,6 +308,11 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   Categorias: cartão por grupo com `BarraAlvo`, orçamento pessoal e subcategorias, + `OndeFoi` (de `analise/parts.tsx`); conta pela data da compra,
   exceto em Cartões: aí conta pela FATURA (`dueMonthOfTx`; soma = total da fatura; média = faturas anteriores; aviso se a fatura está aberta).
   A revisar: por loja, 3 chips de categoria + "Outra categoria", Pessoal/Casa, "Lembrar para as próximas compras aqui" (regra), "Salvar os N".
+  "Ver os N" (01/01/27): lista cada lançamento (data, conta/cartão, valor, "Abrir ›" = mesma janela da lista) + menor/maior/média
+  (`valueSummary`); desmarcar tira do lote (fica no A revisar). "Isto é pagamento de fatura" / "Isto é transferência entre minhas
+  contas" (só lançamentos da CONTA; `reclassifyPatch` em `src/domain/reclassify.ts`; cartão sugerido pelos 4 últimos dígitos,
+  `cardFromDescription`; com "Lembrar" a regra guarda o tipo). "Isto é resgate de investimento" = entrada na categoria "Resgate…"
+  (cria "Resgate de investimento" se faltar), porque a aplicação contou como gasto.
   Recorrentes: `src/domain/recurring.ts` (`detectRecurring`: gasto sem parcela, ≥ 3 meses seguidos nos últimos 6, uma cobrança por mês,
   ±35% da mediana; selos aumentou/varia/parou?/conta fixa/parecido). "Não é recorrente" grava `dismissed` `rec-nao:<loja>`; "Marcar como
   cancelada" grava `rec-cancelada:<aaaa-mm>:<loja>` (volta se cobrar de novo depois); "Virar conta fixa" abre o `BillForm` preenchido.

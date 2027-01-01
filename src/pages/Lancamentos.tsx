@@ -434,7 +434,7 @@ export function Lancamentos() {
       <TwoCol sideLabel="Resumo do que falta revisar" main={
         txs.isPending ? <Esqueleto linhas={4} />
           : editable && !oneByOne && filtered.length > 0 && ownerId
-            ? <RevisarLote rows={filtered} history={txs.data ?? []} categories={cats} ownerId={ownerId} own={!viewingOther} wide={wide} />
+            ? <RevisarLote rows={filtered} history={txs.data ?? []} categories={cats} ownerId={ownerId} own={!viewingOther} wide={wide} onOpen={setOpened} sourceLabel={sourceLabel} />
             : <>{barra}{lista}</>
       } side={
         <section aria-labelledby="rev-resumo" className={box}>
