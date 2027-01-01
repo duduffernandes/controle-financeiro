@@ -21,7 +21,7 @@ export function reclassifyPatch(r: Row, op: Reclassify) {
     : { kind: 'transfer' as const, account_id: op.accountId, transfer_account_id: r.account_id, ...clear }
 }
 
-/** Cartão pelos 4 últimos dígitos que aparecem na descrição ("... 3111-7199"); só se um único cartão bater. */
+/** Cartão pelos 4 últimos dígitos que aparecem na descrição ("... 0000-4321"); só se um único cartão bater. */
 export function cardFromDescription(description: string, cards: readonly { id: string; last4: string | null }[]): string | null {
   const found = cards.filter((c) => c.last4 && new RegExp(`(^|\\D)${c.last4}(\\D|$)`).test(description))
   return found.length === 1 ? (found[0]?.id ?? null) : null

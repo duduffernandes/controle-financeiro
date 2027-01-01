@@ -21,10 +21,10 @@ describe('reclassificar no A revisar', () => {
     expect(reclassifyPatch(gasto, { to: 'transfer', accountId: 'contaA' })).toBeNull()
   })
   it('acha o cartão pelos 4 últimos dígitos da descrição, só se for um só', () => {
-    const cards = [{ id: 'c1', last4: '7199' }, { id: 'c2', last4: '1729' }, { id: 'c3', last4: null }]
-    expect(cardFromDescription('PAGTO CARTAO EXEMPLO 3111-7199', cards)).toBe('c1')
+    const cards = [{ id: 'c1', last4: '4321' }, { id: 'c2', last4: '8765' }, { id: 'c3', last4: null }]
+    expect(cardFromDescription('PAGTO CARTAO EXEMPLO 0000-4321', cards)).toBe('c1')
     expect(cardFromDescription('PAGTO CARTAO EXEMPLO', cards)).toBeNull()
-    expect(cardFromDescription('PAGTO 7199 E 1729', cards)).toBeNull()
+    expect(cardFromDescription('PAGTO 4321 E 8765', cards)).toBeNull()
   })
   it('resumo dos valores: menor, maior e média', () => {
     expect(valueSummary([150, 1000, 200])).toEqual({ min: 150, max: 1000, avg: 450 })
