@@ -49,17 +49,18 @@ test('linhas, alertas e caixas', async ({ page }, info) => {
   await expect(page.getByRole('region', { name: /Cartão Azul/ })).toContainText('Melhor dia')
   await expect(page.getByRole('link', { name: 'Ver parcelas e faturas ›' })).toBeVisible()
 
-  // Alertas no topo (2 no celular, 4 no computador): clicar marca como visto e sai dos novos
-  const alertas = page.getByRole('region', { name: /Alertas · 3 novos/ })
+  // Alertas no topo (2 no celular, 4 no computador): clicar marca como visto e sai dos novos.
+  // O 4º é o aviso bom "1 entrada se repete todo mês" (o salário de exemplo, sem entrada cadastrada)
+  const alertas = page.getByRole('region', { name: /Alertas · 4 novos/ })
   await expect(alertas).toBeVisible()
   if (info.project.name === 'computador-1440') await expect(alertas.getByRole('link', { name: /Vence hoje: Internet exemplo/ })).toBeVisible()
   const first = alertas.getByRole('link').first()
   const text = (await first.textContent()) ?? ''
   await first.click()
   await page.goto('./')
-  await expect(page.getByRole('region', { name: /Alertas · 2 novos/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: /Alertas · 3 novos/ })).toBeVisible()
   await expect(page.getByRole('region', { name: /Alertas/ }).getByRole('link', { name: text.replace(' Ver ›', '').trim() })).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Avisos: 2 novos' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Avisos: 3 novos' })).toBeVisible()
 
   // Ver detalhes abre a janela com tudo; Esc fecha
   await page.getByRole('region', { name: 'Saldo na conta' }).getByRole('button', { name: /Ver detalhes/ }).click()

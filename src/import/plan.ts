@@ -83,9 +83,14 @@ export function buildReviewRows(input: {
   return rows.map((row, i) => {
     const status = statuses[i] ?? { kind: 'new' }
     const rule = applyRules(row.description, rules)
-    const kind = kindWithRule(guessKind(row, source.type, { cardPaysFrom: Boolean(input.cardPaymentAccountId) }), rule, row, source.type)
+    const guessed = kindWithRule(guessKind(row, source.type, { cardPaysFrom: Boolean(input.cardPaymentAccountId) }), rule, row, source.type)
+    // Dinheiro que entrou com categoria de GASTO (regra ou o que a pessoa escolheu antes) é reembolso de uma compra:
+    // desconta do gasto em vez de contar como receita
+    const expenseCat = (id: string | null | undefined) => !!id && (input.categories ?? []).some((c) => c.id === id && c.kind === 'expense')
+    const kind = guessed === 'income' && (expenseCat(rule?.categoryId) || expenseCat(suggestFromHistory(history, row.description, 'income').categoryId))
+      ? 'refund' : guessed
     const txKind = kind === 'ignore' ? 'expense' : kind
-    const sug = suggestFromHistory(history, row.description, txKind)
+    const sug = kind === 'refund' && guessed === 'income' ? suggestFromHistory(history, row.description, 'income') : suggestFromHistory(history, row.description, txKind)
     const canHousehold = kind === 'expense' || kind === 'refund'
     // Ordem: regra "fazer sempre assim" > o que a pessoa já escolheu antes > palavra comum > nada
     const auto = kind === 'expense' || kind === 'refund' ? autoCategory(row.description, input.categories ?? [])
@@ -191,7 +196,7 @@ export function buildPlan(review: ReviewRow[], source: Source): BuiltPlan {
         continue
       }
       if (r.kind !== 'expense' && r.kind !== 'refund') {
-        errors.push({ line: r.row.line, message: 'Na fatura do cartão, use Gasto, Estorno, Pagamento da fatura ou Ignorar.' })
+        errors.push({ line: r.row.line, message: 'Na fatura do cartão, use Gasto, Reembolso, Pagamento da fatura ou Ignorar.' })
         continue
       }
       inserts.push({ ...base, card_id: source.id, invoice_due })

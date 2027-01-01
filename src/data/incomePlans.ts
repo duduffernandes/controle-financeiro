@@ -12,6 +12,7 @@ const rowSchema = z.object({
   day: z.number().int(),
   account_id: z.uuid().nullable(),
   archived: z.boolean(),
+  created_at: z.string(),
 })
 export type IncomePlanRow = z.infer<typeof rowSchema>
 
@@ -25,7 +26,7 @@ export function useIncomePlans(ownerId: string | null) {
     enabled: ownerId !== null,
     queryFn: async () => {
       const { data, error } = await supabase.from('income_plans')
-        .select('id, owner_id, description, amount_cents, varies, day, account_id, archived').eq('owner_id', ownerId ?? '').order('day')
+        .select('id, owner_id, description, amount_cents, varies, day, account_id, archived, created_at').eq('owner_id', ownerId ?? '').order('day')
       if (error) throw new Error(error.message)
       return z.array(rowSchema).parse(data)
     },

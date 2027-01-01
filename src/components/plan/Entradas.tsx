@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { toTx, useAccounts, useTransactions } from '../../data/finance'
+import { useAccounts } from '../../data/finance'
 import { useHomePrefs } from '../../data/homePrefs'
+import { stoppedKey, useIncomeOutlook } from '../../data/incomeOutlook'
 import { toIncomePlan, useArchiveIncomePlan, useIncomePlans, useSaveIncomePlan, type IncomePlanRow } from '../../data/incomePlans'
 import { useViewer } from '../../data/viewer'
-import { dayIn, receivedPlans, suggestIncomePlans, type IncomeSuggestion } from '../../domain/incomePlans'
+import { dayIn, receivedPlans, type IncomeSuggestion } from '../../domain/incomePlans'
 import { todayInSaoPaulo } from '../../lib/dates'
 import { formatCents, parseBRLToCents } from '../../lib/money'
 import { monthLabel, type YearMonth } from '../../lib/months'
@@ -26,7 +27,6 @@ const STATE: Record<IncomeState, { label: string; tone: 'ok' | 'bad' | 'muted' }
 export function Entradas({ month, onSummary }: { month: YearMonth; onSummary: (s: string) => void }) {
   const { meId } = useViewer()
   const plans = useIncomePlans(meId)
-  const txs = useTransactions(meId)
   const accounts = useAccounts(meId)
   const prefs = useHomePrefs()
   const archive = useArchiveIncomePlan()
@@ -35,9 +35,8 @@ export function Entradas({ month, onSummary }: { month: YearMonth; onSummary: (s
   const today = todayInSaoPaulo()
 
   const rows = useMemo(() => plans.data ?? [], [plans.data])
-  const incomes = useMemo(() => (txs.data ?? []).map(toTx).filter((t) => t.kind === 'income')
-    .map((t) => ({ date: t.date, amountCents: t.amountCents, description: t.description })), [txs.data])
-  const suggestions = useMemo(() => suggestIncomePlans(incomes, rows.map(toIncomePlan), prefs.dismissed), [incomes, rows, prefs.dismissed])
+  const outlook = useIncomeOutlook(meId)
+  const { incomes, suggestions, stopped } = outlook
   const received = useMemo(() => receivedPlans(rows.map(toIncomePlan), incomes, month), [rows, incomes, month])
   const active = rows.filter((r) => !r.archived)
   const archived = rows.filter((r) => r.archived)
@@ -68,7 +67,7 @@ export function Entradas({ month, onSummary }: { month: YearMonth; onSummary: (s
       )}
       {plans.isPending ? <Esqueleto linhas={3} texto="Carregando entradas…" />
         : plans.isError ? <Notice tone="bad">Não foi possível carregar as entradas.</Notice>
-          : active.length === 0 ? <Notice tone="info">Nenhuma entrada cadastrada. Enquanto isso, o saldo previsto usa a média do que entrou nos últimos meses.</Notice>
+          : active.length === 0 ? <Notice tone="info">Nenhuma entrada cadastrada. Enquanto isso, o saldo previsto usa só as entradas que se repetem todo mês (as sugestões abaixo); resgates, transferências e reembolsos ficam fora.</Notice>
             : (
               <section aria-labelledby="entradas-previstas" className={panel}>
                 <h2 id="entradas-previstas" className="font-bold">Entradas previstas</h2>
@@ -99,11 +98,30 @@ export function Entradas({ month, onSummary }: { month: YearMonth; onSummary: (s
               </section>
             )}
 
+      {stopped.length > 0 && !editing && (
+        <section aria-labelledby="entradas-pararam" className="flex flex-col gap-3 rounded-3xl bg-warn-bg p-4">
+          <h2 id="entradas-pararam" className="text-lg font-bold">Parou?</h2>
+          <ul className="flex flex-col gap-2">
+            {stopped.map((r) => (
+              <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card p-3">
+                <p className="min-w-0"><strong>{r.description}</strong> não entrou nos últimos 2 meses. Continua no saldo previsto até você decidir.</p>
+                <div className="flex gap-2">
+                  <Button type="button" aria-label={`Arquivar ${r.description}`}
+                    onClick={() => archive.mutate({ id: r.id, archived: true }, { onSuccess: () => toast({ message: 'Entrada arquivada: saiu do saldo previsto.' }) })}>Arquivar</Button>
+                  <Button type="button" variant="secondary" aria-label={`Continua: ${r.description}`} onClick={() => prefs.dismiss(stoppedKey(r.id, outlook.month))}>Continua</Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {suggestions.length > 0 && !editing && (
         <section aria-labelledby="sug-entradas" className="flex flex-col gap-3 rounded-3xl bg-card2 p-4">
           <h2 id="sug-entradas" className="text-lg font-bold">Encontramos entradas que se repetem</h2>
+          <p className="-mt-2 text-sm text-muted">Apareceram em 2 meses ou mais, perto do mesmo dia (todo o histórico importado). Valor = o do meio dos últimos 3.</p>
           <ul className="flex flex-col gap-2">
-            {suggestions.slice(0, 5).map((s) => (
+            {suggestions.map((s) => (
               <li key={s.key} className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-card p-3">
                 <div className="min-w-0">
                   <p className="truncate font-semibold">{s.description}</p>

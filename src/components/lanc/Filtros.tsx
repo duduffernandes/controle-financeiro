@@ -31,7 +31,7 @@ export interface FiltrosProps {
   people?: readonly PersonRow[]
 }
 
-const KIND_TEXT: Record<KindFilter, string> = { all: 'Todos', spending: 'Gastos e estornos', income: 'Receitas', other: 'Transferências, faturas e acertos' }
+const KIND_TEXT: Record<KindFilter, string> = { all: 'Todos', spending: 'Gastos e reembolsos', income: 'Receitas', other: 'Transferências, faturas e acertos' }
 const SCOPE_TEXT: Record<ScopeFilter, string> = { all: 'Todos', personal: 'Pessoal', household: 'Casa' }
 const ORIGINS: readonly [Origin, string, string][] = [['all', 'Tudo', ''], ['account', 'Conta', ' corrente'], ['cards', 'Cartões', '']]
 const field = 'flex min-h-11 items-center justify-between gap-2 rounded-2xl border border-line bg-card px-3'

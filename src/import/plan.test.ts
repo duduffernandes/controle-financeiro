@@ -97,6 +97,15 @@ describe('categoria sugerida na revisão', () => {
   it('palavra comum sugere a subcategoria', () => {
     expect(buildReviewRows({ ...base, rules: [], categories: cats })[0]?.categoryId).toBe('deliv')
   })
+  it('Pix recebido com categoria de gasto (regra ou histórico) entra como Reembolso', () => {
+    const pix = { ...base, source: { type: 'account' as const, id: 'a1' },
+      rows: [{ line: 1, date: '2026-12-01', signedCents: 3000, description: 'PIX TRANSF FULANO', externalId: null, original: 'PIX TRANSF FULANO' } as ParsedRow] }
+    const r = buildReviewRows({ ...pix, rules: [{ pattern: 'pix transf fulano', categoryId: 'ali', scope: null }], categories: cats })[0]
+    expect(r?.kind).toBe('refund')
+    expect(r?.categoryId).toBe('ali')
+    // Sem categoria de gasto continua entrada
+    expect(buildReviewRows({ ...pix, rules: [], categories: cats })[0]?.kind).toBe('income')
+  })
   it('regra da pessoa vence a sugestão automática', () => {
     expect(buildReviewRows({ ...base, rules: [{ pattern: 'ifood', categoryId: 'minha', scope: null }], categories: cats })[0]?.categoryId).toBe('minha')
   })

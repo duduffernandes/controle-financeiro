@@ -3,6 +3,10 @@ import type { Cents } from '../lib/money'
 
 interface Row { id: string; kind: string; account_id: string | null; card_id: string | null; amount_cents: Cents }
 export type Reclassify = { to: 'card_payment'; cardId: string } | { to: 'transfer'; accountId: string }
+  /** Entrada que era dinheiro de volta de uma compra: fica na categoria do gasto e desconta dele */
+  | { to: 'refund'; categoryId: string }
+  /** Entrada que era uma pessoa pagando o que devia (A receber) */
+  | { to: 'settlement'; personId: string }
 
 /**
  * O que mudar no lançamento, ou nulo se não combina: só lançamento da CONTA (o do cartão já é compra);
@@ -11,6 +15,14 @@ export type Reclassify = { to: 'card_payment'; cardId: string } | { to: 'transfe
 export function reclassifyPatch(r: Row, op: Reclassify) {
   if (!r.account_id || r.card_id) return null
   const clear = { category_id: null, scope: 'personal' as const, needs_review: false, person_id: null, person_cents: null, invoice_due: null }
+  if (op.to === 'refund') {
+    if (r.kind !== 'income') return null
+    return { kind: 'refund' as const, ...clear, category_id: op.categoryId }
+  }
+  if (op.to === 'settlement') {
+    if (r.kind !== 'income') return null
+    return { kind: 'settlement' as const, direction: 'in' as const, ...clear, person_id: op.personId }
+  }
   if (op.to === 'card_payment') {
     if (r.kind !== 'expense') return null
     return { kind: 'card_payment' as const, card_id: op.cardId, ...clear }

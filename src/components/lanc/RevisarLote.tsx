@@ -7,6 +7,7 @@ import { useToast } from '../Toast'
 import { toTx, useAccounts, useBulkUpdate, useCards, useCategoryRules, useDeleteRuleByPattern, useReclassify, useSaveCategory, useSaveRule, type Category, type TxRow } from '../../data/finance'
 import { cardFromDescription, reclassifyPatch, valueSummary } from '../../domain/reclassify'
 import { formatDateBR } from '../../lib/dates'
+import { usePeople } from '../../data/people'
 import { labelOf } from '../../domain/categoryTree'
 import { groupForReview, type ReviewGroup } from '../../domain/reviewGroups'
 import { suggestFromHistory } from '../../domain/suggest'
@@ -16,7 +17,10 @@ import type { Scope } from '../../domain/types'
 
 const PAGE = 20
 interface Choice { cat: string; scope: Scope; always: boolean }
-type Special = { mode: 'fatura' | 'transfer'; target: string }
+type Special = { mode: 'fatura' | 'transfer' | 'reembolso' | 'pessoa'; target: string }
+const SPECIAL_DONE: Record<Special['mode'], string> = {
+  fatura: 'pagamento de fatura', transfer: 'transferência entre suas contas', reembolso: 'reembolso (desconta do gasto)', pessoa: 'recebimento de uma pessoa',
+}
 const gid = (g: ReviewGroup) => `${g.kind}|${g.key}`
 
 /**
@@ -47,7 +51,9 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
   // Lançamentos tirados do lote (ficam no A revisar), lista aberta e "Isto é…" de cada loja
   const [off, setOff] = useState<Record<string, string[]>>({})
   const [open, setOpen] = useState<Record<string, boolean>>({})
-  const [special, setSpecial] = useState<Record<string, Special | undefined>>({})
+  // null = a pessoa fechou o painel (não abre de novo sozinho)
+  const [special, setSpecial] = useState<Record<string, Special | null | undefined>>({})
+  const people = usePeople(ownerId)
   const accounts = useAccounts(ownerId)
   const cards = useCards(ownerId)
   const reclassify = useReclassify()
@@ -118,17 +124,31 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
   const activeCards = (cards.data ?? []).filter((c) => !c.archived)
   const activeAccounts = (accounts.data ?? []).filter((a) => !a.archived)
 
+  const expenseCatOf = (g: ReviewGroup) => {
+    const ids = accountRows(g).map((r) => r.category_id).filter((c): c is string => !!c && categories.some((x) => x.id === c && x.kind === 'expense'))
+    return ids[0] ?? ''
+  }
   function startSpecial(g: ReviewGroup, mode: Special['mode']) {
     const target = mode === 'fatura'
       ? cardFromDescription(g.label, activeCards) ?? (activeCards.length === 1 ? activeCards[0]?.id ?? '' : '')
-      : ''
+      : mode === 'reembolso' ? expenseCatOf(g) : ''
     setSpecial((x) => ({ ...x, [gid(g)]: { mode, target } }))
+  }
+  /** Entrada que estava numa categoria de GASTO: o painel "reembolso" já vem aberto com ela */
+  const specialOf = (g: ReviewGroup): Special | null => {
+    const v = special[gid(g)]
+    if (v !== undefined) return v
+    const cat = g.kind === 'income' ? expenseCatOf(g) : ''
+    return cat ? { mode: 'reembolso', target: cat } : null
   }
 
   async function confirmSpecial(g: ReviewGroup) {
-    const sp = special[gid(g)]
+    const sp = specialOf(g)
     if (!sp?.target) return
-    const op = sp.mode === 'fatura' ? { to: 'card_payment' as const, cardId: sp.target } : { to: 'transfer' as const, accountId: sp.target }
+    const op = sp.mode === 'fatura' ? { to: 'card_payment' as const, cardId: sp.target }
+      : sp.mode === 'reembolso' ? { to: 'refund' as const, categoryId: sp.target }
+        : sp.mode === 'pessoa' ? { to: 'settlement' as const, personId: sp.target }
+          : { to: 'transfer' as const, accountId: sp.target }
     const items = accountRows(g).map((r) => ({ id: r.id, patch: reclassifyPatch(r, op) })).filter((x): x is { id: string; patch: NonNullable<typeof x.patch> } => x.patch !== null)
     if (items.length === 0) return toast({ message: sp.mode === 'transfer' ? 'Escolha uma conta diferente da conta dos lançamentos.' : 'Nada para mudar.' })
     setBusy(true)
@@ -136,10 +156,15 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
     const touched = rulesTouched(own && choiceOf(g).always && g.key ? [g.key] : [])
     try {
       await reclassify.mutateAsync(items)
-      if (own && choiceOf(g).always && g.key) await saveRule.mutateAsync({ pattern: g.key, category_id: null, scope: null, kind: op.to })
-      const what = sp.mode === 'fatura' ? 'pagamento de fatura' : 'transferência entre suas contas'
+      if (own && choiceOf(g).always && g.key) {
+        // Reembolso: a regra guarda a categoria de gasto (a importação já faz virar reembolso); pessoa: regra de recebimento
+        await saveRule.mutateAsync(op.to === 'refund' ? { pattern: g.key, category_id: op.categoryId, scope: null, kind: null }
+          : op.to === 'settlement' ? { pattern: g.key, category_id: null, scope: null, kind: 'settlement', person_id: op.personId }
+            : { pattern: g.key, category_id: null, scope: null, kind: op.to })
+      }
+      const what = SPECIAL_DONE[sp.mode]
       offerUndo(`${items.length} ${items.length === 1 ? 'lançamento virou' : 'lançamentos viraram'} ${what}.`, before, touched)
-      setSpecial((x) => ({ ...x, [gid(g)]: undefined }))
+      setSpecial((x) => ({ ...x, [gid(g)]: null }))
     } catch {
       toast({ message: 'Não foi possível mudar o tipo. Tente de novo.' })
     } finally {
@@ -221,7 +246,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
           const total = g.ids.length
           const n = idsOf(g).length
           const isOpen = open[gid(g)] ?? false
-          const sp = special[gid(g)]
+          const sp = specialOf(g)
           const canMove = accountRows(g).length > 0
           const quick = quickOf(g)
           const id = `rev-${gid(g)}`
@@ -271,6 +296,14 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
                     <button type="button" aria-pressed={sp?.mode === 'fatura'} onClick={() => startSpecial(g, 'fatura')}
                       className="min-h-11 rounded-full border border-line px-3 font-semibold hover:bg-card2">Isto é pagamento de fatura</button>
                   )}
+                  {g.kind === 'income' && canMove && (
+                    <button type="button" aria-pressed={sp?.mode === 'reembolso'} onClick={() => startSpecial(g, 'reembolso')}
+                      className="min-h-11 rounded-full border border-line px-3 font-semibold hover:bg-card2">Isto é reembolso de um gasto</button>
+                  )}
+                  {g.kind === 'income' && canMove && own && (people.data ?? []).some((p) => !p.archived) && (
+                    <button type="button" aria-pressed={sp?.mode === 'pessoa'} onClick={() => startSpecial(g, 'pessoa')}
+                      className="min-h-11 rounded-full border border-line px-3 font-semibold hover:bg-card2">Isto é recebimento de uma pessoa</button>
+                  )}
                   {g.kind === 'income' && (
                     <button type="button" onClick={() => void markResgate(g)} disabled={saveCategory.isPending}
                       className="min-h-11 rounded-full border border-line px-3 font-semibold hover:bg-card2">Isto é resgate de investimento</button>
@@ -284,21 +317,28 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
               {sp && (
                 <div className="flex flex-wrap items-end gap-3 rounded-2xl bg-card2 p-3">
                   <label className="flex min-w-0 flex-col gap-1 text-sm">
-                    <span className="font-medium">{sp.mode === 'fatura' ? 'Fatura de qual cartão?' : g.kind === 'expense' ? 'Foi para qual conta?' : 'Veio de qual conta?'}</span>
+                    <span className="font-medium">{sp.mode === 'fatura' ? 'Fatura de qual cartão?' : sp.mode === 'reembolso' ? 'Reembolso de qual gasto?'
+                      : sp.mode === 'pessoa' ? 'Quem pagou?' : g.kind === 'expense' ? 'Foi para qual conta?' : 'Veio de qual conta?'}</span>
                     <select value={sp.target} onChange={(e) => setSpecial((x) => ({ ...x, [gid(g)]: { ...sp, target: e.target.value } }))}
+                      aria-label={sp.mode === 'reembolso' ? `Categoria do reembolso: ${g.label}` : undefined}
                       className="min-h-11 rounded-xl border border-line bg-card px-3">
                       <option value="">Escolha…</option>
                       {sp.mode === 'fatura'
                         ? activeCards.map((c) => <option key={c.id} value={c.id}>{c.nickname}{c.last4 ? ` · final ${c.last4}` : ''}</option>)
-                        : activeAccounts.map((a) => <option key={a.id} value={a.id}>{a.nickname}</option>)}
+                        : sp.mode === 'reembolso' ? <CategoryOptions categories={categories} kind="expense" />
+                          : sp.mode === 'pessoa' ? (people.data ?? []).filter((p) => !p.archived).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)
+                            : activeAccounts.map((a) => <option key={a.id} value={a.id}>{a.nickname}</option>)}
                     </select>
                   </label>
                   <Button type="button" disabled={!sp.target || busy} onClick={() => void confirmSpecial(g)}>
                     Confirmar ({accountRows(g).length})
                   </Button>
-                  <Button type="button" variant="secondary" onClick={() => setSpecial((x) => ({ ...x, [gid(g)]: undefined }))}>Cancelar</Button>
+                  <Button type="button" variant="secondary" onClick={() => setSpecial((x) => ({ ...x, [gid(g)]: null }))}>Cancelar</Button>
                   <p className="w-full text-xs text-muted">
-                    {sp.mode === 'fatura' ? 'Sai dos gastos (as compras já estão na fatura) e abate a fatura do cartão.' : 'Não conta como gasto nem como entrada.'}
+                    {sp.mode === 'fatura' ? 'Sai dos gastos (as compras já estão na fatura) e abate a fatura do cartão.'
+                      : sp.mode === 'reembolso' ? 'Alguém te devolveu o dinheiro de uma compra: fica nesta categoria e desconta do gasto. Não conta como receita.'
+                        : sp.mode === 'pessoa' ? 'Abate o que a pessoa te deve no “A receber”. Não conta como receita.'
+                          : 'Não conta como gasto nem como entrada.'}
                     {accountRows(g).length < n ? ' Só os lançamentos da conta mudam.' : ''}
                   </p>
                 </div>

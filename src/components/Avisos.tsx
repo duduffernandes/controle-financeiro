@@ -9,6 +9,7 @@ import { useAReceber } from './casa/useAReceber'
 import { monthLabel, monthOf, shiftMonth } from '../lib/months'
 import { useBudgetAlerts, useHomeMoney } from '../data/homeMoney'
 import { labelOf } from '../domain/categoryTree'
+import { useIncomeOutlook } from '../data/incomeOutlook'
 import { buildNotices, seenKey, visibleNotices, type Notice } from '../domain/notices'
 import { useHomePrefs } from '../data/homePrefs'
 import { todayInSaoPaulo } from '../lib/dates'
@@ -65,8 +66,14 @@ export function useNotices() {
     }
   }, [ar.list, today])
 
+  const outlook = useIncomeOutlook(meId)
+  const incomeNotice = useMemo(() => ({
+    month: outlook.month, suggested: outlook.suggestions.length,
+    stopped: outlook.stopped.map((r) => ({ id: r.id, description: r.description })),
+  }), [outlook.month, outlook.suggestions.length, outlook.stopped])
   const notices = useMemo(() => buildNotices({
     installmentEnd,
+    incomes: incomeNotice,
     receivable,
     upcoming: money.upcoming,
     budgets: budgets.map(({ b, st }) => ({
@@ -83,7 +90,7 @@ export function useNotices() {
       today,
     }),
     disputes,
-  }), [installmentEnd, receivable, disputes, money.upcoming, budgets, txs.data, categories.data, money.shortfall, cards.data, accounts.data, batches.data, today])
+  }), [installmentEnd, incomeNotice, receivable, disputes, money.upcoming, budgets, txs.data, categories.data, money.shortfall, cards.data, accounts.data, batches.data, today])
   const v = visibleNotices(notices, prefs.muted, prefs.seen, today)
   return {
     ...v, loading: loading || prefs.loading,

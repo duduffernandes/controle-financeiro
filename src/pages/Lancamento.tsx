@@ -296,6 +296,8 @@ export function LancamentoForm({ existing, history: historyRows, onDone, templat
         <div className="flex flex-wrap gap-2" role="group" aria-label="Tipo">
           {KINDS.map((k) => <Chip key={k} selected={kind === k} onClick={() => setKind(k)}>{KIND_LABEL[k]}</Chip>)}
         </div>
+        {kind === 'refund' && <p className="-mt-2 text-sm text-muted">Reembolso: alguém te devolveu o dinheiro de uma compra (ou a loja estornou). Fica na categoria do gasto e desconta dele; não conta como receita.</p>}
+        {kind === 'income' && <p className="-mt-2 text-sm text-muted">Alguém te devolveu o dinheiro de uma compra? Use <button type="button" className="font-semibold text-brand underline underline-offset-2" onClick={() => setKind('refund')}>Reembolso</button>: assim desconta do gasto.</p>}
 
         {canBeHousehold && (
           <div role="radiogroup" aria-label="Pessoal ou Casa" className="grid grid-cols-2 rounded-3xl bg-card shadow-[var(--shadow-soft)] p-1">

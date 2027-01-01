@@ -84,7 +84,7 @@ export function LinhaContas({ meId, at, isCurrent, money, loading }: { meId: str
   if (isCurrent && money.hasAccounts) slides.push({ key: 'previsto', name: 'Previsto', node: (
     <Caixa id="cx-previsto" icon="calendar" title="Saldo previsto" badge={<Delta vs={money.projectedVs} goodWhen="up" compact />}
       details={<SaldoPrevisto balance={money.bank} expectedIncome={money.projection.expectedIncome} bills={money.billsDue} invoices={money.invoicesDue}
-        projected={money.projection.projected} monthName={monthLabel(month)} endDay={endDay} vs={money.projectedVs} isCurrent usesPlans={money.usesPlans} alwaysOpen />}>
+        projected={money.projection.projected} monthName={monthLabel(month)} endDay={endDay} vs={money.projectedVs} isCurrent usesPlans={money.usesPlans} repeating={money.repeatingUsed} alwaysOpen />}>
       <div>
         <Valor cents={money.projection.projected} tone={money.projection.projected < 0 ? 'bad' : undefined} />
         <p className="mt-2 text-sm text-muted">No fim do mês ({endDay})</p>
@@ -93,6 +93,11 @@ export function LinhaContas({ meId, at, isCurrent, money, loading }: { meId: str
         <Bloco label="+ A receber" cents={money.projection.expectedIncome} tone="ok" />
         <Bloco label="− A pagar" cents={money.billsDue + money.invoicesDue} tone="bad" />
       </div>
+      {!money.usesPlans && (
+        <Link to="/planejar?aba=entradas" className="text-sm font-semibold text-brand underline-offset-2 hover:underline">
+          {money.repeatingUsed > 0 ? `Conta com ${money.repeatingUsed} ${money.repeatingUsed === 1 ? 'entrada que se repete' : 'entradas que se repetem'} · Cadastrar ›` : 'Cadastrar entradas previstas ›'}
+        </Link>
+      )}
     </Caixa>
   ) })
   return <LinhaInicio id="linha-contas" title="Detalhes das contas" link={link} slides={slides} />

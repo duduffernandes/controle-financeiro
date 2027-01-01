@@ -16,6 +16,7 @@ export const NOTICE_TYPES = [
   { key: 'dispute', label: 'Gasto da casa contestado' },
   { key: 'installment', label: 'Compras parceladas que terminam' },
   { key: 'receivable', label: 'Mandar o resumo do “A receber”' },
+  { key: 'income', label: 'Entradas que se repetem ou que pararam' },
 ] as const
 export type NoticeType = (typeof NOTICE_TYPES)[number]['key']
 
@@ -51,6 +52,8 @@ export function buildNotices(p: {
   installmentEnd?: { month: string; count: number; freedCents: Cents; nextMonthName: string } | null
   /** "A receber": mês que fechou, quem ainda deve e o dia de hoje (o aviso vale do dia 1º ao 5) */
   receivable?: { month: string; monthName: string; names: string[]; day: number } | null
+  /** Entradas cadastradas que pararam e quantas se repetem sem estar cadastradas */
+  incomes?: { stopped: { id: string; description: string }[]; suggested: number; month: string } | null
 }): Notice[] {
   const danger: Notice[] = []
   if (p.shortfall) {
@@ -93,7 +96,16 @@ export function buildNotices(p: {
       title: `${rc.monthName.charAt(0).toUpperCase()}${rc.monthName.slice(1)} fechou: mande o resumo para ${names ?? ''}` })
   }
   if (p.toReview > 0) risk.push({ key: 'review', type: 'review', tone: 'risk', title: `${p.toReview} ${p.toReview === 1 ? 'lançamento' : 'lançamentos'} a revisar`, href: '/lancamentos?revisar=1' })
+  for (const x of p.incomes?.stopped ?? []) {
+    risk.push({ key: `income-stopped:${x.id.slice(0, 8)}|${p.incomes?.month ?? ''}`, type: 'income', tone: 'risk', href: '/planejar?aba=entradas',
+      title: `${x.description} não entrou nos últimos 2 meses. Parou?` })
+  }
   const good: Notice[] = []
+  const sg = p.incomes?.suggested ?? 0
+  if (sg > 0) {
+    good.push({ key: `income-suggested:${p.incomes?.month ?? ''}`, type: 'income', tone: 'good', href: '/planejar?aba=entradas',
+      title: `${sg} ${sg === 1 ? 'entrada se repete' : 'entradas se repetem'} todo mês: cadastre em Entradas previstas` })
+  }
   const ie = p.installmentEnd
   if (ie && ie.count > 0) {
     good.push({ key: `installment-end:${ie.month}`, type: 'installment', tone: 'good', href: '/lancamentos?parcelados=1',

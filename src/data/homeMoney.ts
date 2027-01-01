@@ -13,6 +13,7 @@ import { monthOf, shiftMonth } from '../lib/months'
 import { usePrefs } from '../lib/PrefsContext'
 import { toTx, useAccounts, useBudgets, useCards, useTransactions } from './finance'
 import { toIncomePlan, useIncomePlans } from './incomePlans'
+import { useIncomeOutlook } from './incomeOutlook'
 import { expectedIncomeEvents } from '../domain/incomePlans'
 import { personalShortfall } from '../domain/cashflow'
 
@@ -25,6 +26,7 @@ export function useHomeMoney(ref?: string) {
   const txs = useTransactions(meId || null)
   const bills = useMyBills()
   const incomePlans = useIncomePlans(meId || null)
+  const outlook = useIncomeOutlook(meId || null)
   const today = todayInSaoPaulo()
   const { prefs } = usePrefs()
   const window = prefs.averageWindow
@@ -58,8 +60,10 @@ export function useHomeMoney(ref?: string) {
     // Com entradas previstas cadastradas, o que falta entrar delas substitui a média
     const plans = (incomePlans.data ?? []).map(toIncomePlan).filter((p) => !p.archived)
     const incomeRows = all.filter((t) => t.kind === 'income').map((t) => ({ date: t.date, amountCents: t.amountCents, description: t.description }))
-    const plannedIncomeRest = !isCurrent ? 0 : plans.length > 0
-      ? expectedIncomeEvents(plans, incomeRows, today, cutoffDate(month, 31)).reduce((s, e) => s + e.amountCents, 0) : null
+    // Saldo previsto: as entradas cadastradas; sem nenhuma, só as que se repetem (nunca a média de tudo, que
+    // somava resgates, Pix entre as próprias contas e reembolsos)
+    const plannedIncomeRest = !isCurrent ? 0
+      : expectedIncomeEvents(outlook.effective, incomeRows, today, cutoffDate(month, 31)).reduce((s, e) => s + e.amountCents, 0)
     const projection = projectedBalance({ balance: bank, incomeThisMonth: income.get(month) ?? 0, incomeAverageFullMonth: isCurrent ? incomeAverage : 0, billsDueRest: billsDue, invoicesDueRest: invoicesDue, plannedIncomeRest })
     const in30 = new Date(Date.parse(`${today}T12:00:00Z`) + 30 * 86_400_000).toISOString().slice(0, 10)
     const byId = new Map(bills.rows.map((b) => [b.id, b]))
@@ -95,12 +99,14 @@ export function useHomeMoney(ref?: string) {
       shortfall, bank, saved, debts, billsDue, invoicesDue, projection, upcoming,
       available: availableNow(bank, debts.map((d) => d.debt), billsDue), hasAccounts: active.length > 0,
       checkingCount: active.filter((a) => a.type === 'checking').length,
-      usesPlans: isCurrent && plannedIncomeRest !== null && plans.length > 0,
+      usesPlans: isCurrent && plans.length > 0,
+      /** Sem entrada cadastrada: o previsto usa as que se repetem (quantas) */
+      repeatingUsed: isCurrent && plans.length === 0 ? outlook.effective.length : 0,
       flow, flowProjected, incomeVs, spendingVs, flowVs, projectedVs, isCurrent, at,
     }
-  }, [accounts.data, cards.data, txs.data, today, at, isCurrent, bills.rows, bills.paidKeys, meId, window, incomePlans.data])
+  }, [accounts.data, cards.data, txs.data, today, at, isCurrent, bills.rows, bills.paidKeys, meId, window, incomePlans.data, outlook.effective])
 
-  return { money, loading: accounts.isPending || txs.isPending || cards.isPending || bills.loading }
+  return { money, loading: accounts.isPending || txs.isPending || cards.isPending || bills.loading || outlook.loading }
 }
 
 /** Orçamentos do mês em 80% ou mais (meus e da Casa). */

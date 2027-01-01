@@ -63,7 +63,9 @@ Tocar numa barra abre os lançamentos daquele mês. Comparar põe dois meses (ou
   - **Ver os N** mostra cada lançamento com data, conta ou cartão e valor (e o menor, o maior e a média). Desmarque o que
     não for igual aos outros: ele fica no A revisar. **Abrir ›** abre um só.
   - Não é gasto? **Isto é pagamento de fatura** (o cartão vem sugerido pelos 4 últimos dígitos) ou **Isto é transferência
-    entre minhas contas**. Não é receita comum? **Isto é resgate de investimento**. Só lançamentos da conta mudam.
+    entre minhas contas**. Não é receita comum? **Isto é reembolso de um gasto** (alguém devolveu o dinheiro de uma compra:
+    escolha a categoria do gasto e ele desconta dela), **Isto é recebimento de uma pessoa** (abate no A receber) ou **Isto é
+    resgate de investimento**. Entrada que já estava numa categoria de gasto abre direto no reembolso. Só lançamentos da conta mudam.
   - Errou? O aviso depois de salvar tem **Desfazer** por alguns segundos.
   - No computador: teclas **1, 2, 3** escolhem a categoria da loja destacada e **Enter** salva.
 - **Número em Lançamentos** (barra de baixo e menu): quantos faltam revisar.
@@ -73,6 +75,8 @@ Tocar numa barra abre os lançamentos daquele mês. Comparar põe dois meses (ou
 - **Recorrentes:** cobranças que se repetem todo mês (assinaturas, contas). Dá para marcar "Não é recorrente",
   "Marcar como cancelada" ou "Virar conta fixa".
 - **Investimentos** entram como gasto no grupo "Investimentos" (o valor investido é acompanhado em outro app); resgate é entrada.
+- **Reembolso** (antes "Estorno"): dinheiro de volta de uma compra. Fica na categoria do gasto e desconta dela; não é receita.
+  Na importação, dinheiro que entra numa categoria de gasto (pela regra ou pelo que você já escolheu) já vem como reembolso.
 
 ## 7. Importar arquivo
 
@@ -100,8 +104,13 @@ Abas **Economizar, Orçamento, Entradas, Contas a pagar, Parcelas e Metas**; **M
 - **Economizar:** sugestões automáticas com a conta explicada. **Vou fazer** (o app mede quanto você economizou),
   **Adiar 30 dias** ou **Ignorar**.
 - **Orçamento:** limite por categoria; a barra mostra o ritmo do mês (verde, laranja a partir de 80%, vermelho acima).
-- **Entradas:** o que costuma entrar na sua conta; o app sugere as que se repetem. Usadas no saldo previsto e no aviso
-  "o saldo pode não cobrir".
+- **Entradas:** o que costuma entrar na sua conta. O app sugere TODAS as que se repetem (em 2 meses ou mais, perto do mesmo
+  dia, olhando todo o histórico importado; valor = o do meio dos últimos 3). Ficam fora: resgates, Pix com o seu nome (entre
+  suas contas), Pix das pessoas do A receber, valores abaixo de R$ 50 e o que parou há mais de 2 meses.
+  - Com entradas cadastradas, o saldo previsto usa só elas. **Sem nenhuma, usa só as que se repetem** (nunca a média de tudo).
+  - O aviso "o saldo pode não cobrir" só funciona com entradas cadastradas.
+  - Entrada cadastrada que não entrou nos últimos 2 meses aparece em **Parou?**: **Arquivar** (sai do previsto) ou **Continua**
+    (pergunta de novo no mês seguinte). O sino também avisa.
 - **Contas a pagar:** atrasadas, próximos 7 dias, até o fim do mês e pagas, com calendário. **✓ Paguei** marca em um toque
   (não cria lançamento: o gasto vem do extrato). Exporte para o calendário do celular (.ics).
 - **Parcelas:** por cartão, as próximas faturas, o que termina logo e "Posso parcelar?" (simulador sem juros).

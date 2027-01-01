@@ -227,7 +227,7 @@ test('saldo e saldo previsto resumidos, com botão para ver os detalhes', async 
   await expect(saldo).toContainText('Média do saldo')
   await saldo.getByRole('button', { name: 'Fechar' }).click()
   await page.getByRole('button', { name: 'Ver detalhes de Saldo previsto' }).click()
-  await expect(page.getByRole('dialog', { name: 'Saldo previsto' })).toContainText('Receita que ainda costuma entrar')
+  await expect(page.getByRole('dialog', { name: 'Saldo previsto' })).toContainText('Entradas que se repetem e faltam')
   await page.getByRole('dialog', { name: 'Saldo previsto' }).getByRole('button', { name: 'Fechar' }).click()
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })

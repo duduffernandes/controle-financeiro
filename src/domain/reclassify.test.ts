@@ -31,3 +31,19 @@ describe('reclassificar no A revisar', () => {
     expect(valueSummary([])).toBeNull()
   })
 })
+
+describe('entrada vira reembolso ou recebimento de pessoa', () => {
+  const inc = { id: 'x', kind: 'income', account_id: 'a1', card_id: null, amount_cents: 3000 }
+  it('reembolso: fica na categoria de gasto escolhida', () => {
+    expect(reclassifyPatch(inc, { to: 'refund', categoryId: 'ali' })).toEqual({
+      kind: 'refund', category_id: 'ali', scope: 'personal', needs_review: false, person_id: null, person_cents: null, invoice_due: null })
+  })
+  it('recebimento: Pix de acerto que entrou, com a pessoa', () => {
+    expect(reclassifyPatch(inc, { to: 'settlement', personId: 'p1' })).toEqual({
+      kind: 'settlement', direction: 'in', person_id: 'p1', category_id: null, scope: 'personal', needs_review: false, person_cents: null, invoice_due: null })
+  })
+  it('só a partir de entrada', () => {
+    expect(reclassifyPatch({ ...inc, kind: 'expense' }, { to: 'refund', categoryId: 'ali' })).toBeNull()
+    expect(reclassifyPatch({ ...inc, kind: 'expense' }, { to: 'settlement', personId: 'p1' })).toBeNull()
+  })
+})

@@ -76,7 +76,7 @@ describe('avisos vistos e desligados', () => {
   })
   it('cada aviso tem um tipo nomeado', () => {
     expect(all.map((n) => n.type)).toEqual(['bill', 'budget', 'review'])
-    expect(NOTICE_TYPES.map((t) => t.key)).toEqual(['shortfall', 'bill', 'invoice', 'budget', 'import', 'review', 'dispute', 'installment', 'receivable'])
+    expect(NOTICE_TYPES.map((t) => t.key)).toEqual(['shortfall', 'bill', 'invoice', 'budget', 'import', 'review', 'dispute', 'installment', 'receivable', 'income'])
   })
   it('desligados somem; vistos neste mês saem dos "novos"; no mês seguinte voltam', () => {
     const first = all[0]
@@ -117,5 +117,16 @@ describe('aviso do A receber', () => {
   })
   it('o tipo pode ser desligado em Ajustes', () => {
     expect(NOTICE_TYPES.map((t) => t.key)).toContain('receivable')
+  })
+})
+
+describe('avisos das entradas', () => {
+  const base = { upcoming: [], budgets: [], toReview: 0, closedInvoices: [] }
+  it('entrada cadastrada que parou e entradas que se repetem ainda não cadastradas', () => {
+    const n = buildNotices({ ...base, incomes: { stopped: [{ id: 'abcdef123', description: 'Salário exemplo' }], suggested: 2, month: '2027-01' } })
+    expect(n).toEqual([
+      { key: 'income-stopped:abcdef12|2027-01', type: 'income', tone: 'risk', href: '/planejar?aba=entradas', title: 'Salário exemplo não entrou nos últimos 2 meses. Parou?' },
+      { key: 'income-suggested:2027-01', type: 'income', tone: 'good', href: '/planejar?aba=entradas', title: '2 entradas se repetem todo mês: cadastre em Entradas previstas' },
+    ])
   })
 })

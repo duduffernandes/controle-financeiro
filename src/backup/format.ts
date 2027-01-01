@@ -200,7 +200,7 @@ export function planRestore(backup: Backup, current: BackupData, me: string): Re
 // CSV (para abrir no Excel/Planilhas)
 // ----------------------------------------------------------------------------
 const KIND_LABEL: Record<string, string> = {
-  expense: 'Gasto', income: 'Receita', refund: 'Estorno', transfer: 'Transferência', card_payment: 'Pagamento de fatura', settlement: 'Pix de acerto',
+  expense: 'Gasto', income: 'Receita', refund: 'Reembolso', transfer: 'Transferência', card_payment: 'Pagamento de fatura', settlement: 'Pix de acerto',
 }
 
 /** Texto seguro para planilha: aspas e proteção contra fórmulas ("=", "+", "-", "@" no início). */

@@ -17,6 +17,7 @@ const HINT: Record<NoticeType, string> = {
   dispute: 'Quando alguém contesta um gasto da casa que você pagou',
   installment: 'Quando a última parcela de uma compra cai neste mês',
   receivable: 'Do dia 1º ao 5: lembrete de mandar o resumo para quem você pagou gastos',
+  income: 'Entradas que se repetem sem estar cadastradas, ou cadastradas que pararam de entrar',
 }
 
 /** Ajustes › Aparência e avisos: tema, letra, ocultar valores, um interruptor por tipo de aviso e lembretes no celular. */

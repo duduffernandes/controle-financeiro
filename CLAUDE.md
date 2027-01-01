@@ -206,7 +206,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Entradas previstas: `financas.income_plans` (pessoal, mesmas políticas de `accounts`, conta do mesmo dono por trigger).
   Regras em `src/domain/incomePlans.ts` (sugestão: mesma origem em ≥ 2 meses, dias até 4 de distância, ≥ R$ 50, "varia" se
   > 5%; recebida = até 7 dias do dia previsto, mesma origem ou valor até 30%). Com alguma cadastrada, o saldo previsto usa elas
-  (`plannedIncomeRest`); sem nenhuma, a média. Entram na cópia de dados e no "Excluir meus dados".
+  (`plannedIncomeRest`); sem nenhuma, as que se repetem (veja "Entradas que se repetem"). Entram na cópia de dados e no "Excluir meus dados".
 - `user_preferences.dismissed` (≤ 200 chaves de 1–80): sugestões dispensadas ("Agora não"): `income:<merchant>|<dia>`,
   `bill:<merchant>`. Criar a partir da sugestão também a dispensa.
 - "O saldo pode não cobrir" (`src/domain/cashflow.ts`, `personalShortfall`): 35 dias, entrada antes de saída no mesmo dia,
@@ -423,6 +423,24 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Produção: migração aplicada em 31/12/26; as pessoas reais foram criadas direto no banco (nunca no repositório).
 - "Últimos 12 meses" mostra também quanto a pessoa PAGOU por mês (2º gráfico, verde). Pessoa arquivada que ainda deve
   continua no A receber com o selo "Arquivada".
+
+## Entradas que se repetem e Reembolso (02/01/27)
+
+- Spec `docs/superpowers/specs/2027-01-02-entradas-previstas-reembolso-design.md`. Tudo num hook só: `useIncomeOutlook`
+  (`src/data/incomeOutlook.ts`), usado por `homeMoney`, Planejamento → Entradas e sino.
+- `suggestIncomePlans(..., { today, excludeNames })`: todo o histórico, ≥ 2 meses, dias até 4 (com virada de mês); fora
+  `needs_review`, entradas em categoria de GASTO, `NOT_INCOME` (resgate/aplicação/invest/rendimento/CDB/tesouro/poupança na
+  descrição ou na categoria), Pix com o próprio nome ou nome de pessoa do A receber (palavra inteira), < R$ 50 e faixa sem
+  ocorrência há mais de 62 dias (`STOPPED_DAYS`). Valor = o do meio dos últimos 3; "varia" se algum dos últimos 6 difere > 5%.
+- Saldo previsto: cadastradas; sem nenhuma, `plansFromSuggestions` (ids `sug:`). **Nunca a média de todas as entradas**
+  (somava resgates, Pix entre contas e reembolsos). "O saldo pode não cobrir" continua só com cadastradas (o servidor usa a mesma regra).
+- `stoppedPlans`: cadastrada ativa, criada antes do dia 1º de 2 meses atrás e sem recebimento nos 2 meses anteriores nem no atual →
+  painel "Parou?" (Arquivar / Continua = `dismissed` `entrada-parou:<id8>|<aaaa-mm>`) e aviso `income` no sino (risco);
+  sugestões não cadastradas = aviso `income` bom. Link `/planejar?aba=entradas`.
+- `refund` se chama **Reembolso** na tela (antes "Estorno"). Importação: entrada com categoria de GASTO (regra ou histórico) vira
+  `refund`. A revisar (grupos de entrada, só da conta): "Isto é reembolso de um gasto" (`reclassifyPatch` `to: 'refund'`; já abre
+  sozinho se a entrada estava numa categoria de gasto) e "Isto é recebimento de uma pessoa" (`to: 'settlement'`, `direction in`).
+  Com "Lembrar", a regra do reembolso guarda só a categoria de gasto (a importação faz virar reembolso).
 
 ## Lembretes no celular (Web Push)
 

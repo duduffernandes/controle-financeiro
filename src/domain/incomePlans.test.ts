@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { expectedIncomeEvents, receivedPlans, suggestIncomePlans, type IncomePlan } from './incomePlans'
+import { expectedIncomeEvents, plansFromSuggestions, receivedPlans, stoppedPlans, suggestIncomePlans, type IncomePlan } from './incomePlans'
 
 const inc = (date: string, amountCents: number, description = 'REMUNERACAO/SALARIO') => ({ date, amountCents, description })
 const plan = (p: Partial<IncomePlan>): IncomePlan => ({ id: 'p1', description: 'Salário', amountCents: 500000, varies: false, day: 5, archived: false, ...p })
@@ -51,5 +51,54 @@ describe('sugestão já cadastrada com outro nome', () => {
     const rows = [inc('2026-11-05', 500000), inc('2026-12-05', 500000)]
     expect(suggestIncomePlans(rows, [plan({ description: 'Salário', day: 5, amountCents: 520000 })], new Set())).toEqual([])
     expect(suggestIncomePlans(rows, [plan({ description: 'Aluguel', day: 5, amountCents: 90000 })], new Set())).toHaveLength(1)
+  })
+})
+
+describe('sugestão de entradas: o que fica de fora e o valor (02/01/27)', () => {
+  const sal = (date: string, v: number) => inc(date, v)
+  it('valor = o do meio dos últimos 3; "varia" se algum dos últimos passa de 5%', () => {
+    const s = suggestIncomePlans([sal('2026-09-15', 400000), sal('2026-10-15', 900000), sal('2026-11-15', 460000), sal('2026-12-15', 450000)], [], new Set())
+    expect(s[0]?.amountCents).toBe(460000)
+    expect(s[0]?.varies).toBe(true)
+  })
+  it('parou: sem ocorrência há mais de 2 meses não sugere', () => {
+    const rows = [sal('2026-04-13', 400000), sal('2026-05-13', 400000)]
+    expect(suggestIncomePlans(rows, [], new Set(), { today: '2027-01-02' })).toEqual([])
+    expect(suggestIncomePlans([sal('2026-11-13', 400000), sal('2026-12-13', 400000)], [], new Set(), { today: '2027-01-02' })).toHaveLength(1)
+  })
+  it('fica de fora: a revisar, categoria de gasto, resgate/investimento/rendimento e Pix do próprio nome ou de pessoas', () => {
+    const two = (description: string, extra: object = {}) => [
+      { ...inc('2026-11-10', 300000, description), ...extra }, { ...inc('2026-12-10', 300000, description), ...extra }]
+    const opts = { today: '2027-01-02', excludeNames: ['Fulano', 'Beltrana Silva'] }
+    expect(suggestIncomePlans(two('FREELA EXEMPLO', { needsReview: true }), [], new Set(), opts)).toEqual([])
+    expect(suggestIncomePlans(two('PIX TRANSF EXEMPLO', { categoryKind: 'expense' }), [], new Set(), opts)).toEqual([])
+    expect(suggestIncomePlans(two('CDB EXEMPLO', { categoryName: 'Resgate de investimento' }), [], new Set(), opts)).toEqual([])
+    expect(suggestIncomePlans(two('RESGATE CDB EXEMPLO'), [], new Set(), opts)).toEqual([])
+    expect(suggestIncomePlans(two('PIX TRANSF FULANO 10/12'), [], new Set(), opts)).toEqual([])
+    expect(suggestIncomePlans(two('PIX TRANSF BELTRANA'), [], new Set(), opts)).toEqual([])
+    expect(suggestIncomePlans(two('PIX TRANSF FULANINHA'), [], new Set(), opts)).toHaveLength(1)
+  })
+  it('dia 30 e dia 1º contam como perto (virada do mês)', () => {
+    const s = suggestIncomePlans([sal('2026-10-30', 500000), sal('2026-12-01', 500000)], [], new Set())
+    expect(s).toHaveLength(1)
+  })
+})
+
+describe('entrada cadastrada que parou', () => {
+  it('criada antes, sem receber nos 2 meses anteriores nem no atual: parou', () => {
+    const p = plan({ id: 'a', day: 15, description: 'REMUNERACAO/SALARIO' })
+    const created = new Map([['a', '2026-06-01']])
+    expect(stoppedPlans([p], [inc('2026-10-15', 500000)], '2027-01-02', created)).toEqual(['a'])
+    expect(stoppedPlans([p], [inc('2026-11-15', 500000)], '2027-01-02', created)).toEqual([])
+    // Nova (criada há pouco) ainda não tem como ter parado
+    expect(stoppedPlans([p], [], '2027-01-02', new Map([['a', '2026-12-01']]))).toEqual([])
+    expect(stoppedPlans([{ ...p, archived: true }], [], '2027-01-02', created)).toEqual([])
+  })
+})
+
+describe('entradas que se repetem viram previstas quando nada foi cadastrado', () => {
+  it('cada sugestão vira uma entrada prevista', () => {
+    const s = suggestIncomePlans([inc('2026-11-15', 400000), inc('2026-12-15', 400000)], [], new Set())
+    expect(plansFromSuggestions(s)).toEqual([{ id: 'sug:income:remuneracao salario|15', description: 'REMUNERACAO/SALARIO', amountCents: 400000, varies: false, day: 15, archived: false }])
   })
 })

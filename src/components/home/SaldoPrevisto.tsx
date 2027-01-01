@@ -8,7 +8,7 @@ import type { VsAverage } from '../../domain/dashboard'
 import type { Cents } from '../../lib/money'
 
 /** Saldo previsto para o fim do mês (mês atual, estimativa) ou saldo no fim do mês (mês passado, real). */
-export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projected, monthName, endDay, vs, isCurrent, usesPlans = false, alwaysOpen = false }: {
+export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projected, monthName, endDay, vs, isCurrent, usesPlans = false, repeating = 0, alwaysOpen = false }: {
   balance: Cents; expectedIncome: Cents; bills: Cents; invoices: Cents; projected: Cents; monthName: string
   /** "31/12" */
   endDay: string
@@ -16,6 +16,8 @@ export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projec
   isCurrent: boolean
   /** A receita vem das entradas previstas (Planejar → Entradas), não da média */
   usesPlans?: boolean
+  /** Sem entrada cadastrada: quantas entradas que se repetem entraram na conta */
+  repeating?: number
   /** Dentro da janela "Ver detalhes": já aberto, sem o botão */
   alwaysOpen?: boolean
 }) {
@@ -38,13 +40,15 @@ export function SaldoPrevisto({ balance, expectedIncome, bills, invoices, projec
       {isCurrent && !alwaysOpen && <DetailsToggle open={open} onToggle={() => setOpen(!open)} what="do saldo previsto" controls="saldo-previsto-detalhes" />}
       {isCurrent && open && <div id="saldo-previsto-detalhes" className="flex flex-col gap-2">
       <p className="text-xs text-muted">
-        Estimativa para o fim de {monthName.toLowerCase()}, {usesPlans ? 'com as suas entradas previstas.' : 'com base na sua média de receitas.'}{' '}
+        Estimativa para o fim de {monthName.toLowerCase()}, {usesPlans ? 'com as suas entradas previstas.'
+          : repeating > 0 ? `com ${repeating === 1 ? 'a entrada que se repete' : `as ${repeating} entradas que se repetem`} todo mês (resgates, transferências e reembolsos ficam fora).`
+            : 'sem entradas: nenhuma se repete todo mês ainda.'}{' '}
         <Link to="/planejar?aba=entradas" className="font-semibold text-brand underline-offset-2 hover:underline">{usesPlans ? 'Ver entradas' : 'Cadastrar entradas previstas'}</Link>
       </p>
       {vs.average !== null && <p className="text-xs text-muted">Média do saldo no fim dos {vs.periods} {vs.periods === 1 ? 'mês anterior' : 'meses anteriores'} com dados: <Money cents={vs.average} />.</p>}
       <ul className="divide-y divide-line text-sm">
         {line('Saldo hoje (conta corrente)', balance, '')}
-        {line(usesPlans ? 'Entradas previstas que faltam' : 'Receita que ainda costuma entrar', expectedIncome, '+')}
+        {line(usesPlans ? 'Entradas previstas que faltam' : 'Entradas que se repetem e faltam', expectedIncome, '+')}
         {line('Contas até o fim do mês', bills, '−')}
         {line('Faturas que vencem no mês', invoices, '−')}
       </ul>
