@@ -19,3 +19,10 @@ export function monthLabel(ym: YearMonth): string {
   const name = NAMES[m - 1] ?? ''
   return `${name.charAt(0).toUpperCase()}${name.slice(1)} de ${y}`
 }
+
+/** "Jan/27": mês curto para telas estreitas (o nome completo vai para o leitor de tela). */
+export function shortMonth(ym: YearMonth): string {
+  const [y, m] = ym.split('-').map(Number) as [number, number]
+  const name = NAMES[m - 1] ?? ''
+  return `${name.charAt(0).toUpperCase()}${name.slice(1, 3)}/${String(y % 100).padStart(2, '0')}`
+}

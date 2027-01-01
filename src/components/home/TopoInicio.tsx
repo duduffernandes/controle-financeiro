@@ -4,7 +4,7 @@ import { useHomePrefs } from '../../data/homePrefs'
 import { useWeather } from '../../data/weather'
 import type { useHomeMoney } from '../../data/homeMoney'
 import { greetingInSaoPaulo, longDateBR } from '../../lib/dates'
-import { monthOf, shiftMonth, monthLabel } from '../../lib/months'
+import { monthOf, shiftMonth, monthLabel, shortMonth } from '../../lib/months'
 import { usePrefs } from '../../lib/PrefsContext'
 import { useAnalise } from '../analise/useAnalise'
 import { Icon } from '../icons'
@@ -45,23 +45,27 @@ export function TopoInicio({ name, meId, today, month, onMonth, money, loading }
           </p>
         </div>
         <div role="toolbar" aria-label="Mês e média do Início" className="flex flex-wrap items-center gap-2">
-          <div className="flex min-w-0 flex-wrap items-center rounded-3xl bg-card p-1 shadow-[var(--shadow-soft)] sm:rounded-full">
-            <div className="flex items-center gap-1 px-2">
+          {/* Celular: Mês, Comparar com e Personalizar numa linha só (textos curtos; o nome completo fica para o leitor de tela) */}
+          <div className="flex w-full min-w-0 items-center justify-between rounded-full bg-card p-1 shadow-[var(--shadow-soft)] sm:w-auto sm:justify-start">
+            <div className="flex min-w-0 items-center sm:gap-1 sm:px-2">
               <button type="button" onClick={() => onMonth(shiftMonth(month, -1))} aria-label="Mês anterior" className="grid size-11 place-items-center rounded-full text-muted hover:bg-card2">
                 <Icon name="chevronLeft" size={18} />
               </button>
               <span className="flex flex-col leading-tight">
                 <span className="text-xs font-semibold text-muted">Mês</span>
-                <span className="min-w-32 text-sm font-bold" aria-live="polite">{monthLabel(month)}</span>
+                <span className="text-sm font-bold sm:min-w-32" aria-live="polite">
+                  <span aria-hidden="true" className="sm:hidden">{shortMonth(month)}</span>
+                  <span className="max-sm:sr-only">{monthLabel(month)}</span>
+                </span>
               </span>
               <button type="button" onClick={() => onMonth(shiftMonth(month, 1))} aria-label="Próximo mês" disabled={isCurrent}
                 className="grid size-11 place-items-center rounded-full text-muted hover:bg-card2 disabled:opacity-40">
                 <Icon name="chevronRight" size={18} />
               </button>
             </div>
-            <span aria-hidden="true" className="hidden h-8 w-px bg-line sm:block" />
+            <span aria-hidden="true" className="h-8 w-px shrink-0 bg-line" />
             <MediaTopo />
-            <span aria-hidden="true" className="hidden h-8 w-px bg-line sm:block" />
+            <span aria-hidden="true" className="h-8 w-px shrink-0 bg-line" />
             <Personalizar />
           </div>
           {!isCurrent && (
@@ -78,11 +82,11 @@ export function TopoInicio({ name, meId, today, month, onMonth, money, loading }
 }
 
 /** Um número do topo; tocar em qualquer lugar da caixa abre a tela com os detalhes (`to`). */
-function Num({ label, children, tone, wide, to, goLabel }: { label: string; children: ReactNode; tone?: 'ok' | 'warn' | 'bad' | undefined; wide?: boolean; to: string; goLabel: string }) {
+function Num({ label, short, children, tone, wide, to, goLabel }: { label: string; short?: string; children: ReactNode; tone?: 'ok' | 'warn' | 'bad' | undefined; wide?: boolean; to: string; goLabel: string }) {
   const color = tone === 'ok' ? 'text-ok' : tone === 'warn' ? 'text-warn' : tone === 'bad' ? 'text-bad' : 'text-ink'
   return (
-    <div className={`@container relative flex min-w-0 flex-col gap-1 rounded-2xl bg-card/90 px-3.5 py-2.5 hover:bg-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand ${wide ? 'col-span-2 lg:col-span-1' : ''}`}>
-      <dt className="text-xs text-muted">{label}</dt>
+    <div className={`@container relative flex min-w-0 flex-col gap-1 rounded-2xl bg-card/90 px-3.5 py-2.5 hover:bg-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand ${wide ? 'col-span-2 sm:col-span-1' : ''}`}>
+      <dt className="text-xs text-muted">{short ? <><span aria-hidden="true" className="sm:hidden">{short}</span><span className="max-sm:sr-only">{label}</span></> : label}</dt>
       <dd className={`num whitespace-nowrap text-[clamp(0.8rem,9cqi,1.05rem)] font-extrabold ${color}`}>
         <Link to={to} className="outline-none after:absolute after:inset-0 after:rounded-2xl">
           {children}<span className="sr-only"> · {goLabel}</span>
@@ -104,10 +108,10 @@ function Numeros({ meId, today, month, isCurrent, money }: { meId: string; today
       <Num label={isCurrent ? 'Saldo nas contas' : 'Saldo no fim do mês'} to="/contas" goLabel="ver as contas"><Money cents={money.bank} /></Num>
       {isCurrent && <Num label="Faturas em aberto" tone={invoices > 0 ? 'warn' : undefined} to="/contas?aba=cartoes" goLabel="ver os cartões"><Money cents={invoices} /></Num>}
       {isCurrent && <Num label="Livre após faturas" tone={money.available < 0 ? 'bad' : 'ok'} to="/contas" goLabel="ver as contas"><Money cents={money.available} /></Num>}
-      <Num label="Gastos do mês × média" wide to="/analise" goLabel="ver a análise" tone={vs === null || Math.abs(vs.pct) <= 5 ? undefined : vs.pct > 0 ? 'bad' : 'ok'}>
+      <Num label="Gastos do mês × média" short="Gastos × média" to="/analise" goLabel="ver a análise" tone={vs === null || Math.abs(vs.pct) <= 5 ? undefined : vs.pct > 0 ? 'bad' : 'ok'}>
         {vs === null ? <span className="text-sm font-semibold text-muted">Sem média ainda</span>
           : Math.abs(vs.pct) <= 5 ? <>Dentro da média</>
-            : <>{vs.pct > 0 ? '+' : '−'}{Math.abs(vs.pct)}% <span className="text-xs font-bold">· <Money cents={Math.abs(vs.diff)} /> {vs.diff > 0 ? 'acima' : 'abaixo'}</span></>}
+            : <>{vs.pct > 0 ? '+' : '−'}{Math.abs(vs.pct)}% <span className="block text-xs font-bold sm:inline"><span aria-hidden="true" className="max-sm:hidden">· </span><Money cents={Math.abs(vs.diff)} /> {vs.diff > 0 ? 'acima' : 'abaixo'}</span></>}
       </Num>
     </dl>
   )

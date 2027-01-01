@@ -14,9 +14,9 @@ export function MediaTopo() {
   return (
     <>
       <button type="button" onClick={() => ref.current?.showModal()}
-        className="flex min-h-11 flex-col items-start justify-center rounded-full px-4 text-left leading-tight transition hover:bg-card2 active:scale-[.97]">
+        className="flex min-h-11 shrink-0 flex-col items-start justify-center rounded-full px-3 text-left leading-tight transition hover:bg-card2 active:scale-[.97] sm:px-4">
         <span className="text-xs font-semibold text-muted">Comparar com</span>
-        <span className="flex items-center gap-1 text-sm font-bold text-ink">Média de {meses(n)}<Icon name="chevronDown" size={14} /></span>
+        <span className="flex items-center gap-1 whitespace-nowrap text-sm font-bold text-ink"><span className="max-sm:sr-only">Média de </span>{meses(n)}<Icon name="chevronDown" size={14} /></span>
         <span className="sr-only"> (mudar os meses usados nas médias)</span>
       </button>
       <dialog ref={ref} aria-labelledby={`${id}-t`}
