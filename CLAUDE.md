@@ -313,6 +313,15 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   contas" (só lançamentos da CONTA; `reclassifyPatch` em `src/domain/reclassify.ts`; cartão sugerido pelos 4 últimos dígitos,
   `cardFromDescription`; com "Lembrar" a regra guarda o tipo). "Isto é resgate de investimento" = entrada na categoria "Resgate…"
   (cria "Resgate de investimento" se faltar), porque a aplicação contou como gasto.
+  Agilidade (01/01/27, `tests/e2e/agilidade.spec.ts`): "Desfazer" no aviso depois de salvar/reclassificar no A revisar (volta cada
+  lançamento como estava e apaga a regra que acabou de nascer — `useDeleteRuleByPattern` — ou volta a regra que mudou); teclado no
+  computador (1/2/3 = categoria da loja destacada, Enter salva; ignorado em campos e janelas); `?lote=<id>` no A revisar (botão do fim
+  da importação) mostra só aquela importação. Barra/menu: número de pendências em Lançamentos (só os MEUS `needs_review`; leitor de tela
+  ouve "(N a revisar)"). Topo do Início: cada número é um link (contas, cartões, análise). Lançamento: "Duplicar" (`/novo?de=<id>`,
+  só meus, data de hoje) e, ao trocar a categoria, "Sempre usar esta categoria para <loja>" (upsert só de padrão + categoria:
+  a regra existente mantém nome/pessoa/Pessoal-Casa). Telas lembram aba/filtros do endereço ao voltar pelo menu
+  (`src/lib/navMemory.ts`, SÓ na memória; não guarda mês, janelas, lote nem `?de=`; tocar na tela atual limpa; `clearLocalData` esquece);
+  os filtros dos Lançamentos também, exceto quando se chega por atalho (categoria, cartão, lote, parcelados).
   Recorrentes: `src/domain/recurring.ts` (`detectRecurring`: gasto sem parcela, ≥ 3 meses seguidos nos últimos 6, uma cobrança por mês,
   ±35% da mediana; selos aumentou/varia/parou?/conta fixa/parecido). "Não é recorrente" grava `dismissed` `rec-nao:<loja>`; "Marcar como
   cancelada" grava `rec-cancelada:<aaaa-mm>:<loja>` (volta se cobrar de novo depois); "Virar conta fixa" abre o `BillForm` preenchido.

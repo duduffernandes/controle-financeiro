@@ -34,6 +34,7 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 ## 4. Início
 
 - No topo: a saudação, a data e o clima (escolha a cidade em Ajustes → Perfil; só o nome da cidade sai do aparelho).
+- Os 4 números do topo (saldo, faturas, livre após faturas, gastos × média) são atalhos: toque para ver os detalhes.
 - **Alertas:** o que precisa de atenção agora (conta atrasada, fatura para importar, "o saldo pode não cobrir"…).
   Tocar num alerta leva à tela certa e o marca como visto.
 - Linhas de caixas: **contas** (saldo, livre após faturas, previsto para o fim do mês), **faturas**, **análise** do mês,
@@ -59,6 +60,16 @@ Tocar numa barra abre os lançamentos daquele mês. Comparar põe dois meses (ou
 - **Deslizar (celular):** para a esquerda mostra **Casa/Pessoal** e **Já revisei**.
 - **A revisar:** o que veio sem categoria, agrupado por loja. Escolha a categoria uma vez, marque "Lembrar para as
   próximas compras aqui" e as próximas importações já vêm certas.
+  - **Ver os N** mostra cada lançamento com data, conta ou cartão e valor (e o menor, o maior e a média). Desmarque o que
+    não for igual aos outros: ele fica no A revisar. **Abrir ›** abre um só.
+  - Não é gasto? **Isto é pagamento de fatura** (o cartão vem sugerido pelos 4 últimos dígitos) ou **Isto é transferência
+    entre minhas contas**. Não é receita comum? **Isto é resgate de investimento**. Só lançamentos da conta mudam.
+  - Errou? O aviso depois de salvar tem **Desfazer** por alguns segundos.
+  - No computador: teclas **1, 2, 3** escolhem a categoria da loja destacada e **Enter** salva.
+- **Número em Lançamentos** (barra de baixo e menu): quantos faltam revisar.
+- **Duplicar** (dentro do lançamento): cria um igual com a data de hoje. Ao trocar a categoria de um lançamento, marque
+  **Sempre usar esta categoria…** para as próximas importações.
+- As telas lembram a aba e os filtros quando você volta pelo menu (até sair do app). Tocar de novo na tela limpa.
 - **Recorrentes:** cobranças que se repetem todo mês (assinaturas, contas). Dá para marcar "Não é recorrente",
   "Marcar como cancelada" ou "Virar conta fixa".
 - **Investimentos** entram como gasto no grupo "Investimentos" (o valor investido é acompanhado em outro app); resgate é entrada.

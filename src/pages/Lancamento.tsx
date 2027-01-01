@@ -52,15 +52,25 @@ export function Lancamento() {
   const otherOwner = readable[0]?.id ?? null
   const others = useTransactions(editing ? otherOwner : null)
   const existing = editing ? [...(mine.data ?? []), ...(others.data ?? [])].find((t) => t.id === id) ?? null : null
+  // "/novo?de=<id>" = Duplicar: só lançamentos MEUS servem de modelo
+  const [search] = useSearchParams()
+  const fromId = editing ? null : search.get('de')
+  const template = fromId ? (mine.data ?? []).find((t) => t.id === fromId) ?? null : null
 
+  if (fromId && mine.isPending) return <p aria-live="polite">Carregando…</p>
   if (editing && (mine.isPending || (otherOwner !== null && others.isPending))) return <p aria-live="polite">Carregando…</p>
   if (editing && !existing) return <Notice tone="warn">Lançamento não encontrado ou sem permissão para ver.</Notice>
-  return <LancamentoForm key={existing?.id ?? 'novo'} existing={existing} history={mine.data ?? []} />
+  return <LancamentoForm key={existing?.id ?? `novo-${template?.id ?? ''}`} existing={existing} template={template} history={mine.data ?? []} />
 }
 
 /** Formulário do lançamento. Na tela própria (`/novo`, `/lancamentos/:id`) ou na janela da lista (`onDone`). */
-export function LancamentoForm({ existing, history: historyRows, onDone }: { existing: TxRow | null; history: TxRow[]; onDone?: () => void }) {
+export function LancamentoForm({ existing, history: historyRows, onDone, template = null }: {
+  existing: TxRow | null; history: TxRow[]; onDone?: () => void
+  /** "Duplicar": começa com os dados de outro lançamento (data de hoje, sem parcela). */
+  template?: TxRow | null | undefined
+}) {
   const editing = existing !== null
+  const seed = existing ?? template
   const navigate = useNavigate()
   const done = () => { if (onDone) onDone(); else void navigate('/lancamentos') }
   const toast = useToast()
@@ -70,29 +80,31 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
   const cards = useCards(ownerId)
   const categories = useCategories()
 
-  const [kind, setKind] = useState<TxKind>(existing?.kind ?? 'expense')
-  const [amountText, setAmountText] = useState(existing ? formatCents(existing.amount_cents).replace('R$ ', '') : '')
-  const [description, setDescription] = useState(existing?.description ?? '')
+  const [kind, setKind] = useState<TxKind>(seed?.kind ?? 'expense')
+  const [amountText, setAmountText] = useState(seed ? formatCents(seed.amount_cents).replace('R$ ', '') : '')
+  const [description, setDescription] = useState(seed?.description ?? '')
   // Detalhamento: o que foi a compra, sem mudar o nome que veio do cartão ou do extrato (campo `notes`)
-  const [detail, setDetail] = useState(existing?.notes ?? '')
+  const [detail, setDetail] = useState(seed?.notes ?? '')
   // undefined = a pessoa ainda não escolheu: usa a sugestão do histórico.
   // "+ Lançar gasto da casa" abre o Novo lançamento já em Casa (`/novo?casa=1`)
   const [search] = useSearchParams()
-  const [scopeChoice, setScope] = useState<Scope | undefined>(existing?.scope ?? (search.get('casa') === '1' ? 'household' : undefined))
+  const [scopeChoice, setScope] = useState<Scope | undefined>(seed?.scope ?? (search.get('casa') === '1' ? 'household' : undefined))
   const [sourceChoice, setSource] = useState<string | undefined>(
-    existing ? (existing.card_id ? `card:${existing.card_id}` : `account:${existing.account_id ?? ''}`) : undefined,
+    seed ? (seed.card_id ? `card:${seed.card_id}` : `account:${seed.account_id ?? ''}`) : undefined,
   )
-  const [categoryChoice, setCategoryId] = useState<string | null | undefined>(existing ? existing.category_id : undefined)
-  const [paymentAccount, setPaymentAccount] = useState(existing?.kind === 'card_payment' ? existing.account_id ?? '' : '')
-  const [transferTo, setTransferTo] = useState(existing?.transfer_account_id ?? '')
-  const [direction, setDirection] = useState<Direction>(existing?.direction ?? 'out')
+  const [categoryChoice, setCategoryId] = useState<string | null | undefined>(seed ? seed.category_id : undefined)
+  const [paymentAccount, setPaymentAccount] = useState(seed?.kind === 'card_payment' ? seed.account_id ?? '' : '')
+  const [transferTo, setTransferTo] = useState(seed?.transfer_account_id ?? '')
+  const [direction, setDirection] = useState<Direction>(seed?.direction ?? 'out')
   const [date, setDate] = useState(existing?.date ?? todayInSaoPaulo())
   const [installments, setInstallments] = useState('1')
-  const [dequem, setDequem] = useState<DeQuemValue>({ personId: existing?.person_id ?? null, personCents: existing?.person_cents ?? null })
+  const [dequem, setDequem] = useState<DeQuemValue>({ personId: seed?.person_id ?? null, personCents: seed?.person_cents ?? null })
   const [rememberPerson, setRememberPerson] = useState(false)
+  // Trocou a categoria de um lançamento meu: oferece "Sempre assim nesta loja" (regra), sem ir em Ajustes
+  const [rememberCat, setRememberCat] = useState(false)
   const people = usePeople(ownerId)
   const saveRule = useSaveRule()
-  const [outsideAverage, setOutsideAverage] = useState(existing?.outside_average ?? false)
+  const [outsideAverage, setOutsideAverage] = useState(seed?.outside_average ?? false)
   const [error, setError] = useState<string | null>(null)
   const amountRef = useRef<HTMLInputElement>(null)
 
@@ -132,6 +144,8 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
   }
   const scope: Scope = scopeChoice ?? (canBeHousehold ? suggestion.scope ?? 'personal' : 'personal')
   const categoryId = categoryChoice !== undefined ? categoryChoice : usesCategory ? suggestion.categoryId : null
+  const offerCatRule = editing && existing !== null && existing.owner_id === meId && usesCategory && categoryId !== null
+    && categoryId !== existing.category_id && merchantKey(description) !== ''
   const suggestedSource = suggestion.source && (allowsCard || suggestion.source.startsWith('account:')) ? suggestion.source : null
   const source = sourceChoice ?? suggestedSource ?? (activeAccounts[0] ? `account:${activeAccounts[0].id}` : '')
 
@@ -182,6 +196,11 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
     const base = buildBase()
     if (!base) return setError(kind === 'transfer' ? 'Escolha a conta de origem e uma de destino diferente.' : 'Escolha a conta ou o cartão.')
     if (base.person_cents != null && base.person_cents > amount) return setError(`A parte da pessoa é no máximo ${formatCents(amount)}.`)
+    if (rememberCat && offerCatRule && base.category_id) {
+      // Só o padrão e a categoria: uma regra que já exista guarda o nome, a pessoa e o Pessoal/Casa dela
+      const pattern = merchantKey(base.description)
+      if (pattern) saveRule.mutate({ pattern, category_id: base.category_id })
+    }
     if (rememberPerson && base.person_id && !base.person_cents) {
       const pattern = merchantKey(base.description)
       if (pattern) saveRule.mutate({ pattern, category_id: base.category_id, scope: 'personal', kind: null, person_id: base.person_id })
@@ -243,6 +262,7 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
   return (
     <form onSubmit={onSubmit} className="flex min-w-0 flex-col gap-5" noValidate>
       {!onDone && <h1 className="text-3xl font-extrabold tracking-tight">{editing ? 'Editar lançamento' : 'Novo lançamento'}</h1>}
+      {template && !editing && <p className="rounded-2xl bg-card2 px-4 py-2 text-sm">Cópia de “{template.description}”, com a data de hoje. Confira e salve.</p>}
       {readOnly && <Notice tone="info">Você pode ver este lançamento, mas não editar.</Notice>}
 
       <fieldset disabled={readOnly} className="flex min-w-0 flex-col gap-5">
@@ -354,6 +374,12 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
         {usesCategory && (
           <CategoryPicker categories={categories.data ?? []} kind={catKind} value={categoryId} onChange={setCategoryId} />
         )}
+        {offerCatRule && (
+          <label className="-mt-2 flex min-h-11 items-center gap-3 text-sm">
+            <input type="checkbox" className="h-5 w-5" checked={rememberCat} onChange={(e) => setRememberCat(e.target.checked)} />
+            Sempre usar esta categoria para “{merchantKey(description)}” nas próximas importações
+          </label>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Data" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
@@ -387,6 +413,9 @@ export function LancamentoForm({ existing, history: historyRows, onDone }: { exi
           <Button type="button" variant="ghost" onClick={() => { if (onDone) onDone(); else void navigate(-1) }}>Cancelar</Button>
           {editing && (
             <>
+              {existing && existing.owner_id === meId && ['expense', 'income', 'refund'].includes(existing.kind) && (
+                <Button type="button" variant="secondary" onClick={() => { onDone?.(); void navigate(`/novo?de=${existing.id}`) }}>Duplicar</Button>
+              )}
               <Button type="button" variant="secondary" onClick={() => void onDelete(false)}>Excluir</Button>
               {existing?.installment_group_id && (
                 <Button type="button" variant="secondary" onClick={() => void onDelete(true)}>Excluir todas as parcelas</Button>

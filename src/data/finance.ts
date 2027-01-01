@@ -455,7 +455,7 @@ export function useSaveTemplate() {
 export function useSaveRule() {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (r: { pattern: string; category_id: string | null; scope: 'personal' | 'household' | null; kind?: RuleKind | null; person_id?: string | null; rename_to?: string | null }) => {
+    mutationFn: async (r: { pattern: string; category_id: string | null; scope?: 'personal' | 'household' | null; kind?: RuleKind | null; person_id?: string | null; rename_to?: string | null }) => {
       const { error } = await supabase.from('category_rules').upsert(r, { onConflict: 'owner_id,pattern' })
       fail(error)
     },
@@ -497,6 +497,18 @@ export function useDeleteRule() {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('category_rules').delete().eq('id', id)
+      fail(error)
+    },
+    onSettled: () => qc.invalidateQueries({ queryKey: ['category_rules'] }),
+  })
+}
+
+/** "Desfazer" do A revisar: apaga a regra que acabou de ser criada (pelo padrão, da própria pessoa). */
+export function useDeleteRuleByPattern() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ ownerId, pattern }: { ownerId: string; pattern: string }) => {
+      const { error } = await supabase.from('category_rules').delete().eq('owner_id', ownerId).eq('pattern', pattern)
       fail(error)
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['category_rules'] }),

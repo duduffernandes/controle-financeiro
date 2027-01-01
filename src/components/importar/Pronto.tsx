@@ -39,7 +39,7 @@ export function Pronto({ done, sourceName, onAgain, onUndo, undoing, wide }: {
         <Tile label="Casa">{d.household}</Tile>
       </dl>
       <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:justify-center">
-        {d.noCategory > 0 && <Link to="/lancamentos?aba=revisar" className={`${link} bg-brand text-brand-ink`}>Revisar os {d.noCategory} sem categoria ›</Link>}
+        {d.noCategory > 0 && <Link to={`/lancamentos?aba=revisar&lote=${d.batchId}`} className={`${link} bg-brand text-brand-ink`}>Revisar os {d.noCategory} sem categoria ›</Link>}
         <Link to="/lancamentos" className={`${link} ${d.noCategory > 0 ? 'bg-card2 text-ink' : 'bg-brand text-brand-ink'}`}>Ver lançamentos</Link>
         <Button variant="secondary" onClick={onAgain}>Importar outro arquivo</Button>
       </div>

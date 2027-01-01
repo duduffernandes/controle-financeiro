@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { useHomePrefs } from '../../data/homePrefs'
 import { useWeather } from '../../data/weather'
 import type { useHomeMoney } from '../../data/homeMoney'
@@ -76,12 +77,17 @@ export function TopoInicio({ name, meId, today, month, onMonth, money, loading }
   )
 }
 
-function Num({ label, children, tone, wide }: { label: string; children: ReactNode; tone?: 'ok' | 'warn' | 'bad' | undefined; wide?: boolean }) {
+/** Um número do topo; tocar em qualquer lugar da caixa abre a tela com os detalhes (`to`). */
+function Num({ label, children, tone, wide, to, goLabel }: { label: string; children: ReactNode; tone?: 'ok' | 'warn' | 'bad' | undefined; wide?: boolean; to: string; goLabel: string }) {
   const color = tone === 'ok' ? 'text-ok' : tone === 'warn' ? 'text-warn' : tone === 'bad' ? 'text-bad' : 'text-ink'
   return (
-    <div className={`@container flex min-w-0 flex-col gap-1 rounded-2xl bg-card/90 px-3.5 py-2.5 ${wide ? 'col-span-2 lg:col-span-1' : ''}`}>
+    <div className={`@container relative flex min-w-0 flex-col gap-1 rounded-2xl bg-card/90 px-3.5 py-2.5 hover:bg-card has-[a:focus-visible]:ring-2 has-[a:focus-visible]:ring-brand ${wide ? 'col-span-2 lg:col-span-1' : ''}`}>
       <dt className="text-xs text-muted">{label}</dt>
-      <dd className={`num whitespace-nowrap text-[clamp(0.8rem,9cqi,1.05rem)] font-extrabold ${color}`}>{children}</dd>
+      <dd className={`num whitespace-nowrap text-[clamp(0.8rem,9cqi,1.05rem)] font-extrabold ${color}`}>
+        <Link to={to} className="outline-none after:absolute after:inset-0 after:rounded-2xl">
+          {children}<span className="sr-only"> · {goLabel}</span>
+        </Link>
+      </dd>
     </div>
   )
 }
@@ -95,10 +101,10 @@ function Numeros({ meId, today, month, isCurrent, money }: { meId: string; today
   const vs = c && c.status === 'ok' && c.average > 0 ? { pct: Math.round(((c.current - c.average) / c.average) * 100), diff: c.current - c.average } : null
   return (
     <dl className="relative mt-4 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-      <Num label={isCurrent ? 'Saldo nas contas' : 'Saldo no fim do mês'}><Money cents={money.bank} /></Num>
-      {isCurrent && <Num label="Faturas em aberto" tone={invoices > 0 ? 'warn' : undefined}><Money cents={invoices} /></Num>}
-      {isCurrent && <Num label="Livre após faturas" tone={money.available < 0 ? 'bad' : 'ok'}><Money cents={money.available} /></Num>}
-      <Num label="Gastos do mês × média" wide tone={vs === null || Math.abs(vs.pct) <= 5 ? undefined : vs.pct > 0 ? 'bad' : 'ok'}>
+      <Num label={isCurrent ? 'Saldo nas contas' : 'Saldo no fim do mês'} to="/contas" goLabel="ver as contas"><Money cents={money.bank} /></Num>
+      {isCurrent && <Num label="Faturas em aberto" tone={invoices > 0 ? 'warn' : undefined} to="/contas?aba=cartoes" goLabel="ver os cartões"><Money cents={invoices} /></Num>}
+      {isCurrent && <Num label="Livre após faturas" tone={money.available < 0 ? 'bad' : 'ok'} to="/contas" goLabel="ver as contas"><Money cents={money.available} /></Num>}
+      <Num label="Gastos do mês × média" wide to="/analise" goLabel="ver a análise" tone={vs === null || Math.abs(vs.pct) <= 5 ? undefined : vs.pct > 0 ? 'bad' : 'ok'}>
         {vs === null ? <span className="text-sm font-semibold text-muted">Sem média ainda</span>
           : Math.abs(vs.pct) <= 5 ? <>Dentro da média</>
             : <>{vs.pct > 0 ? '+' : '−'}{Math.abs(vs.pct)}% <span className="text-xs font-bold">· <Money cents={Math.abs(vs.diff)} /> {vs.diff > 0 ? 'acima' : 'abaixo'}</span></>}

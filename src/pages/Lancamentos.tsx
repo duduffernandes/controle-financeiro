@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
+import { navMemory } from '../lib/navMemory'
 import { installmentInfos, installmentSummary, txMonthFor } from '../domain/installmentView'
 import { CompraParcelada } from '../components/lanc/Parcela'
 import { toTx, useAccounts, useBudgets, useBulkUpdate, useCards, useCategories, useTransactions, type TxRow } from '../data/finance'
@@ -66,10 +67,23 @@ export function Lancamentos() {
   ]
   const tab: Aba = params.get('revisar') === '1' ? 'revisar' : pickTab(TABS, params.get('aba'), 'transacoes')
   const reviewOnly = tab === 'revisar'
+  // "?lote=<id>" (fim da importação): A revisar só com o que essa importação trouxe
+  const batchFilter = reviewOnly ? params.get('lote') : null
   const origin: Origin = reviewOnly ? 'all' : params.get('origem') === 'conta' ? 'account' : params.get('origem') === 'cartoes' ? 'cards' : 'all'
 
   // "?parcelados=1" (aviso de parcela que termina) já abre com o filtro ligado
-  const [f, setF] = useState<FiltroState>(() => ({ ...NO_FILTERS, parcelados: params.get('parcelados') === '1' }))
+  // Volta com os filtros de antes (memória do app aberto; some ao sair)
+  const [f, setFState] = useState<FiltroState>(() => {
+    // Quem chega por um atalho (categoria, cartão, lote da importação) vê o atalho sem filtros antigos por cima
+    const fromLink = ['categoria', 'cartao', 'lote', 'parcelados'].some((k) => params.has(k))
+    const kept = fromLink ? undefined : navMemory.get<FiltroState>('lanc-filtros')
+    return params.get('parcelados') === '1' ? { ...(kept ?? NO_FILTERS), parcelados: true } : kept ?? NO_FILTERS
+  })
+  const setF: typeof setFState = (v) => setFState((old) => {
+    const next = typeof v === 'function' ? v(old) : v
+    navMemory.set('lanc-filtros', next)
+    return next
+  })
   const patchF = (p: Partial<FiltroState>) => setF((old) => ({ ...old, ...p }))
   const ranged = f.from !== '' || f.to !== ''
   /** Com busca: procurar em todos os meses (botão "Buscar em todos os meses") */
@@ -106,6 +120,7 @@ export function Lancamentos() {
     const passes = (t: TxRow, anyMonth: boolean) => {
       if (reviewOnly) {
         if (!t.needs_review) return false
+        if (batchFilter && t.import_batch_id !== batchFilter) return false
       } else if (ranged) {
         if ((f.from && t.date < f.from) || (f.to && t.date > f.to)) return false
       } else if (!anyMonth && !inPeriod(t)) return false
@@ -431,12 +446,19 @@ export function Lancamentos() {
   } else if (tab === 'revisar') {
     const lojas = new Set(filtered.map((t) => t.description.toLowerCase().split(' ').slice(0, 3).join(' '))).size
     body = (
-      <TwoCol sideLabel="Resumo do que falta revisar" main={
-        txs.isPending ? <Esqueleto linhas={4} />
+      <TwoCol sideLabel="Resumo do que falta revisar" main={<>
+        {batchFilter && (
+          <p className="flex flex-wrap items-center gap-2 rounded-2xl bg-card2 px-4 py-2 text-sm">
+            Mostrando só os da importação que você acabou de fazer.
+            <button type="button" className="min-h-11 font-semibold text-brand underline underline-offset-2"
+              onClick={() => setParams((p) => { p.delete('lote'); return p })}>Ver todos a revisar</button>
+          </p>
+        )}
+        {txs.isPending ? <Esqueleto linhas={4} />
           : editable && !oneByOne && filtered.length > 0 && ownerId
             ? <RevisarLote rows={filtered} history={txs.data ?? []} categories={cats} ownerId={ownerId} own={!viewingOther} wide={wide} onOpen={setOpened} sourceLabel={sourceLabel} />
-            : <>{barra}{lista}</>
-      } side={
+            : <>{barra}{lista}</>}
+      </>} side={
         <section aria-labelledby="rev-resumo" className={box}>
           <h2 id="rev-resumo" className="flex items-center gap-2 text-base font-bold"><Icon name="risk" size={18} className="text-muted" />A revisar</h2>
           <dl className="grid grid-cols-2 gap-2">

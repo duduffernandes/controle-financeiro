@@ -5,7 +5,10 @@ import { Icon, type IconName } from './icons'
 import { AvisosButton } from './Avisos'
 import { Marca } from './Marca'
 import { barHidden } from '../lib/scrollUi'
+import { navMemory } from '../lib/navMemory'
 import { HideNavContext } from './layout/hideNav'
+import { useViewer } from '../data/viewer'
+import { useTransactions } from '../data/finance'
 
 const inicio = { to: '/', label: 'Início', short: 'Início', icon: 'home' as IconName }
 const lancamentos = { to: '/lancamentos', label: 'Lançamentos', short: 'Lançamentos', icon: 'list' as IconName }
@@ -21,8 +24,35 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
 /** Telas já redesenhadas para o computador: usam a largura toda (até 1280 px). As outras continuam estreitas. */
 const WIDE = new Set(['/', '/analise', '/lancamentos', '/planejar', '/casa', '/contas', '/ajustes', '/importar'])
 
+/** Quantos lançamentos MEUS faltam revisar (número no ícone de Lançamentos). */
+function useReviewCount() {
+  const { meId } = useViewer()
+  const txs = useTransactions(meId)
+  return (txs.data ?? []).filter((t) => t.needs_review).length
+}
+
+/** Bolinha com o número; o leitor de tela ouve "(N a revisar)". */
+function ReviewBadge({ n, className = '', part = 'both' }: { n: number; className?: string; part?: 'dot' | 'text' | 'both' }) {
+  if (n <= 0) return null
+  if (part === 'text') return <>{' '}<span className="sr-only">({n} a revisar)</span></>
+  if (part === 'dot') return <span aria-hidden="true" className={`num inline-flex min-w-5 items-center justify-center rounded-full bg-warn px-1.5 text-[0.68rem] font-extrabold leading-5 text-paper ${className}`}>{n > 99 ? '99+' : n}</span>
+  return (
+    <>
+      {' '}<span aria-hidden="true" className={`num inline-flex min-w-5 items-center justify-center rounded-full bg-warn px-1.5 text-[0.68rem] font-extrabold leading-5 text-paper ${className}`}>{n > 99 ? '99+' : n}</span>
+      <span className="sr-only">({n} a revisar)</span>
+    </>
+  )
+}
+
+/** Telas que lembram a aba e os filtros ao voltar pelo menu. */
+const REMEMBER = new Set(['/analise', '/lancamentos', '/planejar', '/casa', '/contas', '/ajustes'])
+
 export function Layout() {
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  useEffect(() => { if (REMEMBER.has(pathname)) navMemory.remember(pathname, search) }, [pathname, search])
+  // Tocar na tela em que você já está volta ao começo dela (sem filtros)
+  const go = (to: string) => (to === pathname ? to : navMemory.linkFor(to))
+  const toReview = useReviewCount()
   const onForm = pathname === '/novo' || pathname === '/importar' || pathname.startsWith('/lancamentos/')
   const hidden = useBarHidden(pathname)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -30,12 +60,15 @@ export function Layout() {
   const [navOff, setNavOff] = useState(false)
   const tab = (i: (typeof mainItems)[number]) => (
     <li key={i.to}>
-      <NavLink to={i.to} end={i.to === '/'}
+      <NavLink to={go(i.to)} end={i.to === '/'}
         className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-2xl px-0 text-[0.66rem] font-semibold leading-tight tracking-[-0.01em] ${isActive ? 'text-brand' : 'text-muted hover:text-ink'}`}>
         {({ isActive }) => (
           <>
-            <span className={`flex h-8 w-12 items-center justify-center rounded-full ${isActive ? 'bg-brand text-brand-ink' : ''}`}><Icon name={i.icon} size={20} /></span>
-            {i.short === i.label ? <span className="max-w-full truncate">{i.label}</span> : (
+            <span className={`relative flex h-8 w-12 items-center justify-center rounded-full ${isActive ? 'bg-brand text-brand-ink' : ''}`}>
+              <Icon name={i.icon} size={20} />
+              {i.to === '/lancamentos' && <ReviewBadge n={toReview} part="dot" className="absolute -right-1 -top-1" />}
+            </span>
+            {i.short === i.label ? <span className="max-w-full truncate">{i.label}{i.to === '/lancamentos' && <ReviewBadge n={toReview} part="text" />}</span> : (
               <><span aria-hidden="true" className="max-w-full truncate">{i.short}</span><span className="sr-only">{i.label}</span></>
             )}
           </>
@@ -63,12 +96,12 @@ export function Layout() {
         </div>
         <nav aria-label="Principal" className="flex flex-col gap-1">
           {mainItems.map((i) => (
-            <NavLink key={i.to} to={i.to} end={i.to === '/'} className={linkClass}><Icon name={i.icon} size={20} />{i.label}</NavLink>
+            <NavLink key={i.to} to={go(i.to)} end={i.to === '/'} className={linkClass}><Icon name={i.icon} size={20} />{i.label}{i.to === '/lancamentos' && <ReviewBadge n={toReview} className="ml-auto" />}</NavLink>
           ))}
         </nav>
         <div className="mt-auto flex flex-col gap-1">
-          <NavLink to="/contas" className={linkClass}><Icon name="bank" size={20} />Contas e cartões</NavLink>
-          <NavLink to="/ajustes" className={linkClass}><Icon name="gear" size={20} />Ajustes</NavLink>
+          <NavLink to={go('/contas')} className={linkClass}><Icon name="bank" size={20} />Contas e cartões</NavLink>
+          <NavLink to={go('/ajustes')} className={linkClass}><Icon name="gear" size={20} />Ajustes</NavLink>
           <div className="mt-2 flex items-center gap-2"><AvisosButton /><HideValuesButton /></div>
         </div>
       </aside>
@@ -79,7 +112,7 @@ export function Layout() {
         </Link>
         <HideValuesButton />
         <AvisosButton />
-        <NavLink to="/ajustes" aria-label="Ajustes"
+        <NavLink to={go('/ajustes')} aria-label="Ajustes"
           className={({ isActive }) => `flex h-11 w-11 items-center justify-center rounded-2xl ${isActive ? 'bg-brand text-brand-ink' : 'bg-card text-ink'}`}>
           <Icon name="gear" size={20} />
         </NavLink>

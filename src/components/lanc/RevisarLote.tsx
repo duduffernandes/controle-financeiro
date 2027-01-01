@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CategoryOptions } from '../CategorySelect'
 import { CategoryDot } from '../CategoryIcon'
 import { Money } from '../Money'
 import { Button, Notice } from '../ui'
 import { useToast } from '../Toast'
-import { toTx, useAccounts, useBulkUpdate, useCards, useCategoryRules, useReclassify, useSaveCategory, useSaveRule, type Category, type TxRow } from '../../data/finance'
+import { toTx, useAccounts, useBulkUpdate, useCards, useCategoryRules, useDeleteRuleByPattern, useReclassify, useSaveCategory, useSaveRule, type Category, type TxRow } from '../../data/finance'
 import { cardFromDescription, reclassifyPatch, valueSummary } from '../../domain/reclassify'
 import { formatDateBR } from '../../lib/dates'
 import { labelOf } from '../../domain/categoryTree'
@@ -53,6 +53,40 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
   const reclassify = useReclassify()
   const saveCategory = useSaveCategory()
   const rowById = useMemo(() => new Map(rows.map((r) => [r.id, r])), [rows])
+  const deleteRule = useDeleteRuleByPattern()
+
+  /** Guarda como estavam (para o "Desfazer") e quais regras ainda não existiam. */
+  function snapshot(ids: string[]) {
+    return ids.map((id) => rowById.get(id)).filter((r): r is TxRow => !!r).map((r) => ({
+      id: r.id,
+      patch: {
+        kind: r.kind, category_id: r.category_id, scope: r.scope, needs_review: r.needs_review, account_id: r.account_id,
+        card_id: r.card_id, transfer_account_id: r.transfer_account_id, invoice_due: r.invoice_due, person_id: r.person_id, person_cents: r.person_cents,
+      },
+    }))
+  }
+  // Regras que o salvar vai criar (apagar no desfazer) ou mudar (voltar como estavam)
+  const rulesTouched = (patterns: string[]) => ({
+    created: patterns.filter((p) => !(rules.data ?? []).some((r) => r.pattern === p)),
+    changed: (rules.data ?? []).filter((r) => patterns.includes(r.pattern))
+      .map((r) => ({ pattern: r.pattern, category_id: r.category_id, scope: r.scope, kind: r.kind, person_id: r.person_id })),
+  })
+  /** "Desfazer" por alguns segundos depois de salvar: volta os lançamentos e apaga a regra que tinha acabado de nascer. */
+  function offerUndo(message: string, before: ReturnType<typeof snapshot>, touched: ReturnType<typeof rulesTouched>) {
+    toast({
+      message, actionLabel: 'Desfazer',
+      onAction: () => void (async () => {
+        try {
+          await reclassify.mutateAsync(before)
+          for (const p of touched.created) await deleteRule.mutateAsync({ ownerId, pattern: p })
+          for (const r of touched.changed) await saveRule.mutateAsync(r)
+          toast({ message: 'Pronto, voltou como estava.' })
+        } catch {
+          toast({ message: 'Não foi possível desfazer. Confira os lançamentos.' })
+        }
+      })(),
+    })
+  }
   const { groups, popular } = useMemo(() => {
     const done = history.filter((t) => !t.needs_review && t.category_id !== null).map(toTx)
     const ruleList = (rules.data ?? []).map((r) => ({ pattern: r.pattern, categoryId: r.category_id, scope: r.scope, kind: r.kind, personId: r.person_id, renameTo: r.rename_to }))
@@ -72,6 +106,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
   const choiceOf = (g: ReviewGroup): Choice => ({
     cat: g.suggestion ?? '', scope: g.ids.every((i) => scopeById.get(i) === 'household') ? 'household' : 'personal', always: true, ...choices[gid(g)],
   })
+  const quickOf = (g: ReviewGroup) => [...new Set([g.suggestion, ...popular[g.kind]].filter((x): x is string => !!x))].slice(0, 3)
   const set = (g: ReviewGroup, patch: Partial<Choice>) => setChoices((c) => ({ ...c, [gid(g)]: { ...c[gid(g)], ...patch } }))
   const idsOf = (g: ReviewGroup) => g.ids.filter((i) => !(off[gid(g)] ?? []).includes(i))
   const toggle = (g: ReviewGroup, id: string, on: boolean) => setOff((o) => {
@@ -97,11 +132,13 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
     const items = accountRows(g).map((r) => ({ id: r.id, patch: reclassifyPatch(r, op) })).filter((x): x is { id: string; patch: NonNullable<typeof x.patch> } => x.patch !== null)
     if (items.length === 0) return toast({ message: sp.mode === 'transfer' ? 'Escolha uma conta diferente da conta dos lançamentos.' : 'Nada para mudar.' })
     setBusy(true)
+    const before = snapshot(items.map((x) => x.id))
+    const touched = rulesTouched(own && choiceOf(g).always && g.key ? [g.key] : [])
     try {
       await reclassify.mutateAsync(items)
       if (own && choiceOf(g).always && g.key) await saveRule.mutateAsync({ pattern: g.key, category_id: null, scope: null, kind: op.to })
       const what = sp.mode === 'fatura' ? 'pagamento de fatura' : 'transferência entre suas contas'
-      toast({ message: `${items.length} ${items.length === 1 ? 'lançamento virou' : 'lançamentos viraram'} ${what}.` })
+      offerUndo(`${items.length} ${items.length === 1 ? 'lançamento virou' : 'lançamentos viraram'} ${what}.`, before, touched)
       setSpecial((x) => ({ ...x, [gid(g)]: undefined }))
     } catch {
       toast({ message: 'Não foi possível mudar o tipo. Tente de novo.' })
@@ -130,6 +167,8 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
     if (ready.length === 0) return
     setBusy(true)
     let n = 0
+    const before = snapshot(ready.flatMap((g) => idsOf(g)))
+    const touched = rulesTouched(own ? ready.filter((g) => choiceOf(g).always && g.key).map((g) => g.key) : [])
     try {
       for (const g of ready) {
         const ch = choiceOf(g)
@@ -137,7 +176,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
         if (own && ch.always && g.key) await saveRule.mutateAsync({ pattern: g.key, category_id: ch.cat, scope: g.kind === 'expense' && ch.scope === 'household' ? 'household' : null })
         n += idsOf(g).length
       }
-      toast({ message: `${n} ${n === 1 ? 'lançamento revisado' : 'lançamentos revisados'}.` })
+      offerUndo(`${n} ${n === 1 ? 'lançamento revisado' : 'lançamentos revisados'}.`, before, touched)
     } catch {
       toast({ message: 'Não foi possível salvar. Tente de novo.' })
     } finally {
@@ -145,11 +184,37 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
     }
   }
 
+  // Computador: 1, 2, 3 escolhem a categoria da loja destacada; Enter salva (a próxima loja vira a destacada)
+  const [activeId, setActiveId] = useState<string | null>(null)
+  const visibleNow = groups.slice(0, shown)
+  const active = visibleNow.find((g) => gid(g) === activeId) ?? visibleNow[0] ?? null
+  const keysRef = useRef<(e: KeyboardEvent) => void>(() => {})
+  const onKey = (e: KeyboardEvent) => {
+    if (!wide || !active || busy || e.altKey || e.ctrlKey || e.metaKey) return
+    const el = e.target as HTMLElement | null
+    if (el && (el.closest('input, select, textarea, [contenteditable], dialog') || (e.key === 'Enter' && el.closest('button, a')))) return
+    const quick = quickOf(active)
+    if (['1', '2', '3'].includes(e.key)) {
+      const c = quick[Number(e.key) - 1]
+      if (c) { e.preventDefault(); set(active, { cat: c }) }
+    } else if (e.key === 'Enter' && choiceOf(active).cat) {
+      e.preventDefault()
+      void save([active])
+    }
+  }
+  useEffect(() => { keysRef.current = onKey })
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => keysRef.current(e)
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [])
+
   if (groups.length === 0) return <Notice tone="ok">Nada para revisar agrupado. Use “Um a um” para os demais.</Notice>
   const visible = groups.slice(0, shown)
   const readyCount = visible.filter((g) => choiceOf(g).cat).reduce((s, g) => s + idsOf(g).length, 0)
   return (
     <section aria-label="A revisar, agrupados por loja" className="flex flex-col gap-3">
+      {wide && <p className="text-xs text-muted">Atalhos: <kbd className="num">1</kbd>, <kbd className="num">2</kbd> e <kbd className="num">3</kbd> escolhem a categoria da loja destacada; <kbd>Enter</kbd> salva e passa para a próxima.</p>}
       <ul className="flex flex-col gap-3">
         {visible.map((g) => {
           const ch = choiceOf(g)
@@ -158,10 +223,12 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
           const isOpen = open[gid(g)] ?? false
           const sp = special[gid(g)]
           const canMove = accountRows(g).length > 0
-          const quick = [...new Set([g.suggestion, ...popular[g.kind]].filter((x): x is string => !!x))].slice(0, 3)
+          const quick = quickOf(g)
           const id = `rev-${gid(g)}`
           return (
-            <li key={gid(g)} className="flex min-w-0 flex-col gap-3 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)]">
+            <li key={gid(g)} onFocus={() => setActiveId(gid(g))} onPointerDown={() => setActiveId(gid(g))}
+              aria-current={wide && active && gid(active) === gid(g) ? 'true' : undefined}
+              className={`flex min-w-0 flex-col gap-3 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] ${wide && active && gid(active) === gid(g) ? 'ring-2 ring-brand/60' : ''}`}>
               <div className="flex min-w-0 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                 <h3 id={id} className="min-w-0 truncate font-bold">{g.label}</h3>
                 <button type="button" aria-expanded={isOpen} aria-controls={`${id}-lista`} onClick={() => setOpen((o) => ({ ...o, [gid(g)]: !isOpen }))}
@@ -182,6 +249,7 @@ export function RevisarLote({ rows, history, categories, ownerId, own, wide, onO
                     return (
                       <button key={c} type="button" role="radio" aria-checked={ch.cat === c} onClick={() => set(g, { cat: c })}
                         className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${ch.cat === c ? 'border-brand bg-brand text-brand-ink' : 'border-line bg-card hover:bg-card2'}`}>
+                        {wide && active && gid(active) === gid(g) && <kbd aria-hidden="true" className="num rounded bg-card2 px-1 text-xs text-muted">{quick.indexOf(c) + 1}</kbd>}
                         {cat && <CategoryDot icon={cat.icon} color={cat.color} size={20} />}{labelOf(categories, c)}
                       </button>
                     )
