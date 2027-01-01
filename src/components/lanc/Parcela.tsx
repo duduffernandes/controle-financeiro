@@ -21,8 +21,8 @@ export function SeloParcela({ info, today, compact = false }: { info: Installmen
   const done = Math.round((info.number / info.total) * segs)
   return (
     <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f1e9fc] px-2 py-0.5 text-xs font-bold text-[#5a2fa8] dark:bg-[#2a2148] dark:text-[#c4b5fd]">
-        Parcela {info.number} de {info.total}
+      <span className="inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-1 rounded-xl bg-[#f1e9fc] px-2 py-0.5 text-xs font-bold text-[#5a2fa8] dark:bg-[#2a2148] dark:text-[#c4b5fd]">
+        <span className="whitespace-nowrap">Parcela {info.number} de {info.total}</span>
         {!compact && (
           <span aria-hidden="true" className="flex gap-0.5">
             {Array.from({ length: segs }, (_, i) => <span key={i} className={`h-1.5 w-2 rounded-full ${i < done ? 'bg-current' : 'bg-current opacity-25'}`} />)}

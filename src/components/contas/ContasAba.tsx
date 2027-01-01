@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Fit } from '../Fit'
 import { Link } from 'react-router'
 import { checkAgainstBank } from '../../domain/accountsView'
 import { monthEndBalances, monthsBack } from '../../domain/analysis'
@@ -110,7 +111,7 @@ function AccountBox({ a, wide, active, readOnly, onSelect, onEdit, onCheck }: {
         <Badge tone="muted">{ACCOUNT_TYPE_LABEL[r.type]}</Badge>
       </div>
       <p className="text-xs text-muted">{r.institution} · saldo hoje</p>
-      <p className={`num text-3xl font-extrabold ${a.balance < 0 ? 'text-bad' : ''}`}><Money cents={a.balance} /></p>
+      <p className={`num text-3xl font-extrabold ${a.balance < 0 ? 'text-bad' : ''}`}><Fit><Money cents={a.balance} /></Fit></p>
       {limit !== null && limit > 0 ? (
         <>
           <PaceBar pct={used} tone={used >= 80 ? 'bad' : used > 0 ? 'warn' : 'ok'} label={`${r.nickname}: ${Math.round(used)}% do limite da conta usado`} />

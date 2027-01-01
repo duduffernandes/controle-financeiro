@@ -20,7 +20,11 @@ test('mês sem gastos ainda: "Sem gastos ainda este mês" no topo e na Análise 
   await page.getByLabel('E-mail').fill(USERS.eduardo)
   await page.getByLabel('Senha', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Entrar' }).click()
-  await expect(page.getByRole('link', { name: /Sem gastos ainda este mês/ })).toBeVisible()
+  // Topo: texto curto, numa linha, dentro da caixa (02/01/27)
+  const topo = page.getByRole('link', { name: /^Sem gastos ainda · ver a análise/ })
+  await expect(topo).toBeVisible()
+  const caixa = await topo.evaluate((a) => { const d = a.closest('div')?.getBoundingClientRect(); const r = a.getBoundingClientRect(); return { fits: d ? r.right <= d.right + 1 : false, oneLine: r.height < 30 } })
+  expect(caixa).toEqual({ fits: true, oneLine: true })
   await expect(page.getByText(/100%/)).toHaveCount(0)
-  await expect(page.getByText(/^Sem gastos ainda este mês/)).toHaveCount(3)
+  await expect(page.getByText(/^Sem gastos ainda este mês/)).toHaveCount(2) // Mês × média e Categorias × média da Análise rápida
 })

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { Fit } from '../Fit'
 import { Link } from 'react-router'
 import type { BudgetRow, Category } from '../../data/finance'
 import { categoryStats } from '../../domain/analysis'
@@ -57,7 +58,7 @@ export function CategoriasDoMes({ entries, dataMonths, month, today, window, me,
       <OndeFoi id="lanc-onde" groups={d.spentGroups} cats={categories} linkOf={(id) => linkOf(id ?? null)}>
         {d.c.status === 'ok' && (
           <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2">
-            <div className="relative min-w-0 overflow-hidden rounded-2xl bg-card2 px-3 py-2"><dt className="text-xs text-muted">Total gasto</dt><dd className="truncate font-bold"><Money cents={total} /></dd></div>
+            <div className="relative min-w-0 overflow-hidden rounded-2xl bg-card2 px-3 py-2"><dt className="text-xs text-muted">Total gasto</dt><dd className="font-bold"><Fit><Money cents={total} /></Fit></dd></div>
             <div className="relative min-w-0 overflow-hidden rounded-2xl bg-card2 px-3 py-2"><dt className="text-xs text-muted">Vs. média</dt><dd className="truncate"><Pct pct={d.c.pct === null ? null : Math.round(d.c.pct)} /></dd></div>
           </dl>
         )}

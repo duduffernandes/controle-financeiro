@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fit } from '../Fit'
 import { useMedia } from '../../lib/useMedia'
 import { Link } from 'react-router'
 import type { TargetBar } from '../../domain/targetBar'
@@ -41,11 +42,11 @@ export function Caixa({ id, icon, title, badge, children, details, detailsTitle,
   const [open, setOpen] = useState(false)
   return (
     <section aria-labelledby={id} className="flex min-h-full min-w-0 flex-1 flex-col gap-4 rounded-3xl bg-card p-4 shadow-[var(--shadow-soft)] md:p-5">
-      <div className="flex min-w-0 items-start justify-between gap-2">
+      <div className="flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-1">
         <h3 id={id} className="flex min-h-7 min-w-0 items-center gap-2 text-sm font-semibold text-muted">
           <Icon name={icon} size={18} className="shrink-0 text-brand" /><span className="min-w-0 break-words">{title}</span>
         </h3>
-        {badge && <span className="shrink-0">{badge}</span>}
+        {badge && <span className="ml-auto max-w-full shrink-0">{badge}</span>}
       </div>
       {children}
       {(details || footer) && (
@@ -74,11 +75,11 @@ export function Bloco({ label, cents, text, tone = 'plain', icon, to }: {
 }) {
   const body = (
     <>
-      <span className="flex items-center gap-1 text-xs text-muted">{icon && <Icon name={icon} size={13} className="shrink-0" />}{label}</span>
-      <span className={`num whitespace-nowrap text-[clamp(0.75rem,10.5cqi,1rem)] font-bold ${TEXT[tone]}`}>{cents !== undefined ? <Money cents={cents} /> : text}</span>
+      <span className="flex items-start gap-1 text-xs leading-tight text-muted">{icon && <Icon name={icon} size={13} className="mt-px shrink-0" />}{label}</span>
+      <Fit className={`num text-[clamp(0.75rem,10.5cqi,1rem)] font-bold ${TEXT[tone]}`}>{cents !== undefined ? <Money cents={cents} /> : text}</Fit>
     </>
   )
-  const cls = `@container flex min-w-0 flex-col justify-center gap-1 rounded-2xl px-3 py-2.5 ${TONES[tone]}`
+  const cls = `@container flex min-w-0 flex-col justify-start gap-1 rounded-2xl px-3 py-2.5 ${TONES[tone]}`
   return to ? <Link to={to} className={`${cls} transition hover:brightness-95`}>{body}</Link> : <div className={cls}>{body}</div>
 }
 

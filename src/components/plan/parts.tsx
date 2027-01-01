@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Fit } from '../Fit'
 import { Icon } from '../icons'
 
 /** Peças da tela Planejamento (redesenho): caixas, números em destaque, selos e barra com a marca de hoje. */
@@ -14,7 +15,7 @@ export function Tile({ label, tone, children }: { label: string; tone?: Tone | u
   return (
     <div className={`min-w-0 rounded-2xl px-3 py-2 ${tone ? BG[tone] : 'bg-card2'}`}>
       <dt className={`text-xs font-semibold ${tone && tone !== 'info' ? FG[tone] : 'text-muted'}`}>{label}</dt>
-      <dd className={`num truncate text-lg font-bold ${tone && tone !== 'info' ? FG[tone] : ''}`}>{children}</dd>
+      <dd className={`num text-lg font-bold ${tone && tone !== 'info' ? FG[tone] : ''}`}><Fit>{children}</Fit></dd>
     </div>
   )
 }

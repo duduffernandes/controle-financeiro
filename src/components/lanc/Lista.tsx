@@ -73,13 +73,14 @@ function Valor({ t, origin }: { t: TxRow; origin: Origin }) {
 
 /** Lançamentos agrupados por dia (total do dia e, na conta corrente, o saldo do fim do dia). */
 export function Lista(p: ListaProps) {
-  const cols = 'grid grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)_minmax(0,1.1fr)_5.5rem_8rem] items-center gap-3'
+  // Tabela que se ajusta ao espaço (02/01/27): estreita (notebook menor, letra Maior) = Categoria e Conta embaixo da descrição
+  const cols = 'grid grid-cols-[minmax(0,1fr)_6rem_9rem] @3xl:grid-cols-[minmax(0,2.3fr)_minmax(0,1fr)_minmax(0,1.1fr)_5.5rem_8rem] items-center gap-3'
   return (
-    <div className={p.wide ? 'overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]' : ''}>
+    <div className={p.wide ? '@container overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]' : ''}>
       {p.wide && (
         <div aria-hidden="true" className={`flex items-center border-b border-line bg-card2/60 py-2.5 text-xs font-bold text-muted ${p.checkboxes ? '' : 'pl-4'}`}>
           {p.checkboxes && <span className="w-11 shrink-0" />}
-          <span className={`${cols} flex-1 pr-4`}><span className="pl-12">Descrição</span><span>Categoria</span><span>Conta / cartão</span><span>Pessoal / Casa</span><span className="text-right">Valor</span></span>
+          <span className={`${cols} flex-1 pr-4`}><span className="pl-12">Descrição</span><span className="hidden @3xl:block">Categoria</span><span className="hidden @3xl:block">Conta / cartão</span><span>Pessoal / Casa</span><span className="text-right">Valor</span></span>
         </div>
       )}
       <ol className={p.wide ? '' : 'flex flex-col gap-4'}>
@@ -109,12 +110,14 @@ export function Lista(p: ListaProps) {
                 const nm = nomeDoLancamento(t.description)
                 const info = p.installments.get(t.id)
                 const name = (
-                  <span className={`font-semibold ${t.notes ? 'line-clamp-2 break-words' : 'block truncate'}`}>
+                  <span className={`font-semibold ${t.notes || !p.wide ? 'line-clamp-2 break-words' : 'block truncate'}`}>
                     {nm.name}{nm.city && <span className="text-sm font-normal text-muted"> · {nm.city}</span>}
                     {t.notes && <span className="font-semibold text-brand"> — {t.notes}</span>}
-                    {t.needs_review && <span className="ml-1.5 inline-block rounded-full bg-warn-bg px-1.5 text-xs font-semibold text-warn">A revisar</span>}
+                    {t.needs_review && !p.wide && <span className="ml-1.5 inline-block rounded-full bg-warn-bg px-1.5 text-xs font-semibold text-warn">A revisar</span>}
                   </span>
                 )
+                // No computador o nome é cortado numa linha: o selo vai embaixo para não sumir junto
+                const revisar = t.needs_review && p.wide && <span className="mt-0.5 inline-block rounded-full bg-warn-bg px-1.5 text-xs font-semibold text-warn">A revisar</span>
                 const original = nm.showOriginal && <span className="mt-0.5 block truncate text-xs text-muted">{t.description}</span>
                 const selo = info ? <SeloParcela info={info} today={p.today} /> : t.installment_total
                   ? <span className="mt-1 block text-xs text-muted">Parcela {t.installment_number} de {t.installment_total}</span> : null
@@ -128,31 +131,33 @@ export function Lista(p: ListaProps) {
                       <Link to={`/lancamentos/${t.id}`} onClick={open} className={`${cols} min-h-14 flex-1 py-2 pr-4 hover:bg-card2 ${p.checkboxes ? '' : 'pl-4'}`}>
                         <span className="flex min-w-0 items-center gap-3">
                           <CategoryIcon categoryId={categorized(t) ? t.category_id : null} size={36} />
-                          <span className="min-w-0">{name}{original}{selo}{pessoa}</span>
+                          <span className="min-w-0">{name}{original}{revisar}
+                            <span className="mt-0.5 block truncate text-sm text-muted @3xl:hidden">{cat}{' · '}{p.sourceLabel(t)}{t.outside_average ? ' · Fora da média' : ''}</span>
+                            {selo}{pessoa}</span>
                         </span>
-                        <span className="truncate text-sm text-muted">{cat}{t.outside_average ? ' · Fora da média' : ''}</span>
-                        <span className="line-clamp-2 text-sm text-muted">{p.sourceLabel(t)}</span>
+                        <span className="hidden truncate text-sm text-muted @3xl:block">{cat}{t.outside_average ? ' · Fora da média' : ''}</span>
+                        <span className="hidden text-sm text-muted @3xl:line-clamp-2">{p.sourceLabel(t)}</span>
                         <span><EtiquetaTipo t={t} /></span>
                         <span className="text-right"><Valor t={t} origin={p.origin} />{info && <TotalCompra info={info} />}</span>
                       </Link>
                     ) : (
-                      <Link to={`/lancamentos/${t.id}`} onClick={open} className="flex min-h-16 min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-card2">
+                      // Celular: ícone | nome e categoria | valor; selo da parcela e pessoa numa linha própria embaixo (02/01/27)
+                      <Link to={`/lancamentos/${t.id}`} onClick={open} className="grid min-h-16 min-w-0 flex-1 grid-cols-[40px_minmax(0,1fr)_auto] items-center gap-x-3 px-4 py-2 hover:bg-card2">
                         <CategoryIcon categoryId={categorized(t) ? t.category_id : null} size={40} />
-                        <span className="min-w-0 flex-1">
+                        <span className="min-w-0">
                           {name}
                           {original}
                           <span className="mt-0.5 block truncate text-sm text-muted">
                             {cat}{' · '}{p.sourceLabel(t)}
                             {t.outside_average ? ' · Fora da média' : ''}
                           </span>
-                          {selo}
-                          {pessoa}
                         </span>
-                        <span className="flex shrink-0 flex-col items-end gap-1">
+                        <span className="flex flex-col items-end gap-1">
                           <Valor t={t} origin={p.origin} />
                           {info && <TotalCompra info={info} />}
                           {(t.scope === 'household' || !spend(t)) && <EtiquetaTipo t={t} />}
                         </span>
+                        {(selo || pessoa) && <span className="col-span-2 col-start-2 min-w-0">{selo}{pessoa}</span>}
                       </Link>
                     )}
                   </SwipeRow>

@@ -78,9 +78,9 @@ export function Acerto({ d, pixOpen }: { d: CasaData; pixOpen: boolean }) {
         </Notice>
       ))}
       {rows.length === 0 ? <Notice tone="info">Nenhum gasto da casa ainda. Ao lançar, escolha Casa (50/50).</Notice> : (
-        <section aria-labelledby="meses-acerto" className={panel}>
+        <section aria-labelledby="meses-acerto" className={`@container ${panel}`}>
           <h2 id="meses-acerto" className="font-bold">Meses</h2>
-          <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_6rem_6rem_6rem_8rem_9.5rem] gap-3 border-b border-line pb-2 text-xs font-semibold text-muted xl:grid">
+          <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_5.5rem_7rem_8rem] gap-3 border-b border-line pb-2 text-xs font-semibold text-muted @[46rem]:grid">
             <span>Mês</span><span className="text-right">Total</span><span className="text-right">{name(a) === 'você' ? 'Você' : name(a)} pagou</span>
             <span className="text-right">{name(b) === 'você' ? 'Você' : name(b)} pagou</span><span className="text-right">Acerto</span><span />
           </div>
@@ -89,24 +89,24 @@ export function Acerto({ d, pixOpen }: { d: CasaData; pixOpen: boolean }) {
               const canReopen = closed !== null && closed.closed_by === meId && openedAt - Date.parse(closed.closed_at) < 86_400_000
               return (
                 <Fragment key={m}>
-                  <li className="flex flex-col gap-2 py-3 xl:grid xl:grid-cols-[minmax(0,1fr)_6rem_6rem_6rem_8rem_9.5rem] xl:items-center xl:gap-3">
+                  <li className="flex flex-col gap-2 py-3 @[46rem]:grid @[46rem]:grid-cols-[minmax(0,1fr)_5.5rem_5.5rem_5.5rem_7rem_8rem] @[46rem]:items-center @[46rem]:gap-3">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold">
                       <span className="whitespace-nowrap">{monthLabel(m)}</span>
                       {closed ? <Badge tone="ok">Fechado</Badge> : m === current ? <Badge tone="muted">Em andamento</Badge> : <Badge tone="warn">Aberto</Badge>}
                     </span>
-                    <span className="num hidden text-right text-sm text-muted xl:block"><Money cents={s.total} /></span>
-                    <span className="num hidden text-right text-sm text-muted xl:block"><Money cents={s.paidA} /></span>
-                    <span className="num hidden text-right text-sm text-muted xl:block"><Money cents={s.paidB} /></span>
-                    <span className="text-sm font-semibold xl:hidden">{owesText(s.owed)}
+                    <span className="num hidden text-right text-sm text-muted @[46rem]:block"><Money cents={s.total} /></span>
+                    <span className="num hidden text-right text-sm text-muted @[46rem]:block"><Money cents={s.paidA} /></span>
+                    <span className="num hidden text-right text-sm text-muted @[46rem]:block"><Money cents={s.paidB} /></span>
+                    <span className="text-sm font-semibold @[46rem]:hidden">{owesText(s.owed)}
                       <span className="block text-xs font-normal text-muted">Total <Money cents={s.total} /> · {cap(name(a))} <Money cents={s.paidA} /> · {name(b)} <Money cents={s.paidB} /></span>
                     </span>
-                    <span className="hidden text-right xl:block">
+                    <span className="hidden text-right @[46rem]:block">
                       {s.owed === 0 ? <span className="text-muted">—</span> : (
                         <><Money cents={Math.abs(s.owed)} className="font-bold text-ok" />
                           <span className="block text-xs text-muted">{arrow(s.owed)}</span></>
                       )}
                     </span>
-                    <span className="flex xl:justify-end">
+                    <span className="flex @[46rem]:justify-end">
                       {!closed && m < current ? (
                         <Button className="whitespace-nowrap" disabled={closeMonth.isPending} onClick={() => void onClose(m)}>Fechar mês<span className="sr-only"> de {monthLabel(m)}</span></Button>
                       ) : (

@@ -96,7 +96,7 @@ function CardBox({ c, today, readOnly, active, onCheck, onEdit }: {
       <div className="flex items-start justify-between gap-2">
         <h2 id={id} className="flex min-w-0 items-center gap-2 font-bold">
           <Icon name="card" size={18} className="shrink-0 text-muted" />
-          <span className="truncate">{r.nickname}{r.last4 ? <> <span aria-hidden="true">•••</span><span className="sr-only">final</span>{r.last4}</> : null}</span>
+          <span className="min-w-0 break-words">{r.nickname}{r.last4 ? <> <span aria-hidden="true">•••</span><span className="sr-only">final</span>{r.last4}</> : null}</span>
         </h2>
         {c.o.limit && <Badge tone={usedPct >= 80 ? 'warn' : 'muted'}>{Math.round(usedPct)}% do limite</Badge>}
       </div>

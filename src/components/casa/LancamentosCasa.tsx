@@ -168,7 +168,7 @@ function Filtros({ d, filters, setFilters }: { d: CasaData; filters: CasaFilters
   const { people, meId, categories, inMonth, groupOf } = d
   const wide = useMedia('(min-width: 1024px)')
   const groups = [...new Set(inMonth.map((e) => groupOf(e.category_id)))]
-  const seg = (on: boolean) => `min-h-10 flex-1 rounded-full px-3 text-sm font-semibold ${on ? 'bg-brand text-brand-ink' : 'text-muted'}`
+  const seg = (on: boolean) => `min-h-10 min-w-0 rounded-full px-1.5 text-sm font-semibold ${on ? 'bg-brand text-brand-ink' : 'text-muted'}`
   return (
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between">
@@ -196,7 +196,7 @@ function Filtros({ d, filters, setFilters }: { d: CasaData; filters: CasaFilters
           {groups.map((g) => <option key={g ?? 'none'} value={g ?? 'none'}>{g ? labelOf(categories, g) : 'Sem categoria'}</option>)}
         </select>
       </label>
-      <div role="radiogroup" aria-label="Mostrar" className="flex rounded-full bg-card2 p-1">
+      <div role="radiogroup" aria-label="Mostrar" className="grid grid-cols-3 rounded-full bg-card2 p-1">
         {([['todos', 'Todos'], ['comentario', 'Com comentário'], ['contestados', 'Contestados']] as const).map(([k, label]) => (
           <button key={k} type="button" role="radio" aria-checked={filters.show === k} className={`${seg(filters.show === k)} leading-tight`}
             onClick={() => setFilters({ ...filters, show: k })}>{label}</button>

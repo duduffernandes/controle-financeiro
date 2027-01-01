@@ -37,14 +37,16 @@ export function Money({ cents, signed = false, className = '', size }: { cents: 
   )
 }
 
-export function HideValuesButton() {
+/** `square`: quadradinho igual ao sino e à engrenagem do topo do celular (só o ícone). */
+export function HideValuesButton({ square = false }: { square?: boolean } = {}) {
   const { prefs, setPrefs } = usePrefs()
   return (
     <button
       type="button"
       onClick={() => setPrefs({ hideValues: !prefs.hideValues })}
       aria-pressed={prefs.hideValues}
-      className="inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink hover:bg-card"
+      aria-label={square ? (prefs.hideValues ? 'Mostrar valores' : 'Ocultar valores') : undefined}
+      className={square ? 'flex h-11 w-11 items-center justify-center rounded-2xl bg-card text-ink transition hover:bg-card2 active:scale-[.95]' : 'inline-flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm text-ink hover:bg-card'}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8">
         {prefs.hideValues ? (
@@ -53,7 +55,7 @@ export function HideValuesButton() {
           <><path d="M2 12c1-2.5 5-7 10-7s9 4.5 10 7c-1 2.5-5 7-10 7S3 14.5 2 12z" /><circle cx="12" cy="12" r="3" /></>
         )}
       </svg>
-      <span className="sr-only sm:not-sr-only">{prefs.hideValues ? 'Mostrar valores' : 'Ocultar valores'}</span>
+      {!square && <span className="sr-only sm:not-sr-only">{prefs.hideValues ? 'Mostrar valores' : 'Ocultar valores'}</span>}
     </button>
   )
 }

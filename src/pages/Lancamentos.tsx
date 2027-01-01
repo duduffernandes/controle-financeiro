@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
+import { Fit } from '../components/Fit'
 import { Link, useSearchParams } from 'react-router'
 import { navMemory } from '../lib/navMemory'
 import { installmentInfos, installmentSummary, txMonthFor } from '../domain/installmentView'
@@ -536,7 +537,7 @@ function Tile({ label, tone, icon, children }: { label: string; tone?: 'ok' | 'b
   return (
     <div className={`min-w-0 rounded-2xl px-3 py-2 ${bg}`}>
       <dt className={`flex items-center gap-1 text-xs font-semibold ${fg || 'text-muted'}`}>{icon && <Icon name={icon} size={12} />}{label}</dt>
-      <dd className={`truncate text-lg font-bold ${fg}`}>{children}</dd>
+      <dd className={`text-lg font-bold ${fg}`}><Fit>{children}</Fit></dd>
     </div>
   )
 }

@@ -301,6 +301,13 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   (`casaStats(..., window)`: média dos N anteriores COM dados) e histórico de saldo em Contas. Evolução abre em "N + 1 meses
   (Início)" (`periodo` ausente = `inicio`), com 6/12/Tudo. Ficam fixos: listas de "6 maiores", próximas 6 faturas de parcelas,
   12 meses da pessoa no A receber e "sem uso em 6 meses" das regras. Textos usam `monthsText(n)`.
+- **Textos e caixas que cabem** (02/01/27, pedido do Eduardo): valor em caixa pequena usa `Fit` (`src/components/Fit.tsx`: encolhe a
+  letra até caber, nunca "…"; já em `Tile`, `Bloco`, topo do Início, Lançamentos, Contas, Economizar). Tabelas do computador se ajustam
+  ao ESPAÇO (container queries `@3xl`/`@[46rem]`, que crescem com a letra): estreitas, as colunas secundárias vão para baixo da
+  descrição ou somem (Lançamentos, Análise por categoria, Acerto 50/50). No celular: nome do lançamento em até 2 linhas e selo da
+  parcela numa linha própria; o olho do topo é um quadradinho igual ao sino e à engrenagem (`HideValuesButton square`). Topo do
+  Início sem gastos: "Sem gastos ainda". Conferência: levantamento com dados fictícios longos (celular e computador, letra Normal e
+  Maior, e 1152 px) que acusa texto fora da caixa; o script fica fora do repositório.
 - Barra única com alvo que anda: `src/domain/targetBar.ts` (verde até a média, laranja até o máximo, vermelho = novo máximo).
 - Visão dos gastos (`src/domain/costView.ts`, `cf-prefs.averageView`): **Meu** = `own` (só pessoais), **Casa** = `house`, **Tudo** = `me`
   (custo real = pessoais + minha metade da Casa; era o "Meu" antigo e continua o padrão). `useCostEntries` aceita os três.

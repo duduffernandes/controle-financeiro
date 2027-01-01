@@ -32,7 +32,7 @@ export function PorCategoria({ a, view, month, today, window, selected, onSelect
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-5">
       {wide ? (
-        <section aria-labelledby="an-cat-t" className="min-w-0 overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]">
+        <section aria-labelledby="an-cat-t" className="@container min-w-0 overflow-hidden rounded-3xl bg-card shadow-[var(--shadow-soft)]">
           <h2 id="an-cat-t" className="sr-only">Categorias de {mon(month)}</h2>
           <table className="w-full text-sm">
             <thead className="bg-card2 text-xs text-muted">
@@ -40,9 +40,9 @@ export function PorCategoria({ a, view, month, today, window, selected, onSelect
                 <th scope="col" className="px-4 py-3 text-left font-semibold">Categoria</th>
                 <th scope="col" className="px-2 py-3 text-right font-semibold capitalize">{mon(month)}</th>
                 <th scope="col" className="px-2 py-3 text-right font-semibold">Média {window}m</th>
-                <th scope="col" className="px-2 py-3 text-right font-semibold">Máximo</th>
+                <th scope="col" className="hidden px-2 py-3 text-right font-semibold @2xl:table-cell">Máximo</th>
                 <th scope="col" className="px-2 py-3 text-right font-semibold">Vs. média</th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">{monthsText(window + 1)}</th>
+                <th scope="col" className="hidden px-4 py-3 text-right font-semibold @3xl:table-cell">{monthsText(window + 1)}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -57,17 +57,17 @@ export function PorCategoria({ a, view, month, today, window, selected, onSelect
                         <CategoryDot icon={g.icon} color={g.color} size={32} />{g.name}
                       </button>
                     </th>
-                    <td className="px-2 text-right font-bold"><Money cents={s.current} /></td>
-                    <td className="px-2 text-right text-muted">{s.average !== null ? <Money cents={s.average} /> : '—'}</td>
-                    <td className="px-2 text-right text-muted">{s.max !== null ? <Money cents={s.max} /> : '—'}</td>
+                    <td className="whitespace-nowrap px-2 text-right font-bold"><Money cents={s.current} /></td>
+                    <td className="whitespace-nowrap px-2 text-right text-muted">{s.average !== null ? <Money cents={s.average} /> : '—'}</td>
+                    <td className="hidden whitespace-nowrap px-2 text-right text-muted @2xl:table-cell">{s.max !== null ? <Money cents={s.max} /> : '—'}</td>
                     <td className="px-2 text-right"><Pct pct={s.pct} /></td>
-                    <td className="px-4"><Mini s={s} month={month} /></td>
+                    <td className="hidden px-4 @3xl:table-cell"><Mini s={s} month={month} /></td>
                   </tr>
                 )
               })}
             </tbody>
             <tfoot className="border-t border-line bg-card2 text-sm">
-              <tr><th scope="row" className="px-4 py-3 text-left">Total destas categorias</th><td className="px-2 text-right font-bold"><Money cents={total} /></td><td colSpan={4} /></tr>
+              <tr><th scope="row" className="px-4 py-3 text-left">Total destas categorias</th><td className="whitespace-nowrap px-2 text-right font-bold"><Money cents={total} /></td><td colSpan={4} /></tr>
             </tfoot>
           </table>
         </section>

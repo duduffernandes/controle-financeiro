@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Fit } from '../components/Fit'
 import { Link } from 'react-router'
 import { Money } from '../components/Money'
 import { useToast } from '../components/Toast'
@@ -57,8 +58,8 @@ export function SavingCard({ sug, view, itemsById, onAct, busy, compact = false 
       </div>
       {!compact && sug.monthly !== null && sug.yearly !== null && (
         <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-2 sm:max-w-md">
-          <div className="min-w-0 rounded-2xl bg-ok-bg px-3 py-2"><dt className="text-xs font-semibold text-ok">Economia/mês</dt><dd className="num truncate text-lg font-bold text-ok"><Money cents={sug.monthly} /></dd></div>
-          <div className="min-w-0 rounded-2xl bg-ok-bg px-3 py-2"><dt className="text-xs font-semibold text-ok">Economia/ano</dt><dd className="num truncate text-lg font-bold text-ok"><Money cents={sug.yearly} /></dd></div>
+          <div className="min-w-0 rounded-2xl bg-ok-bg px-3 py-2"><dt className="text-xs font-semibold text-ok">Economia/mês</dt><dd className="num text-lg font-bold text-ok"><Fit><Money cents={sug.monthly} /></Fit></dd></div>
+          <div className="min-w-0 rounded-2xl bg-ok-bg px-3 py-2"><dt className="text-xs font-semibold text-ok">Economia/ano</dt><dd className="num text-lg font-bold text-ok"><Fit><Money cents={sug.yearly} /></Fit></dd></div>
         </dl>
       )}
       <p className="text-sm">{sug.found}</p>

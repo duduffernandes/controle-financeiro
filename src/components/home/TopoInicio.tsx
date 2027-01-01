@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Fit } from '../Fit'
 import { Link } from 'react-router'
 import { useHomePrefs } from '../../data/homePrefs'
 import { useWeather } from '../../data/weather'
@@ -90,7 +91,7 @@ function Num({ label, short, children, tone, wide, to, goLabel }: { label: strin
       <dt className="text-xs text-muted">{short ? <><span aria-hidden="true" className="sm:hidden">{short}</span><span className="max-sm:sr-only">{label}</span></> : label}</dt>
       <dd className={`num whitespace-nowrap text-[clamp(0.8rem,9cqi,1.05rem)] font-extrabold ${color}`}>
         <Link to={to} className="outline-none after:absolute after:inset-0 after:rounded-2xl">
-          {children}<span className="sr-only"> · {goLabel}</span>
+          <Fit min={0.6}>{children}<span className="sr-only"> · {goLabel}</span></Fit>
         </Link>
       </dd>
     </div>
@@ -110,8 +111,8 @@ function Numeros({ meId, today, month, isCurrent, money }: { meId: string; today
       {isCurrent && <Num label="Faturas em aberto" tone={invoices > 0 ? 'warn' : undefined} to="/contas?aba=cartoes" goLabel="ver os cartões"><Money cents={invoices} /></Num>}
       {isCurrent && <Num label="Livre após faturas" tone={money.available < 0 ? 'bad' : 'ok'} to="/contas" goLabel="ver as contas"><Money cents={money.available} /></Num>}
       <Num label="Gastos do mês × média" short="Gastos × média" to="/analise" goLabel="ver a análise" tone={vs.kind === 'diff' ? (vs.pct > 0 ? 'bad' : 'ok') : undefined}>
-        {vs.kind === 'empty' ? <span className="text-sm font-semibold text-muted">Sem gastos ainda este mês</span>
-          : vs.kind === 'none' ? <span className="text-sm font-semibold text-muted">Sem média ainda</span>
+        {vs.kind === 'empty' ? <span className="text-muted">Sem gastos ainda</span>
+          : vs.kind === 'none' ? <span className="text-muted">Sem média ainda</span>
             : vs.kind === 'within' ? <>Dentro da média</>
               : <>{vs.pct > 0 ? '+' : '−'}{Math.abs(vs.pct)}% <span className="block text-xs font-bold sm:inline"><span aria-hidden="true" className="max-sm:hidden">· </span><Money cents={Math.abs(vs.diff)} /> {vs.diff > 0 ? 'acima' : 'abaixo'}</span></>}
       </Num>

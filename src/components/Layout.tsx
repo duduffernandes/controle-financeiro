@@ -105,12 +105,12 @@ export function Layout() {
           <div className="mt-2 flex items-center gap-2"><AvisosButton /><HideValuesButton /></div>
         </div>
       </aside>
-      <div className="flex items-center gap-1 px-4 pt-3 md:hidden">
+      <div className="flex items-center gap-2 px-4 pt-3 md:hidden">
         <Link to="/" className="mr-auto flex items-center gap-2">
           <Marca size={36} />
           <span className="text-sm font-extrabold leading-tight">Controle<br />Financeiro</span>
         </Link>
-        <HideValuesButton />
+        <HideValuesButton square />
         <AvisosButton />
         <NavLink to={go('/ajustes')} aria-label="Ajustes"
           className={({ isActive }) => `flex h-11 w-11 items-center justify-center rounded-2xl ${isActive ? 'bg-brand text-brand-ink' : 'bg-card text-ink'}`}>
