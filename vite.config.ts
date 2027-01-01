@@ -2,8 +2,15 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
 
 const BASE = '/controle-financeiro/'
+
+/** Código do commit publicado (no CI vem de GITHUB_SHA; localmente, do git). Vazio se não houver git. */
+function commitSha(): string {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA
+  try { return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() } catch { return '' }
+}
 
 /** Política de segurança de conteúdo por meta tag (o GitHub Pages não permite cabeçalhos). */
 function csp(supabaseUrl: string, dev: boolean): Plugin {
@@ -79,6 +86,8 @@ export default defineConfig(({ mode, command }) => {
         },
       }),
     ],
+    // Versão do app (Ajustes → Versão): data do build + código do commit, ver src/domain/version.ts
+    define: { __APP_SHA__: JSON.stringify(commitSha()), __APP_BUILT_AT__: JSON.stringify(new Date().toISOString()) },
     server: { host: '127.0.0.1', port: 5173, strictPort: true },
     preview: { host: '127.0.0.1', port: 4173, strictPort: true },
     // Bibliotecas base (React, Supabase, Zod) ≈ 200 KB comprimidos; as telas carregam sob demanda.

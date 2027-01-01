@@ -498,6 +498,16 @@ npm run build        # build de produção
 
 Testes nunca rodam sobre os dados reais. `tests/db/helpers.ts` recusa qualquer URL que não seja local.
 
+## Versão do app (01/01/27)
+
+- Número = data da publicação em Brasília + código curto do commit ("2027.01.02 · 73c9fac"), feito pelo build
+  (`define` `__APP_SHA__`/`__APP_BUILT_AT__` em `vite.config.ts`; no CI vem de `GITHUB_SHA`). Regras em `src/domain/version.ts`,
+  constantes em `src/version.ts`. Não há número para aumentar à mão.
+- Ajustes → fim de todas as abas: quadro "Versão" (`components/versao/Versao.tsx`) com "O que mudou" (`src/domain/changelog.ts`;
+  `?novidades=1` abre e rola até lá). **Ao publicar algo que o casal vai notar, acrescente uma frase simples no dia** (sem dados reais).
+- Aviso "App atualizado para a versão …" uma vez por versão, por aparelho (`AvisoAtualizado` no `Layout`): `cf-prefs.seenVersion`;
+  na 1ª abertura do aparelho só guarda, sem avisar.
+
 ## Publicação
 
 - `.github/workflows/ci.yml`: lint, tipos, testes (unit, privacidade, e2e) e, na `main`, publica no

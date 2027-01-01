@@ -167,3 +167,10 @@ Abas **Perfil, Aparência e avisos, Segurança, Categorias, Regras e Seus dados*
 - **Sem sugestões de economia / média vazia:** importe mais meses de extrato.
 - **Não abre ou dá erro de conexão:** o Supabase gratuito pode ter pausado após dias sem uso; o Eduardo
   reativa no painel do Supabase ("Restore project").
+
+## Qual versão estou usando?
+
+No fim de **Ajustes** aparece "Versão 2027.01.02 · 73c9fac": a data da publicação e um código curto. Se algo parecer
+estranho, diga esse número: ele mostra exatamente qual versão está no seu aparelho. Toque em **O que mudou** para ver as
+novidades. Quando o app se atualiza, aparece uma vez "App atualizado para a versão …" no topo.
+

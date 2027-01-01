@@ -15,6 +15,8 @@ export interface Prefs {
   averageView: CostView
   /** Tamanho da letra deste aparelho */
   fontScale: FontScale
+  /** Última versão do app vista neste aparelho (aviso "App atualizado"); não é dado financeiro */
+  seenVersion: string | null
 }
 
 export type FontScale = 'normal' | 'grande' | 'maior'
@@ -24,7 +26,7 @@ export const FONT_SCALES: readonly { id: FontScale; label: string; size: string 
   { id: 'maior', label: 'Maior', size: '125%' },
 ]
 
-const defaults: Prefs = { theme: 'system', hideValues: false, hideOnOpen: false, averageWindow: 3, averageView: 'me', fontScale: 'normal' }
+const defaults: Prefs = { theme: 'system', hideValues: false, hideOnOpen: false, averageWindow: 3, averageView: 'me', fontScale: 'normal', seenVersion: null }
 
 export function readPrefs(): Prefs {
   try {
@@ -38,6 +40,7 @@ export function readPrefs(): Prefs {
       averageWindow: clampWindow(parsed.averageWindow),
       averageView: isCostView(parsed.averageView) ? parsed.averageView : 'me',
       fontScale: FONT_SCALES.find((f) => f.id === parsed.fontScale)?.id ?? 'normal',
+      seenVersion: typeof parsed.seenVersion === 'string' && parsed.seenVersion.length <= 40 ? parsed.seenVersion : null,
     }
   } catch {
     return defaults

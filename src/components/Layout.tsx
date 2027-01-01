@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useRef, useState } from 'react'
+import { AvisoAtualizado } from './versao/Versao'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { HideValuesButton } from './Money'
 import { Icon, type IconName } from './icons'
@@ -118,6 +119,7 @@ export function Layout() {
         </NavLink>
       </div>
       <main id="conteudo" tabIndex={-1} className={`mx-auto w-full min-w-0 px-4 pb-28 pt-2 md:px-8 md:pb-10 md:pt-6 ${WIDE.has(pathname) ? 'max-w-4xl lg:max-w-7xl' : 'max-w-4xl'}`}>
+        <AvisoAtualizado />
         <Suspense fallback={<p role="status" className="py-8 text-muted">Carregando…</p>}>
           <HideNavContext.Provider value={setNavOff}>
             <Outlet />

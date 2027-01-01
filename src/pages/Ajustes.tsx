@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import { VersaoApp } from '../components/versao/Versao'
 import { Aparencia } from '../components/ajustes/Aparencia'
 import { Categorias } from '../components/ajustes/Categorias'
 import { Perfil } from '../components/ajustes/Perfil'
@@ -68,6 +69,7 @@ export function Ajustes() {
               ? `${other.name} vê o que você marca como Casa e também os seus dados pessoais (liberado em Segurança${grantFor(data.grants, meId, other.id).can_edit ? ', podendo editar' : ', sem editar'}).`
               : `${other.name} vê só o que você marca como Casa (data, descrição, valor, categoria, parcela e quem pagou). Seus bancos, cartões e saldos são só seus.`}
       </QuemVe>
+      <VersaoApp aberto={params.get('novidades') === '1'} />
     </div>
   )
 }
