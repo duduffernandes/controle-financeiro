@@ -159,7 +159,7 @@ test('ordem do Início com setas; meta mais próxima em Planejar › Economizar'
   await expect(meta.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '40')
 })
 
-test('abrir um grupo em Análise › Por categoria mostra os 12 meses com a média', async ({ page }) => {
+test('abrir um grupo em Análise › Por categoria mostra os meses do "Comparar com" com a média', async ({ page }) => {
   await resetFixtures()
   const edu = await signIn('eduardo')
   const acc = await edu.from('accounts').insert({ institution: 'Banco', nickname: 'Corrente', type: 'checking', reference_balance_cents: 0, reference_date: '2026-01-01' }).select('id').single<{ id: string }>()
@@ -173,7 +173,7 @@ test('abrir um grupo em Análise › Por categoria mostra os 12 meses com a méd
   await page.goto('./#/analise?aba=categorias')
   await page.getByRole('button', { name: /Alimentação/ }).first().click()
   const det = page.getByRole('region', { name: 'Detalhe de Alimentação' })
-  await expect(det.getByRole('group', { name: /Gasto em Alimentação nos últimos 12 meses/ })).toBeVisible()
+  await expect(det.getByRole('group', { name: /Gasto em Alimentação nos últimos 4 meses/ })).toBeVisible()
   await expect(det.getByText(/Média de 2 meses/).first()).toBeVisible()
 })
 

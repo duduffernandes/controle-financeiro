@@ -62,7 +62,7 @@ export function costUpTo(entries: Entry[], me: string) {
 // ----------------------------------------------------------------------------
 // Saldo nas contas (corrente + dinheiro) na data de referência
 // ----------------------------------------------------------------------------
-/** Saldo (corrente + dinheiro) na data, a média do saldo no mesmo dia e a série de 90 dias. */
+/** Saldo (corrente + dinheiro) na data, a média do saldo no mesmo dia e a série diária desde o dia 1º de N meses atrás. */
 export function useSaldoContas(meId: string, at: string) {
   const { prefs } = usePrefs()
   const accounts = useAccounts(meId)
@@ -76,17 +76,17 @@ export function useSaldoContas(meId: string, at: string) {
     const lite = (a: (typeof active)[number]): Account => ({ id: a.id, ownerId: a.owner_id, referenceBalanceCents: a.reference_balance_cents, referenceDate: a.reference_date })
     const dataMonths = new Set((txs.data ?? []).map((t) => monthOf(t.date)))
     const vs = balanceVsAverage([...checking, ...cash].map(lite), all, at, dataMonths, window)
-    const from = new Date(Date.parse(`${at}T12:00:00Z`) - 89 * 86_400_000).toISOString().slice(0, 10)
+    const from = `${shiftMonth(monthOf(at), -window)}-01`
     const series = checking.length ? dailyBalances(checking.map(lite), all, from, at) : []
     const perAccount = checking.map((a) => ({ id: a.id, nickname: a.nickname, institution: a.institution, cents: balanceAt(lite(a), all, at) }))
     const cashTotal = cash.reduce((s, a) => s + balanceAt(lite(a), all, at), 0)
-    const monthEnds = [3, 2, 1].map((k) => {
+    const monthEnds = Array.from({ length: window }, (_, i) => window - i).map((k) => {
       const m = shiftMonth(monthOf(at), -k)
       const d = cutoffDate(m, 31)
       return { label: `Fim de ${monthLabel(m).toLowerCase()}`, cents: series.find((p) => p.date === d)?.cents ?? null }
     }).filter((r): r is { label: string; cents: number } => r.cents !== null)
     const overdraft = checking.reduce((s, a) => s + (a.overdraft_limit_cents ?? 0), 0)
-    return { vs, series, perAccount, cashTotal, overdraft, accounts: checking.length + cash.length, hasAny: active.length > 0, monthEnds }
+    return { from, vs, series, perAccount, cashTotal, overdraft, accounts: checking.length + cash.length, hasAny: active.length > 0, monthEnds }
   }, [accounts.data, txs.data, at, window])
   return { data, loading: accounts.isPending || txs.isPending }
 }
@@ -133,7 +133,7 @@ export function SaldoContas({ meId, at, isCurrent, bank, available, billsDue, sa
         <BalanceLine
           points={data.series.map((p) => ({ date: p.date, label: ddmm(p.date), cents: p.cents }))}
           average={data.vs.average !== null ? { cents: data.vs.average, label: `Média do saldo no dia ${day}` } : null}
-          caption={`Saldo em conta corrente nos 90 dias até ${formatDateBR(at)}`}
+          caption={`Saldo em conta corrente de ${formatDateBR(data.from)} até ${formatDateBR(at)}`}
           tableRows={[...data.monthEnds, { label: isCurrent ? 'Hoje' : formatDateBR(at), cents: data.vs.current }]}
         />
       )}
@@ -169,7 +169,7 @@ export function useCardList(meId: string, today: string, at: string, isCurrent: 
       const lite = { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }
       // Situação (paga ou não) sempre pelos pagamentos até hoje; o valor e a média, pela data escolhida
       const invoices = cardInvoices(all, lite, today)
-      const s = cardSummary(all, lite, at, window)
+      const s = cardSummary(all, lite, at, window, window)
       const closed = isCurrent ? invoices.filter((i) => i.state === 'closed') : []
       const open = isCurrent ? invoices.find((i) => i.state === 'open') ?? null : null
       const chosen = invoices.find((i) => i.month === s.month) ?? null
@@ -310,7 +310,7 @@ export function FluxoMes({ meId, at, isCurrent, flow, incomeVs, spendingVs, flow
   const { prefs } = usePrefs()
   const window = prefs.averageWindow
   const house = useCostEntries(meId, 'house')
-  const houseVs = useMemo(() => monthSeries(costUpTo(house.entries, meId), at, house.dataMonths, window, 6), [house.entries, house.dataMonths, meId, at, window])
+  const houseVs = useMemo(() => monthSeries(costUpTo(house.entries, meId), at, house.dataMonths, window, window), [house.entries, house.dataMonths, meId, at, window])
   const month = monthOf(at)
   const day = Number(at.slice(8, 10))
   const end = cutoffDate(month, 31)

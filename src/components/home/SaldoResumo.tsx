@@ -9,7 +9,7 @@ import { useSaldoContas } from './Painel'
 
 /**
  * Saldo do Início, resumido: valor, selo contra a média, livre depois das faturas e previsto para o fim do mês.
- * Os detalhes (gráfico de 90 dias, cada conta, a conta do previsto) ficam na tela Análise.
+ * Os detalhes (gráfico do saldo nos meses do "Comparar com", cada conta, a conta do previsto) ficam na tela Análise.
  */
 export function SaldoResumo({ meId, at, isCurrent, bank, available, projected, endDay, showSaldo = true, showPrev, month }: {
   meId: string; at: string; isCurrent: boolean; bank: Cents; available: Cents; projected: Cents

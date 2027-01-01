@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { targetBar } from '../../domain/targetBar'
-import { monthLabel, type YearMonth } from '../../lib/months'
+import { monthLabel, type YearMonth, monthsText } from '../../lib/months'
 import { ColumnChart } from '../charts'
 import { BarraAlvo } from '../home/Caixa'
 import { CategoryIcon } from '../CategoryIcon'
@@ -13,7 +13,7 @@ import type { CasaData } from './useCasa'
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 const mon = (m: YearMonth) => SHORT[Number(m.slice(5, 7)) - 1] ?? ''
 
-/** Casa › Resumo: total × média, quem pagou, acerto do mês, precisa de atenção, por categoria e 6 meses. */
+/** Casa › Resumo: total × média, quem pagou, acerto do mês, precisa de atenção, por categoria e os meses do "Comparar com". */
 export function Resumo({ d, month, go }: { d: CasaData; month: YearMonth; go: (p: Record<string, string | null>) => void }) {
   const { stats, summary, pending, a, b, name, owesText, openMonths, disputed, counts, categories, inMonth } = d
   const bar = targetBar(stats.total, stats.average, stats.max)
@@ -129,8 +129,8 @@ export function Resumo({ d, month, go }: { d: CasaData; month: YearMonth; go: (p
           )}
         </Panel>
         <div className="flex min-w-0 flex-col gap-4">
-          <Panel id="seis-meses" title="Últimos 6 meses" icon="chart">
-            <ColumnChart labels height={180} caption="Gastos da casa nos últimos 6 meses"
+          <Panel id="seis-meses" title={`Últimos ${monthsText(stats.last6.length)}`} icon="chart">
+            <ColumnChart labels height={180} caption={`Gastos da casa nos últimos ${monthsText(stats.last6.length)}`}
               average={stats.average !== null ? { cents: stats.average, label: 'média' } : null}
               columns={stats.last6.map((m) => ({
                 key: m.month, label: mon(m.month), cents: m.cents, href: `/casa?aba=lancamentos&mes=${m.month}`,

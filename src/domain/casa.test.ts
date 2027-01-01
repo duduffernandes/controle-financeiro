@@ -23,8 +23,16 @@ describe('resumo da Casa', () => {
   })
   it('meses sem dados ficam fora da média; sem nenhum anterior não há média', () => {
     expect(casaStats([e('2026-12-01', 50_00)], '2026-12', '2026-12-20', group).average).toBeNull()
-    const s = casaStats([e('2026-08-01', 100_00), e('2026-12-01', 100_00)], '2026-12', '2027-01-01', group)
+    const s = casaStats([e('2026-08-01', 100_00), e('2026-12-01', 100_00)], '2026-12', '2027-01-01', group, 6)
     expect(s.average).toBe(100_00)
+  })
+  it('segue o "Comparar com": média e máximo só dos N meses anteriores; gráfico com N + 1 meses', () => {
+    const list = [e('2026-08-10', 900_00), e('2026-10-10', 100_00), e('2026-11-10', 200_00), e('2026-12-05', 260_00)]
+    const s = casaStats(list, '2026-12', '2027-01-15', group, 3)
+    expect(s.average).toBe(150_00) // set/out/nov: setembro sem dados fica fora; agosto fica fora da janela
+    expect(s.max).toBe(200_00)
+    expect(s.last6.map((m) => m.month)).toEqual(['2026-09', '2026-10', '2026-11', '2026-12'])
+    expect(casaStats(list, '2026-12', '2027-01-15', group, 1).last6.map((m) => m.month)).toEqual(['2026-11', '2026-12'])
   })
   it('por categoria soma a subcategoria no grupo e traz a média do grupo', () => {
     const list = [e('2026-11-02', 100_00), e('2026-12-02', 80_00), e('2026-12-03', 40_00, 'padaria'), e('2026-12-04', 30_00, 'pet')]
@@ -34,8 +42,8 @@ describe('resumo da Casa', () => {
       { categoryId: 'pet', cents: 30_00, average: null },
     ])
   })
-  it('últimos 6 meses terminando no mês escolhido', () => {
-    const s = casaStats([e('2026-12-01', 10_00), e('2026-07-01', 5_00), e('2026-06-01', 99_00)], '2026-12', '2027-01-01', group)
+  it('com N = 5: os 6 meses terminando no mês escolhido', () => {
+    const s = casaStats([e('2026-12-01', 10_00), e('2026-07-01', 5_00), e('2026-06-01', 99_00)], '2026-12', '2027-01-01', group, 5)
     expect(s.last6.map((m) => m.month)).toEqual(['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'])
     expect(s.last6.map((m) => m.cents)).toEqual([5_00, 0, 0, 0, 0, 10_00])
   })

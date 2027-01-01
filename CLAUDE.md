@@ -294,6 +294,13 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Mês em andamento SEM nenhum gasto (ex.: dia 1º): nada de "−100%" — "Sem gastos ainda este mês" no topo (`monthVsText` em
   `src/domain/monthVs.ts`), no Mês × média e no Categorias × média da Análise rápida; "Mais acima/abaixo" some (também na Análise).
   No celular o topo fica numa linha (mês curto `shortMonth` "Jan/27", "3 meses", ícone de Personalizar) e os 4 números em 2 × 2.
+- **Um número de meses em todo o app** (spec `2027-01-02-meses-iguais-design.md`): o "Comparar com: N meses" (`averageWindow`)
+  manda na média E no que os gráficos mostram = os N meses anteriores + o mês (`monthsBack(month, N + 1)`). Vale para: saldo
+  nas contas (diário desde o dia 1º de N meses atrás), Por mês (Início e Análise), "maior mês" da barra, categorias
+  (`categoryStats(..., window)`), faturas do cartão (`cardSummary(..., window, window)`), séries de `monthSeries`, Casa
+  (`casaStats(..., window)`: média dos N anteriores COM dados) e histórico de saldo em Contas. Evolução abre em "N + 1 meses
+  (Início)" (`periodo` ausente = `inicio`), com 6/12/Tudo. Ficam fixos: listas de "6 maiores", próximas 6 faturas de parcelas,
+  12 meses da pessoa no A receber e "sem uso em 6 meses" das regras. Textos usam `monthsText(n)`.
 - Barra única com alvo que anda: `src/domain/targetBar.ts` (verde até a média, laranja até o máximo, vermelho = novo máximo).
 - Visão dos gastos (`src/domain/costView.ts`, `cf-prefs.averageView`): **Meu** = `own` (só pessoais), **Casa** = `house`, **Tudo** = `me`
   (custo real = pessoais + minha metade da Casa; era o "Meu" antigo e continua o padrão). `useCostEntries` aceita os três.

@@ -6,7 +6,7 @@ import type { IndicatorKind } from '../../domain/indicators'
 import { columnTones } from '../../domain/columnTones'
 import { targetBar } from '../../domain/targetBar'
 import { topShares, topVariations } from '../../domain/variations'
-import { monthLabel, monthOf, type YearMonth } from '../../lib/months'
+import { monthLabel, monthOf, type YearMonth, monthsText } from '../../lib/months'
 import { usePrefs } from '../../lib/PrefsContext'
 import type { Slide } from '../Carrossel'
 import { CategoryDot } from '../CategoryIcon'
@@ -110,8 +110,8 @@ export function LinhaAnalise({ meId, today, month }: { meId: string; today: stri
     ) })
   }
 
-  // 2. Custo por mês (6 meses; Maior/Menor/Média)
-  const six = a.costMonths.slice(-6)
+  // 2. Custo por mês (os N meses do "Comparar com" + o mês; Maior/Menor/Média)
+  const six = a.costMonths
   const withData = six.filter((m): m is { month: YearMonth; cents: number } => m.cents !== null)
   const hi = withData.reduce<typeof withData[number] | null>((b, m) => (b === null || m.cents > b.cents ? m : b), null)
   const lo = withData.reduce<typeof withData[number] | null>((b, m) => (b === null || m.cents < b.cents ? m : b), null)
@@ -130,9 +130,9 @@ export function LinhaAnalise({ meId, today, month }: { meId: string; today: stri
     }
   }
   slides.push({ key: 'custoMes', name: 'Por mês', node: (
-    <Caixa id="cx-custo" icon="chart" title={`${costLabel(view)} por mês`} badge={tag} detailsTitle={`${costLabel(view)} · últimos 12 meses`}
-      details={<ColumnChart labels height={200} caption={`${costLabel(view)} em cada um dos últimos 12 meses`} columns={a.costMonths.map(col(allTones))} average={avgLabel} max={maxOf(allTones)} legend={allTones.maxCents !== null || Object.keys(allTones.tones).length > 0} />}>
-      <ColumnChart height={130} caption={`${costLabel(view)} nos últimos 6 meses`} columns={six.map(col(sixTones))} average={avgLabel} max={maxOf(sixTones)} legend={Object.keys(sixTones.tones).length > 0} />
+    <Caixa id="cx-custo" icon="chart" title={`${costLabel(view)} por mês`} badge={tag} detailsTitle={`${costLabel(view)} · últimos ${monthsText(six.length)}`}
+      details={<ColumnChart labels height={200} caption={`${costLabel(view)} em cada um dos últimos ${monthsText(six.length)}`} columns={a.costMonths.map(col(allTones))} average={avgLabel} max={maxOf(allTones)} legend={allTones.maxCents !== null || Object.keys(allTones.tones).length > 0} />}>
+      <ColumnChart height={130} caption={`${costLabel(view)} nos últimos ${monthsText(six.length)}`} columns={six.map(col(sixTones))} average={avgLabel} max={maxOf(sixTones)} legend={Object.keys(sixTones.tones).length > 0} />
       {withData.length > 0 && (
         <div className="grid grid-cols-3 gap-2">
           {hi && <Bloco label={`↑ Maior · ${mon(hi.month)}`} cents={hi.cents} tone="bad" />}

@@ -26,3 +26,6 @@ export function shortMonth(ym: YearMonth): string {
   const name = NAMES[m - 1] ?? ''
   return `${name.charAt(0).toUpperCase()}${name.slice(1, 3)}/${String(y % 100).padStart(2, '0')}`
 }
+
+/** "1 mês" / "N meses". */
+export const monthsText = (n: number) => `${n} ${n === 1 ? 'mês' : 'meses'}`

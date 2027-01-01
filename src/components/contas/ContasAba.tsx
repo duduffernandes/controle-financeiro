@@ -7,6 +7,7 @@ import { ACCOUNT_TYPE_LABEL } from '../../lib/labels'
 import { formatCents, parseBRLToCents, type Cents } from '../../lib/money'
 import { monthOf } from '../../lib/months'
 import { useMedia } from '../../lib/useMedia'
+import { usePrefs } from '../../lib/PrefsContext'
 import { ColumnChart } from '../charts'
 import { Icon } from '../icons'
 import { Sheet } from '../layout/Sheet'
@@ -143,7 +144,9 @@ function AccountBox({ a, wide, active, readOnly, onSelect, onEdit, onCheck }: {
 
 function Historico({ d, a }: { d: ContasData; a: Acc }) {
   const month = monthOf(d.today)
-  const months = monthsBack(month, 6)
+  const { prefs } = usePrefs()
+  // Os N meses do "Comparar com" + o mês atual
+  const months = monthsBack(month, prefs.averageWindow + 1)
   const mine = d.all.filter((t) => t.accountId === a.row.id)
   const first = [monthOf(a.row.reference_date), ...mine.map((t) => monthOf(t.date))].sort()[0] ?? null
   const series = monthEndBalances([a.lite], d.all, months, first, d.today)

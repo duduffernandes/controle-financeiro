@@ -63,13 +63,18 @@ describe('estatísticas por categoria', () => {
     { categoryId: 'mer', current: 115000, average: 90000, diff: 25000 },
     { categoryId: 'lazer', current: 5000, average: 0, diff: 5000 },
   ]
-  const s = categoryStats(drivers, rows, '2026-12', new Set(['2026-10', '2026-11', '2026-12']))
-  it('máximo = maior mês inteiro antes deste; % contra a média; 12 meses', () => {
+  const s = categoryStats(drivers, rows, '2026-12', new Set(['2026-10', '2026-11', '2026-12']), 11)
+  it('máximo = maior mês inteiro antes deste; % contra a média; N + 1 meses (N = 11)', () => {
     const mer = s.find((x) => x.id === 'mer')
     expect(mer?.max).toBe(130000)
     expect(mer?.pct).toBe(28)
     expect(mer?.months).toHaveLength(12)
     expect(mer?.months.at(-1)).toEqual({ month: '2026-12', cents: 115000 })
+  })
+  it('com o "Comparar com: 1 mês": 2 meses no gráfico e o máximo só do mês anterior', () => {
+    const one = categoryStats(drivers, rows, '2026-12', new Set(['2026-10', '2026-11', '2026-12']), 1).find((x) => x.id === 'mer')
+    expect(one?.months.map((m) => m.month)).toEqual(['2026-11', '2026-12'])
+    expect(one?.max).toBe(one?.months[0]?.cents)
   })
   it('categoria sem média: sem % e sem máximo; ordem pelo gasto do mês', () => {
     const lazer = s.find((x) => x.id === 'lazer')

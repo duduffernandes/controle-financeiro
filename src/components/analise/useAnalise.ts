@@ -39,14 +39,14 @@ export function useAnalise(meId: string, view: CostView, month: YearMonth, today
     // Gastos por GRUPO, já na parte de cada um (12 meses, tabela e "onde mais gastou")
     const rows = entries.filter((e) => !e.outsideAverage && e.date <= today)
       .map((e) => ({ date: e.date, cents: share(e), categoryId: groupIdOf(cats, e.categoryId), description: e.description ?? '' }))
-    const stats = categoryStats(groups, rows, month, dataMonths)
+    const stats = categoryStats(groups, rows, month, dataMonths, window)
 
-    // Custo por mês (12 meses até o escolhido). O mês em andamento vai até hoje.
+    // Custo por mês: os N meses do "Comparar com" + o escolhido. O mês em andamento vai até hoje.
     const upTo = costUpTo(entries, meId)
-    const months12 = monthsBack(month, 12)
+    const months12 = monthsBack(month, window + 1)
     const costMonths = months12.map((m) => ({ month: m, cents: dataMonths.has(m) ? upTo(m, m === monthOf(today) ? Number(today.slice(8, 10)) : 31) : null }))
     // Máximo dos meses anteriores com dados, até o MESMO dia (comparação justa com o mês em andamento)
-    const before = months12.filter((m) => m < month && dataMonths.has(m)).slice(-12)
+    const before = months12.filter((m) => m < month && dataMonths.has(m))
     const maxSameDay = before.length > 0 ? Math.max(...before.map((m) => upTo(m, day))) : null
     const fullAvgMonths = monthsBack(month, window + 1).slice(0, -1).filter((m) => dataMonths.has(m))
     const fullAverage = fullAvgMonths.length > 0 ? Math.round(fullAvgMonths.reduce((s, m) => s + upTo(m, 31), 0) / fullAvgMonths.length) : null

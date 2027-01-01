@@ -58,9 +58,10 @@ export interface CategoryStat {
  * Tabela "Por categoria": parte das comparações do mês (`drivers`, já por grupo) e acrescenta máximo e 12 meses.
  * `rows` = gastos já por grupo (a Casa na parte de cada um). Ordem: maior gasto do mês primeiro.
  */
-export function categoryStats(drivers: readonly Driver[], rows: readonly { date: IsoDate; cents: Cents; categoryId: string | null }[], month: YearMonth, dataMonths: ReadonlySet<YearMonth>): CategoryStat[] {
+/** `window` = "Comparar com: N meses": gráfico com N + 1 meses e máximo dos N anteriores com dados. */
+export function categoryStats(drivers: readonly Driver[], rows: readonly { date: IsoDate; cents: Cents; categoryId: string | null }[], month: YearMonth, dataMonths: ReadonlySet<YearMonth>, window = 3): CategoryStat[] {
   return drivers.filter((d) => d.current > 0 || d.average > 0).map((d) => {
-    const months = categoryMonths(rows.map((r) => ({ ...r, categoryId: r.categoryId ?? '∅' })), new Set([d.categoryId ?? '∅']), month, 12)
+    const months = categoryMonths(rows.map((r) => ({ ...r, categoryId: r.categoryId ?? '∅' })), new Set([d.categoryId ?? '∅']), month, window + 1)
     const before = months.filter((m) => m.month < month && dataMonths.has(m.month))
     const max = before.length > 0 && d.average > 0 ? Math.max(...before.map((m) => m.cents)) : null
     const average = d.average > 0 ? d.average : null

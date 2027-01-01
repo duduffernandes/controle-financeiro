@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { targetBar } from '../../domain/targetBar'
 import { costLabel, type CostView } from '../../domain/costView'
-import { monthLabel, monthOf, shiftMonth, type YearMonth } from '../../lib/months'
+import { monthLabel, monthOf, shiftMonth, type YearMonth, monthsText } from '../../lib/months'
 import { ColumnChart } from '../charts'
 import { Money } from '../Money'
 import { Notice } from '../ui'
@@ -9,7 +9,7 @@ import { BarraAlvo } from '../home/Caixa'
 import type { Analise } from './useAnalise'
 import { Box, OndeFoi, Pct, groupInfo, listLink, mon } from './parts'
 
-/** Visão geral: Mês × média, Pra onde foi, Sobra do mês, custo de 12 meses e o que puxou o mês. */
+/** Visão geral: Mês × média, Pra onde foi, Sobra do mês, custo dos meses do "Comparar com" e o que puxou o mês. */
 export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view: CostView; month: YearMonth; today: string; window: number }) {
   const { c, cats } = a
   const pctOf = (d: { diff: number; average: number }) => (d.average > 0 ? Math.round((d.diff / d.average) * 100) : null)
@@ -88,8 +88,8 @@ export function VisaoGeral({ a, view, month, today, window }: { a: Analise; view
         )}
       </div>
 
-      <Box id="an-custo" title={`${costLabel(view)} por mês · últimos 12 meses`} icon="chart" note="Toque numa barra para ver os lançamentos">
-        <ColumnChart labels height={190} caption={`${costLabel(view)} em cada um dos últimos 12 meses`}
+      <Box id="an-custo" title={`${costLabel(view)} por mês · últimos ${monthsText(a.costMonths.length)}`} icon="chart" note="Toque numa barra para ver os lançamentos">
+        <ColumnChart labels height={190} caption={`${costLabel(view)} em cada um dos últimos ${monthsText(a.costMonths.length)}`}
           columns={a.costMonths.map((m) => ({
             key: m.month, label: mon(m.month), cents: m.cents, href: listLink(view, m.month),
             highlight: m.month === month, ...(m.month === month ? { tone } : {}),

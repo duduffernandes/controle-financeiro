@@ -35,6 +35,8 @@ Para Eduardo e Camila. Endereço: **https://duduffernandes.github.io/controle-fi
 
 - No topo: a saudação, a data e o clima (escolha a cidade em Ajustes → Perfil; só o nome da cidade sai do aparelho).
 - Os 4 números do topo (saldo, faturas, livre após faturas, gastos × média) são atalhos: toque para ver os detalhes.
+- **Comparar com: N meses** (no topo) vale para o app inteiro: as médias usam esses N meses, e os gráficos mostram os
+  mesmos N meses + o mês atual (Início, Análise, cartões, Casa e Contas). Escolha 3 para ver o recente, 12 para o ano.
 - **Alertas:** o que precisa de atenção agora (conta atrasada, fatura para importar, "o saldo pode não cobrir"…).
   Tocar num alerta leva à tela certa e o marca como visto.
 - Linhas de caixas: **contas** (saldo, livre após faturas, previsto para o fim do mês), **faturas**, **análise** do mês,

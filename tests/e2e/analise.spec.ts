@@ -54,7 +54,7 @@ test('visão geral: mês × média, pra onde foi, sobra, 12 meses e o que puxou'
   const sobra = page.getByRole('region', { name: 'Sobra do mês' })
   await expect(sobra).toContainText('Entrou')
   await expect(sobra).toContainText(/guardou/)
-  await expect(page.getByRole('region', { name: /por mês · últimos 12 meses/ })).toBeVisible()
+  await expect(page.getByRole('region', { name: /por mês · últimos 4 meses/ })).toBeVisible()
   const puxou = page.getByRole('region', { name: 'O que puxou o mês' })
   await expect(puxou).toContainText('Alimentação')
   await expect(puxou).toContainText('Transporte')
@@ -62,7 +62,7 @@ test('visão geral: mês × média, pra onde foi, sobra, 12 meses e o que puxou'
   if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/analise-geral-${test.info().project.name}.png`, fullPage: true })
 
   // Barra do mês abre os lançamentos daquele mês
-  await page.getByRole('region', { name: /por mês · últimos 12 meses/ }).getByRole('link', { name: new RegExp(`Ver os lançamentos`) }).last().click()
+  await page.getByRole('region', { name: /por mês · últimos 4 meses/ }).getByRole('link', { name: new RegExp(`Ver os lançamentos`) }).last().click()
   await expect(page).toHaveURL(new RegExp(`lancamentos\\?mes=${month}`))
 })
 
@@ -103,6 +103,10 @@ test('evolução: entradas, saídas, sobra, saldo no fim do mês e período', as
   for (const n of ['Entradas por mês', 'Saídas por mês', 'Sobra por mês', 'Saldo da conta no fim de cada mês', '% guardado do que entrou']) {
     await expect(page.getByRole('region', { name: n })).toBeVisible()
   }
+  // Abre no mesmo número de meses do Início (Comparar com 3 = 4 meses); 6, 12 e Tudo continuam aqui
+  await expect(page.getByRole('radio', { name: '4 meses (Início)' })).toHaveAttribute('aria-checked', 'true')
+  await expect(page.getByRole('region', { name: '4 meses' })).toBeVisible()
+  await page.getByRole('radio', { name: '12 meses' }).click()
   const resumo = page.getByRole('region', { name: '12 meses' })
   await expect(resumo).toContainText('Entrou')
   await expect(resumo).toContainText('R$ 42.000,00') // 7 meses com salário de 6.000

@@ -42,7 +42,7 @@ export function Analise() {
     setParams(n, { replace: true })
   }
   const chooseMonth = (m: string) => set({ mes: m >= monthOf(today) ? null : m, cat: null, b: null })
-  const periodo: Periodo = PERIODOS.find(([v]) => v === params.get('periodo'))?.[0] ?? '12'
+  const periodo: Periodo = PERIODOS.find((v) => v === params.get('periodo')) ?? 'inicio'
   const aParam = params.get('a')
   const sideA: LadoA | null = aParam === 'media' ? 'media' : ym(aParam)
 
@@ -79,7 +79,7 @@ export function Analise() {
       {!meId || a.loading ? <Esqueleto linhas={4} /> : (
         tab === 'geral' ? <VisaoGeral a={a} view={view} month={sel.month} today={today} window={window} />
           : tab === 'categorias' ? <PorCategoria a={a} view={view} month={sel.month} today={today} window={window} selected={params.get('cat')} onSelect={(id) => set({ cat: id })} />
-            : tab === 'evolucao' ? <Evolucao a={a} month={sel.month} today={today} periodo={periodo} onPeriodo={(p) => set({ periodo: p === '12' ? null : p })} />
+            : tab === 'evolucao' ? <Evolucao a={a} month={sel.month} today={today} periodo={periodo} window={window} onPeriodo={(p) => set({ periodo: p === 'inicio' ? null : p })} />
               : <Comparar a={a} month={sel.month} today={today} window={window} sideA={sideA} sideB={ym(params.get('b'))} onChange={(n) => set({ a: n.a, b: n.b })} />
       )}
     </div>

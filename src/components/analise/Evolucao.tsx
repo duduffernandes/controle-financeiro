@@ -1,22 +1,24 @@
 import { monthsBack } from '../../domain/analysis'
-import { monthLabel, monthOf, type YearMonth } from '../../lib/months'
+import { monthLabel, monthOf, type YearMonth, monthsText } from '../../lib/months'
 import { ColumnChart } from '../charts'
 import { Money } from '../Money'
 import { Notice } from '../ui'
 import type { Analise } from './useAnalise'
 import { Box, mon } from './parts'
 
-export type Periodo = '6' | '12' | 'tudo'
-export const PERIODOS: readonly [Periodo, string][] = [['6', '6 meses'], ['12', '12 meses'], ['tudo', 'Tudo']]
+/** 'inicio' = os N meses do "Comparar com" + o mês (padrão); 6, 12 e Tudo só nesta tela. */
+export type Periodo = 'inicio' | '6' | '12' | 'tudo'
+export const PERIODOS: readonly Periodo[] = ['inicio', '6', '12', 'tudo']
 
 /** Evolução das contas (corrente e dinheiro): entradas, saídas, sobra, % guardado e saldo no fim de cada mês. */
-export function Evolucao({ a, month, today, periodo, onPeriodo }: {
-  a: Analise; month: YearMonth; today: string; periodo: Periodo; onPeriodo: (p: Periodo) => void
+export function Evolucao({ a, month, today, periodo, onPeriodo, window }: {
+  a: Analise; month: YearMonth; today: string; periodo: Periodo; onPeriodo: (p: Periodo) => void; window: number
 }) {
   if (!a.hasAccounts || a.firstData === null) {
     return <Notice>A evolução aparece depois que você cadastrar a conta corrente e importar o primeiro extrato.</Notice>
   }
   const span = (() => {
+    if (periodo === 'inicio') return window + 1
     if (periodo !== 'tudo') return Number(periodo)
     const [y1, m1] = a.firstData.split('-').map(Number) as [number, number]
     const [y2, m2] = month.split('-').map(Number) as [number, number]
@@ -47,8 +49,8 @@ export function Evolucao({ a, month, today, periodo, onPeriodo }: {
           )}
         </Box>
         <Box id="an-ev-mostrar" title="Mostrar" icon="sliders">
-          <div role="radiogroup" aria-label="Período da evolução" className="grid grid-cols-3 rounded-full bg-card2 p-1">
-            {PERIODOS.map(([v, t]) => (
+          <div role="radiogroup" aria-label="Período da evolução" className="grid grid-cols-2 gap-1 rounded-3xl bg-card2 p-1">
+            {PERIODOS.filter((v) => v === 'inicio' || v === 'tudo' || Number(v) !== window + 1).map((v) => [v, v === 'inicio' ? `${monthsText(window + 1)} (Início)` : v === 'tudo' ? 'Tudo' : `${v} meses`] as const).map(([v, t]) => (
               <button key={v} type="button" role="radio" aria-checked={periodo === v} onClick={() => onPeriodo(v)}
                 className={`min-h-11 rounded-full px-2 text-sm font-semibold ${periodo === v ? 'bg-brand text-brand-ink shadow-sm' : 'text-muted'}`}>{t}</button>
             ))}

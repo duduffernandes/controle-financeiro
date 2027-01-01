@@ -3,7 +3,7 @@ import { topMerchants, type CategoryStat } from '../../domain/analysis'
 import { rollupDrivers } from '../../domain/categoryTree'
 import { targetBar } from '../../domain/targetBar'
 import type { CostView } from '../../domain/costView'
-import { monthOf, type YearMonth } from '../../lib/months'
+import { monthOf, type YearMonth, monthsText } from '../../lib/months'
 import { useMedia } from '../../lib/useMedia'
 import { ColumnChart } from '../charts'
 import { CategoryDot } from '../CategoryIcon'
@@ -42,7 +42,7 @@ export function PorCategoria({ a, view, month, today, window, selected, onSelect
                 <th scope="col" className="px-2 py-3 text-right font-semibold">Média {window}m</th>
                 <th scope="col" className="px-2 py-3 text-right font-semibold">Máximo</th>
                 <th scope="col" className="px-2 py-3 text-right font-semibold">Vs. média</th>
-                <th scope="col" className="px-4 py-3 text-right font-semibold">12 meses</th>
+                <th scope="col" className="px-4 py-3 text-right font-semibold">{monthsText(window + 1)}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
@@ -111,9 +111,9 @@ export function PorCategoria({ a, view, month, today, window, selected, onSelect
   )
 }
 
-/** Mini barras dos 12 meses (o mês escolhido em destaque). Só visual: os valores estão no detalhe. */
+/** Mini barras dos N + 1 meses (o mês escolhido em destaque). Só visual: os valores estão no detalhe. */
 function Mini({ s, month }: { s: CategoryStat; month: YearMonth }) {
-  const months = s.months.slice(-6)
+  const months = s.months
   const top = Math.max(1, ...months.map((m) => m.cents))
   const tone = s.pct === null || Math.abs(s.pct) <= 5 ? 'bg-chart' : s.pct > 0 ? 'bg-bad' : 'bg-ok'
   return (
@@ -152,7 +152,7 @@ function Detalhe({ s, a, view, month, today, window, inSheet }: { s: CategorySta
       {s.average !== null && (
         <p className="text-xs text-muted">Média <Money cents={s.average} /> · <Pct pct={s.pct} /></p>
       )}
-      <ColumnChart labels height={150} caption={`Gasto em ${g.name} nos últimos 12 meses`}
+      <ColumnChart labels height={150} caption={`Gasto em ${g.name} nos últimos ${monthsText(s.months.length)}`}
         columns={s.months.map((m) => ({ key: m.month, label: mon(m.month), cents: a.dataMonths.has(m.month) ? m.cents : null, highlight: m.month === month, href: listLink(view, m.month, s.id) }))}
         average={avg !== null ? { cents: avg, label: `Média de ${full.length} ${full.length === 1 ? 'mês' : 'meses'}` } : null} />
       {subs.length > 1 && (

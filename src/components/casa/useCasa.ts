@@ -1,5 +1,6 @@
 import { useCategories, useCommentCounts, useHouseholdExpenses, useMonthCloses, useSettlements } from '../../data/finance'
 import { useViewer } from '../../data/viewer'
+import { usePrefs } from '../../lib/PrefsContext'
 import { casaStats, openPastMonths } from '../../domain/casa'
 import { monthSummary, pendingBalance, whoOwes, type SharedExpense } from '../../domain/settlement'
 import { todayInSaoPaulo } from '../../lib/dates'
@@ -9,6 +10,7 @@ import { monthOf, type YearMonth } from '../../lib/months'
 /** Tudo o que as 3 abas da Casa usam. Só `household_expenses` (nada pessoal), acertos e fechamentos. */
 export function useCasa(month: YearMonth) {
   const { meId, people, nameOf } = useViewer()
+  const { prefs } = usePrefs()
   const expenses = useHouseholdExpenses()
   const categories = useCategories()
   const counts = useCommentCounts()
@@ -27,7 +29,7 @@ export function useCasa(month: YearMonth) {
   const pending = pendingBalance(shared,
     (settlements.data ?? []).map((s) => ({ fromId: s.from_id, toId: s.to_id, cents: s.amount_cents })),
     (closes.data ?? []).map((c) => ({ month: c.month, paid: c.paid })), a, b)
-  const stats = casaStats(list.map((e) => ({ date: e.date, cents: e.amount_cents, categoryId: e.category_id })), month, today, groupOf)
+  const stats = casaStats(list.map((e) => ({ date: e.date, cents: e.amount_cents, categoryId: e.category_id })), month, today, groupOf, prefs.averageWindow)
   const openMonths = openPastMonths(list.map((e) => monthOf(e.date)), (closes.data ?? []).map((c) => c.month), monthOf(today))
   const disputed = list.filter((e) => counts.data?.get(e.transaction_id)?.disputed)
   const name = (id: string) => (id === meId ? 'você' : nameOf(id))

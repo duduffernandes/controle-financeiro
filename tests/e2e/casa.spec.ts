@@ -70,7 +70,7 @@ test('Resumo: total, quem pagou, acerto do mês e o que precisa de atenção', a
   await expect(atencao).toContainText('Camila contestou “Mercado contestado” de R$ 142,50')
   await expect(atencao).toContainText(`${monthLabel(prev)} ainda não foi fechado`)
   await expect(page.getByRole('region', { name: 'Por categoria' })).toContainText('Moradia')
-  await expect(page.getByRole('region', { name: 'Últimos 6 meses' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Últimos 4 meses' })).toBeVisible()
   // Nada pessoal: nem banco nem gasto pessoal
   await expect(page.locator('body')).not.toContainText('Gasto pessoal do Edu')
   await expect(page.locator('body')).not.toContainText('Conta do Edu')

@@ -21,7 +21,7 @@ export function LinhaContas({ meId, at, isCurrent, money, loading }: { meId: str
   const { prefs } = usePrefs()
   const saldo = useSaldoContas(meId, at)
   const house = useCostEntries(meId, 'house')
-  const houseVs = useMemo(() => monthSeries(costUpTo(house.entries, meId), at, house.dataMonths, prefs.averageWindow, 6),
+  const houseVs = useMemo(() => monthSeries(costUpTo(house.entries, meId), at, house.dataMonths, prefs.averageWindow, prefs.averageWindow),
     [house.entries, house.dataMonths, meId, at, prefs.averageWindow])
   const month = monthOf(at)
   const mes = monthLabel(month).toLowerCase().replace(/ de \d{4}$/, '')

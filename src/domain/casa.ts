@@ -16,15 +16,16 @@ export interface CasaStats {
   pct: number | null
   /** Por grupo de categoria, do maior para o menor */
   byCategory: { categoryId: string | null; cents: Cents; average: Cents | null }[]
-  /** Os 6 meses que terminam no mês escolhido (total do mês inteiro) */
+  /** Os N + 1 meses que terminam no mês escolhido (total do mês inteiro); o nome ficou do tempo dos 6 fixos */
   last6: { month: YearMonth; cents: Cents }[]
 }
 
-export function casaStats(items: CasaItem[], month: YearMonth, today: IsoDate, groupOf: (id: string | null) => string | null): CasaStats {
+/** `window` = "Comparar com: N meses": média/máximo dos N meses anteriores com dados; gráfico com N + 1 meses. */
+export function casaStats(items: CasaItem[], month: YearMonth, today: IsoDate, groupOf: (id: string | null) => string | null, window = 3): CasaStats {
   const current = monthOf(today) === month
   const day = Number(today.slice(8, 10))
   const withData = new Set(items.map((i) => monthOf(i.date)))
-  const previous = [...withData].filter((m) => m < month).sort().slice(-6)
+  const previous = Array.from({ length: window }, (_, k) => shiftMonth(month, k - window)).filter((m) => withData.has(m))
   // No mês em andamento, os meses anteriores contam só até o mesmo dia
   const counts = (i: CasaItem, m: YearMonth) => monthOf(i.date) === m && (!current || m === month || i.date <= cutoffDate(m, day))
 
@@ -45,7 +46,7 @@ export function casaStats(items: CasaItem[], month: YearMonth, today: IsoDate, g
   }
   const byCategory = [...byGroup.entries()].sort((a, b) => b[1] - a[1]).map(([categoryId, cents]) => ({ categoryId, cents, average: groupAverage(categoryId) }))
 
-  const last6 = Array.from({ length: 6 }, (_, k) => shiftMonth(month, k - 5))
+  const last6 = Array.from({ length: window + 1 }, (_, k) => shiftMonth(month, k - window))
     .map((m) => ({ month: m, cents: items.filter((i) => monthOf(i.date) === m).reduce((s, i) => s + i.cents, 0) }))
 
   return { total, count: inMonth.length, average, max, pct, byCategory, last6 }
