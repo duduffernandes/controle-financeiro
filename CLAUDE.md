@@ -153,7 +153,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Animações `.rise`, `.grow`, `.pop`, desligadas por `prefers-reduced-motion`. **Não ponha `rise` nem
   `transition` de cor em algo que aparece na abertura de uma tela ou troca de estado por URL**: o axe lê
   a tela no meio da animação e acusa contraste.
-- Ícones próprios em `src/components/icons.tsx` (`Icon`, `IconName`). O leão (`Lion.tsx`) é só o logo.
+- Ícones próprios em `src/components/icons.tsx` (`Icon`, `IconName`). A marca é o "gráfico que sobe" (`Marca.tsx`: `Marca` no topo, num quadrado escuro dourado igual ao ícone; `MarcaHero` no login). Só logo.
   Eventos usam ícones padrão: alta, baixa, igual, risco, perigo. `Pill` + `indicatorFor` (`src/domain/indicators.ts`).
   `Money size="hero|lg|md"`; `Card`, `Button` (pílula; sem `type` padrão: use `type="button"` em formulários).
 - Categorias em dois níveis: `categories.parent_id` (grupo › subcategoria, só um nível, mesmo tipo), `icon`,
@@ -284,7 +284,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - `user_preferences`: `weather_city` (clima do Início, Open-Meteo — só o nome da cidade sai do aparelho; CSP libera só os 2 hosts),
   `muted_notices` (tipos de aviso desligados, `NOTICE_TYPES`), `seen_notices` (vistos: `seenKey` = chave|aaaa-mm, volta no mês seguinte),
   `last_backup_at`; `dismissed` vai até 500. `category_rules.use_count`/`last_used_at` (o cliente conta ao importar).
-- Login: `AuthShell` dourado com `LionHero` (SVG `src/assets/leao-3d.svg`, flutua; parado com "reduzir movimento") e "mostrar" senha. Sem
+- Login: `AuthShell` dourado com `MarcaHero` (barras sobem uma a uma, a seta se desenha, depois flutua e inclina com o mouse; parado e completo com "reduzir movimento") e "mostrar" senha. Marca trocada em 01/01/27 (spec `2027-01-01-marca-grafico-design.md`); ícones gerados dos SVG em `public/favicon.svg` e `scripts/icone-*.svg`. Sem
   "Esqueci minha senha" (troca pelo painel do Supabase). Ícones: `scripts/gerar-icones.mjs` (SVG → PNG).
 - Início: `TopoInicio` (saudação "Boa tarde, Nome", data por extenso, clima), caixa `Alertas` (não some; 2 no celular, 4 no computador; clicar =
   visto; o sino conta os novos — `useNotices` em `Avisos.tsx`), linhas `HOME_BLOCKS` = contas, faturas, analise (`LinhaAnalise`: mesmas contas da Análise via `useAnalise`; caixas Mês × média, Por mês,

@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { HideValuesButton } from './Money'
 import { Icon, type IconName } from './icons'
 import { AvisosButton } from './Avisos'
-import { Lion } from './Lion'
+import { Marca } from './Marca'
 import { barHidden } from '../lib/scrollUi'
 import { HideNavContext } from './layout/hideNav'
 
@@ -50,7 +50,7 @@ export function Layout() {
       </a>
       <aside className="hidden border-r border-line p-4 md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:gap-6">
         <div className="flex items-center gap-2 px-2">
-          <Lion size={40} decorative />
+          <Marca size={40} />
           <span className="text-sm leading-tight"><strong className="font-extrabold">Controle Financeiro</strong><br /><span className="text-muted">Fernandes Wanderley</span></span>
         </div>
         <div className="flex flex-col gap-2">
@@ -74,7 +74,7 @@ export function Layout() {
       </aside>
       <div className="flex items-center gap-1 px-4 pt-3 md:hidden">
         <Link to="/" className="mr-auto flex items-center gap-2">
-          <Lion size={36} decorative />
+          <Marca size={36} />
           <span className="text-sm font-extrabold leading-tight">Controle<br />Financeiro</span>
         </Link>
         <HideValuesButton />
