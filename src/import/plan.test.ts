@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildPlan, buildReviewRows, existingForSource, sourceKey, type Source, type StoredTx } from './plan'
+import { buildPlan, buildReviewRows, linkPatch, type ExistingInfo, type ReviewRow, existingForSource, sourceKey, type Source, type StoredTx } from './plan'
 import { classifyRows, fingerprints } from './dedupe'
 import { parseOfx } from './ofx'
 import { OFX_SGML_BANK, OFX_XML_CARD } from './fixtures'
@@ -72,9 +72,12 @@ describe('plano de importação', () => {
     const manual = stored({ id: 'm1', kind: 'expense', accountId: 'acc-a', amountCents: 4590, date: '2026-03-02', description: 'Padaria' })
     const r = await review(rows, A, [manual])
     expect(r[0]?.action).toBe('link')
-    const plan = buildPlan(r, A)
+    expect(r[0]?.section).toBe('doubt')
+    // Sem resposta nada é gravado; "É o mesmo" liga ao manual
+    expect(buildPlan(r, A).updates).toEqual([])
+    const plan = buildPlan(r.map((x) => ({ ...x, decision: 'a' as const })), A)
     expect(plan.inserts).toEqual([])
-    expect(plan.links).toEqual([{ id: 'm1', fingerprint: r[0]?.fingerprint, external_id: 'A001', original_description: 'PADARIA EXEMPLO' }])
+    expect(plan.updates).toEqual([{ id: 'm1', set: expect.objectContaining({ fingerprint: r[0]?.fingerprint, external_id: 'A001', original_description: 'PADARIA EXEMPLO' }) }])
   })
 
   it('gasto do cartão no extrato da conta não é contado: compras no cartão não aparecem para a conta', () => {
@@ -158,5 +161,83 @@ describe('faturas e extrato do Itaú na revisão', () => {
     const r = buildReviewRows({ rows, fingerprints: fps, statuses: classifyRows(rows, fps, []), source: A, rules: [], history: [],
       cardsPaidFromSource: ['mc', 'visa'], openInvoices: [{ cardId: 'mc', amountCents: 612345 }, { cardId: 'visa', amountCents: 398760 }] })
     expect(r[0]).toMatchObject({ kind: 'card_payment', counterpartId: 'visa' })
+  })
+})
+
+describe('Conferir em seções', () => {
+  const fileRow = (description: string, signedCents: number, date: string, extra: Partial<ParsedRow> = {}): ParsedRow =>
+    ({ line: 1, date, signedCents, description, externalId: null, original: description, ...extra })
+  const info = (v: Partial<ExistingInfo> & { id: string }): ExistingInfo =>
+    ({ categoryId: null, scope: 'personal', personId: null, personCents: null, description: 'x', date: '2026-12-01', ...v })
+  const rowsFor = (rows: ParsedRow[], statuses: ReviewRow['status'][], extra: Partial<Parameters<typeof buildReviewRows>[0]> = {}) =>
+    buildReviewRows({ rows, fingerprints: rows.map((_, i) => `fp${i}`), statuses, source: C, rules: [], history: [], cardsPaidFromSource: [], ...extra })
+
+  it('Já no app nunca entra de novo, nem forçando a caixinha', () => {
+    const r = rowsFor([fileRow('ACADEMIA', -9990, '2026-12-01')], [{ kind: 'duplicate', reason: 'fingerprint', txId: 'x1', since: null }])
+    expect(r[0]?.section).toBe('existing')
+    expect(r[0]?.include).toBe(false)
+    expect(buildPlan(r.map((x) => ({ ...x, include: true })), C).inserts).toEqual([])
+  })
+
+  it('Já no app mostra a categoria de hoje e grava só o que a pessoa mudou', () => {
+    const existingById = new Map([['x1', info({ id: 'x1', categoryId: 'outros' })]])
+    const r = rowsFor([fileRow('APP DE NUVEM', -1499, '2026-12-04')], [{ kind: 'duplicate', reason: 'fingerprint', txId: 'x1', since: null }], { existingById })
+    expect(r[0]?.categoryId).toBe('outros')
+    expect(buildPlan(r, C).updates).toEqual([])
+    const plan = buildPlan(r.map((x) => ({ ...x, categoryId: 'assinaturas' })), C)
+    expect(plan.updates).toEqual([{ id: 'x1', set: { category_id: 'assinaturas', needs_review: false } }])
+    expect(plan.counts).toMatchObject({ existing: 1, changed: 1, new: 0 })
+  })
+
+  it('lançado à mão ligado: fica o nome da pessoa, o resto vem do arquivo, sem lote', () => {
+    const r = rowsFor([fileRow('ACADEMIA EX 01/03', -20000, '2026-12-04', { original: 'ACADEMIA EX 01/03', invoiceDue: '2027-01-10' })],
+      [{ kind: 'match', txId: 'm1', description: 'Academia', date: '2026-11-20', mode: 'total', oldCents: -60000 }],
+      { existingById: new Map([['m1', info({ id: 'm1', categoryId: null, description: 'Academia' })]]) })[0] as ReviewRow
+    const p = linkPatch({ ...r, categoryId: 'saude' }, C, r.stored ?? null)
+    expect(p).toEqual({ id: 'm1', set: {
+      date: '2026-12-04', amount_cents: 20000, original_description: 'ACADEMIA EX 01/03', fingerprint: 'fp0', external_id: null,
+      category_id: 'saude', needs_review: false, installment_number: 1, installment_total: 3, invoice_due: '2027-01-10',
+    } })
+    expect(p.set).not.toHaveProperty('description')
+    expect(p.set).not.toHaveProperty('import_batch_id')
+    // Categoria que a pessoa já tinha escolhido fica
+    expect(linkPatch(r, C, info({ id: 'm1', categoryId: 'academia' })).set.category_id).toBe('academia')
+  })
+
+  it('mesma parcela lançada à mão liga sozinho (Já no app)', () => {
+    const r = rowsFor([fileRow('LOJA 02/10', -20000, '2026-12-02')], [{ kind: 'match', txId: 'm2', description: 'Loja', date: '2026-11-02', mode: 'installment', oldCents: -20000 }],
+      { existingById: new Map([['m2', info({ id: 'm2', categoryId: 'casa' })]]) })
+    expect(r[0]?.section).toBe('existing')
+    const plan = buildPlan(r, C)
+    expect(plan.updates[0]).toMatchObject({ id: 'm2', set: { date: '2026-12-02', installment_number: 2, installment_total: 10, category_id: 'casa' } })
+    expect(plan.inserts).toEqual([])
+  })
+
+  it('"Decidir depois" e sem resposta: nada gravado, conta como pendente', () => {
+    const r = rowsFor([fileRow('ACADEMIA', -9990, '2026-12-01'), fileRow('LOJA', -100, '2026-12-01')],
+      [{ kind: 'match', txId: 'm1', description: 'a', date: '2026-12-01', mode: 'same', oldCents: -9990 }, { kind: 'changed', txId: 's1', oldCents: -110, oldDate: '2026-12-01' }])
+    const plan = buildPlan(r.map((x, i) => ({ ...x, decision: i === 0 ? 'later' as const : null })), C)
+    expect(plan).toMatchObject({ inserts: [], updates: [], deletes: [], counts: { doubts: 2, pending: 2 } })
+  })
+
+  it('valor mudou: atualizar, manter ou é outra compra', () => {
+    const r = rowsFor([fileRow('STREAMING', -3950, '2026-12-04')], [{ kind: 'changed', txId: 's1', oldCents: -3990, oldDate: '2026-12-04' }])
+    expect(buildPlan(r.map((x) => ({ ...x, decision: 'a' as const })), C).updates).toEqual([{ id: 's1', set: { amount_cents: 3950 } }])
+    expect(buildPlan(r.map((x) => ({ ...x, decision: 'b' as const })), C)).toMatchObject({ inserts: [], updates: [] })
+    expect(buildPlan(r.map((x) => ({ ...x, decision: 'c' as const })), C).inserts).toHaveLength(1)
+  })
+
+  it('estorno confirmado vira Reembolso na categoria e Pessoal/Casa da compra', () => {
+    const compra = info({ id: 'c1', categoryId: 'roupas', scope: 'household' })
+    const r = rowsFor([fileRow('LOJA DE ROUPAS', 12990, '2026-12-18')], [{ kind: 'new' }], { refunds: [compra] })
+    expect(r[0]).toMatchObject({ section: 'doubt', doubt: 'refund', include: false })
+    const ins = buildPlan(r.map((x) => ({ ...x, decision: 'a' as const })), C).inserts[0]
+    expect(ins).toMatchObject({ kind: 'refund', category_id: 'roupas', scope: 'household', amount_cents: 12990 })
+  })
+
+  it('sumiu do arquivo: só apaga com "Apagar"; Manter não faz nada', () => {
+    expect(buildPlan([], C, [{ id: 'z1', decision: 'a' }, { id: 'z2', decision: 'b' }, { id: 'z3', decision: null }])).toMatchObject({
+      deletes: ['z2'], counts: { doubts: 3, pending: 1, changed: 1 },
+    })
   })
 })

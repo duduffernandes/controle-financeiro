@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { learnedSuggestions, reviewSummary, sourceHint } from './importScreen'
+import { learnedSuggestions, reviewSummary, sourceHint , sectionSummary } from './importScreen'
 
 describe('texto de cada origem em "De onde é o arquivo?"', () => {
   it('conta: último extrato e, se passou de 10 dias, quantos', () => {
@@ -36,5 +36,18 @@ describe('Aprendi com esta importação', () => {
       { pattern: 'padaria exemplo', categoryId: 'c2', scope: 'personal' as const, count: 3 },
     ]
     expect(learnedSuggestions(sug, ['POSTO EXEMPLO 123', 'MERCADO X']).map((s) => s.pattern)).toEqual(['posto exemplo'])
+  })
+})
+
+describe('resumo das seções', () => {
+  const r = (section: 'doubt' | 'new' | 'existing', signedCents: number, v: Record<string, unknown> = {}) =>
+    ({ section, include: section === 'new', decision: null, categoryId: 'c', kind: 'expense', row: { signedCents }, ...v }) as unknown as Parameters<typeof sectionSummary>[0][number]
+  it('conta cada seção, marcados, dúvidas em aberto e alterados', () => {
+    const rows = [
+      r('new', -495), r('new', -495), r('new', -21000, { categoryId: null }), r('new', -6340, { include: false }),
+      r('doubt', -3950), r('doubt', 12990, { decision: 'a' }),
+      r('existing', -9990), r('existing', -1499, { edited: true }),
+    ]
+    expect(sectionSummary(rows, 1)).toEqual({ total: 8, doubts: 3, open: 2, fresh: 4, marked: 3, existing: 2, edited: 1, outCents: 21990, inCents: 0, noCategory: 1 })
   })
 })

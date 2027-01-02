@@ -5,6 +5,7 @@ import { suggestFromHistory } from '../domain/suggest'
 import type { Scope, Tx } from '../domain/types'
 import { applyRules, guessKind, kindWithRule, type CategoryRule, type ImportKind } from './classify'
 import type { ExistingTx, RowStatus } from './dedupe'
+import { sectionOf, type DoubtKind, type Section } from '../domain/importSections'
 import { detectInstallment } from './installments'
 import type { ParsedRow } from './types'
 
@@ -29,6 +30,28 @@ export interface ReviewRow {
   personId: string | null
   /** Nome escolhido na regra ("mostrar com este nome"); nulo = a descrição do arquivo */
   renameTo?: string | null
+  /** Seção do Conferir (Dúvidas, Novos, Já no app) e o caso da dúvida */
+  section?: Section
+  doubt?: DoubtKind | null
+  /** Resposta da dúvida: 'a' = botão em destaque, 'b' = o outro, 'c' = "É outra compra" (só valor mudou), 'later' = decidir depois */
+  decision?: Decision | null
+  /** Dúvida de estorno: a compra estornada */
+  refundOf?: ExistingInfo | null
+  /** Já no app: como o lançamento está hoje (para saber o que a pessoa mudou) */
+  stored?: ExistingInfo | null
+}
+
+export type Decision = 'a' | 'b' | 'c' | 'later'
+
+/** O que a tela precisa saber de um lançamento que já existe */
+export interface ExistingInfo {
+  id: string
+  categoryId: string | null
+  scope: Scope
+  personId: string | null
+  personCents: number | null
+  description: string
+  date: string
 }
 
 /** Lançamentos já gravados vistos pelo ponto de vista da origem (valor com sinal). */
@@ -78,6 +101,12 @@ export function buildReviewRows(input: {
   cardPaymentAccountId?: string | null
   /** Origem conta: valor em aberto de cada fatura, para saber qual cartão foi pago */
   openInvoices?: readonly { cardId: string; amountCents: number }[]
+  /** Lançamentos que já existem, por id (Já no app e dúvidas) */
+  existingById?: ReadonlyMap<string, ExistingInfo>
+  /** Por linha: compra de que parece ser o estorno */
+  refunds?: readonly (ExistingInfo | null)[]
+  /** Por linha: parece o acerto de uma pessoa */
+  personHints?: readonly boolean[]
 }): ReviewRow[] {
   const { rows, fingerprints, statuses, source, rules, history } = input
   return rows.map((row, i) => {
@@ -101,11 +130,16 @@ export function buildReviewRows(input: {
     const personId = !rule?.personId ? null
       : rule.kind === 'settlement' ? (kind === 'settlement' ? rule.personId : null)
         : canHousehold && scope === 'personal' ? rule.personId : null
-    return {
+    const refundOf = input.refunds?.[i] ?? null
+    const { section, doubt } = sectionOf(status, refundOf?.id ?? null, input.personHints?.[i] ?? false)
+    const storedId = status.kind === 'duplicate' || status.kind === 'changed' || status.kind === 'match' ? status.txId : null
+    const stored = storedId ? input.existingById?.get(storedId) ?? null : null
+    const base: ReviewRow = {
       row,
       fingerprint: fingerprints[i] ?? '',
       status,
-      include: status.kind !== 'duplicate' && kind !== 'ignore',
+      // Só os Novos vêm marcados; Já no app nunca entra de novo; dúvida entra só com a resposta
+      include: section === 'new' && kind !== 'ignore',
       action: status.kind === 'match' ? 'link' : 'insert',
       kind,
       categoryId,
@@ -114,7 +148,13 @@ export function buildReviewRows(input: {
       counterpartId: kind === 'card_payment' ? paymentCounterpart(input, Math.abs(row.signedCents)) : null,
       personId,
       renameTo: rule?.renameTo?.trim() || null,
+      section, doubt, decision: null, refundOf, stored,
     }
+    // Já no app: mostra como está hoje (a pessoa muda só se quiser)
+    if (section === 'existing' && stored) {
+      return { ...base, categoryId: stored.categoryId ?? base.categoryId, scope: stored.scope, personId: stored.personId }
+    }
+    return base
   })
 }
 
@@ -152,26 +192,99 @@ export interface PlannedInsert {
   person_cents: null
 }
 
+/** Mudança num lançamento que já existe (o "antes" é lido do banco na hora de gravar, para o Desfazer) */
+export interface TxPatch { id: string; set: Record<string, string | number | boolean | null> }
+
+export interface PlanCounts { new: number; existing: number; changed: number; doubts: number; pending: number }
+
 export interface BuiltPlan {
   inserts: PlannedInsert[]
-  links: { id: string; fingerprint: string; external_id: string | null; original_description: string }[]
+  updates: TxPatch[]
+  deletes: string[]
   errors: { line: number; message: string }[]
+  counts: PlanCounts
+}
+
+const spendKind = (k: ImportKind) => k === 'expense' || k === 'refund'
+
+/**
+ * Lançamento MANUAL reconhecido no arquivo: o arquivo manda no dinheiro (data, valor, parcela, fatura, nome oficial);
+ * fica o da pessoa (nome, categoria — se vazia, a sugerida —, Pessoal/Casa, De quem, detalhamento).
+ * Nunca recebe o lote (o lote apaga em cascata: desfazer apagaria o lançamento da pessoa).
+ */
+export function linkPatch(r: ReviewRow, source: Source, stored: ExistingInfo | null): TxPatch {
+  if (r.status.kind !== 'match') throw new Error('linkPatch só para lançamento manual reconhecido')
+  const categoryId = stored?.categoryId ?? r.categoryId
+  const set: TxPatch['set'] = {
+    date: r.row.date,
+    amount_cents: Math.abs(r.row.signedCents),
+    original_description: r.row.original.slice(0, 300) || null,
+    fingerprint: r.fingerprint,
+    external_id: r.row.externalId,
+    category_id: categoryId,
+    needs_review: categoryId === null,
+  }
+  if (r.installment) { set.installment_number = r.installment.number; set.installment_total = r.installment.total }
+  if (source.type === 'card') set.invoice_due = r.row.invoiceDue ?? null
+  return { id: r.status.txId, set }
+}
+
+/** O que a pessoa mudou num lançamento Já no app (categoria, Pessoal/Casa, De quem). Vazio = nada. */
+export function editPatch(r: ReviewRow): TxPatch['set'] {
+  const s = r.stored
+  if (!s) return {}
+  const set: TxPatch['set'] = {}
+  if (r.categoryId !== s.categoryId && r.categoryId !== null) { set.category_id = r.categoryId; set.needs_review = false }
+  if (spendKind(r.kind) && r.scope !== s.scope) set.scope = r.scope
+  const person = spendKind(r.kind) && r.scope === 'personal' ? r.personId : null
+  if (person !== s.personId) { set.person_id = person; if (person === null) set.person_cents = null }
+  // Casa não tem pessoa
+  if (set.scope === 'household' && s.personId !== null) { set.person_id = null; set.person_cents = null }
+  return set
 }
 
 /** Transforma a revisão em lançamentos. Linhas com problema viram erro explicado, nunca somem. */
-export function buildPlan(review: ReviewRow[], source: Source): BuiltPlan {
+export function buildPlan(review: ReviewRow[], source: Source, missing: readonly { id: string; decision: Decision | null }[] = []): BuiltPlan {
   const inserts: PlannedInsert[] = []
-  const links: BuiltPlan['links'] = []
+  const updates: TxPatch[] = []
   const errors: BuiltPlan['errors'] = []
-  for (const r of review) {
+  const counts: PlanCounts = { new: 0, existing: 0, changed: 0, doubts: 0, pending: 0 }
+  const patch = (id: string, set: TxPatch['set']) => { if (Object.keys(set).length > 0) updates.push({ id, set }) }
+  for (const raw of review) {
+    let r = raw
+    const section = r.section ?? (r.status.kind === 'duplicate' ? 'existing' : r.status.kind === 'match' ? 'doubt' : 'new')
+    if (section === 'existing') {
+      counts.existing++
+      // Mesma parcela lançada à mão: liga sozinho; e o que a pessoa mudou nos que já estavam no app
+      if (r.status.kind === 'match') patch(r.status.txId, { ...linkPatch(r, source, r.stored ?? null).set, ...editPatch(r) })
+      else if (r.status.kind === 'duplicate' && r.status.txId) patch(r.status.txId, editPatch(r))
+      continue
+    }
+    if (section === 'doubt') {
+      counts.doubts++
+      const d = r.decision ?? null
+      if (d === null || d === 'later') { counts.pending++; continue }
+      if (r.status.kind === 'changed') {
+        if (d === 'a') { patch(r.status.txId, { amount_cents: Math.abs(r.row.signedCents) }); continue }
+        if (d === 'b') continue
+      } else if ((r.doubt === 'manual' || r.doubt === 'total') && r.status.kind === 'match' && d === 'a') {
+        patch(r.status.txId, linkPatch(r, source, r.stored ?? null).set)
+        continue
+      } else if (r.doubt === 'refund' && d === 'a' && r.refundOf) {
+        r = { ...r, kind: 'refund', categoryId: r.refundOf.categoryId, scope: r.refundOf.scope, personId: null }
+      } else if (r.doubt === 'person' && d === 'a') {
+        r = { ...r, kind: 'settlement' }
+      } else if (r.doubt === 'person' && d === 'b') {
+        r = { ...r, personId: null }
+      }
+      // b (ou 'c' em valor mudou): entra como novo
+      r = { ...r, include: r.kind !== 'ignore', action: 'insert' }
+    }
     if (!r.include || r.kind === 'ignore') continue
     const signed = r.row.signedCents
     const amount = Math.abs(signed)
     const original = r.row.original.slice(0, 300) || null
-    if (r.action === 'link' && r.status.kind === 'match') {
-      links.push({ id: r.status.txId, fingerprint: r.fingerprint, external_id: r.row.externalId, original_description: original ?? '' })
-      continue
-    }
+    const before = inserts.length
     const base = {
       kind: r.kind, scope: (r.kind === 'expense' || r.kind === 'refund') ? r.scope : 'personal' as Scope,
       date: r.row.date, amount_cents: amount, account_id: null as string | null, card_id: null as string | null,
@@ -217,6 +330,11 @@ export function buildPlan(review: ReviewRow[], source: Source): BuiltPlan {
           : { ...base, account_id: r.counterpartId, transfer_account_id: source.id })
         break
     }
+    if (inserts.length > before) counts.new++
   }
-  return { inserts, links, errors }
+  const deletes = missing.filter((m) => m.decision === 'b').map((m) => m.id)
+  counts.doubts += missing.length
+  counts.pending += missing.filter((m) => m.decision === null || m.decision === 'later').length
+  counts.changed = updates.length + deletes.length
+  return { inserts, updates, deletes, errors, counts }
 }

@@ -2,6 +2,7 @@
 import { formatDateBR, todayInSaoPaulo, type IsoDate } from '../lib/dates'
 import { monthOf, shiftMonth } from '../lib/months'
 import { applyRules } from '../import/classify'
+import type { ReviewRow } from '../import/plan'
 import { staleImportDays } from './accountsView'
 import { cutoffDate } from './average'
 import { lastClosing } from './importReminders'
@@ -46,4 +47,34 @@ export function learnedSuggestions<T extends { pattern: string; categoryId: stri
   suggestions: readonly T[], descriptions: readonly string[],
 ): T[] {
   return suggestions.filter((s) => descriptions.some((d) => applyRules(d, [{ pattern: s.pattern, categoryId: s.categoryId, scope: s.scope }]) !== null))
+}
+
+type SectionRow = Pick<ReviewRow, 'include' | 'categoryId' | 'kind'> & {
+  section?: ReviewRow['section']; decision?: ReviewRow['decision']; row: { signedCents: number }
+  /** Já no app com algo mudado pela pessoa */
+  edited?: boolean
+}
+
+/**
+ * Números da barra do Conferir. `missingOpen` = "sumiu do arquivo" ainda sem resposta (também são dúvidas).
+ * Saídas/entradas e "sem categoria" contam só os Novos marcados.
+ */
+export function sectionSummary(rows: readonly SectionRow[], missingOpen = 0) {
+  const by = (s: string) => rows.filter((r) => (r.section ?? 'new') === s)
+  const doubts = by('doubt')
+  const fresh = by('new')
+  const marked = fresh.filter((r) => r.include && r.kind !== 'ignore')
+  const needsCat = (r: SectionRow) => r.categoryId === null && (r.kind === 'expense' || r.kind === 'income' || r.kind === 'refund')
+  return {
+    total: rows.length,
+    doubts: doubts.length + missingOpen,
+    open: doubts.filter((r) => !r.decision).length + missingOpen,
+    fresh: fresh.length,
+    marked: marked.length,
+    existing: by('existing').length,
+    edited: by('existing').filter((r) => r.edited).length,
+    outCents: marked.filter((r) => r.row.signedCents < 0).reduce((s, r) => s - r.row.signedCents, 0),
+    inCents: marked.filter((r) => r.row.signedCents > 0).reduce((s, r) => s + r.row.signedCents, 0),
+    noCategory: marked.filter(needsCat).length,
+  }
 }
