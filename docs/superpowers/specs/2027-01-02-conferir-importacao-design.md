@@ -113,8 +113,8 @@ alterações (valores, categorias, apagados por "Sumiu").
 Hoje "É o mesmo" só grava `fingerprint`, `external_id` e `original_description`. Passa a ser:
 
 - **Do arquivo (o dinheiro):** data, valor, parcela (`installment_number`/`installment_total`), `invoice_due`, cartão/conta de
-  origem, `original_description` (nome oficial, mostrado embaixo), `fingerprint`, `external_id`, e o lote (`import_batch_id`,
-  para o histórico). Valores de antes vão em `import_batches.changes` para o "Desfazer" voltar o lançamento como estava (e
+  origem, `original_description` (nome oficial, mostrado embaixo), `fingerprint`, `external_id`. **Não** recebe `import_batch_id`: o lote apaga em cascata e o
+  "Desfazer" apagaria o lançamento da pessoa. Valores de antes vão em `import_batches.changes` para o "Desfazer" voltar o lançamento como estava (e
   desligar do lote), sem apagá-lo.
 - **Fica o da pessoa:** descrição (nome), categoria, Pessoal/Casa, De quem (+ parte), detalhamento. Se a categoria estava vazia,
   usa a sugerida pela importação. `needs_review` só fica ligado se continuar sem categoria.
