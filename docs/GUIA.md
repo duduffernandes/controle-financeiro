@@ -89,11 +89,28 @@ Quatro passos: **Arquivo → Colunas (só CSV) → Conferir → Pronto**.
    já escolhe o cartão sozinha. PDF com senha abre uma janela para a senha (usada só naquele momento, nunca guardada).
    O arquivo é lido **no seu aparelho** e não é enviado a lugar nenhum.
 2. **Colunas (CSV):** diga o que é cada coluna (data, descrição, valor…) e veja como vai ficar. Pode salvar como modelo.
-3. **Conferir:** filtros Todos, Novos, Parecem repetidos e Sem categoria. Ajuste categoria e Pessoal/Casa; o que parece
-   repetido vem como "Só conferir". **Ações em lote** valem para as linhas mostradas no filtro. **Não precisa escolher todas
-   as categorias**: o que ficar sem categoria entra e vai para "A revisar".
-4. **Pronto:** quantos entraram, atalho para revisar os sem categoria, regras sugeridas ("Aprendi com esta importação") e
-   **Desfazer esta importação**. Reimportar o mesmo arquivo não duplica nada.
+3. **Conferir:** o arquivo vem em **três partes**. No topo, os números (dúvidas, novos, já no app: toque para ir até lá), o total
+   da fatura, um aviso se faltam dias desde a última importação e **Procurar neste arquivo**.
+   - 🟠 **Dúvidas do app** (primeiro): o que o app não quer decidir sozinho. *Valor mudou* (Atualizar / Manter / É outra compra),
+     *Parece um estorno*, *Sumiu do arquivo* (Manter / Apagar do app), *Lançado à mão* (É o mesmo / São diferentes), *Compra
+     parcelada lançada pelo total*, *Parece o acerto da X*. Toda dúvida tem **Decidir depois**: ela não entra agora e volta na
+     próxima vez que você abrir o mesmo arquivo. Compras iguais no mesmo dia só ganham um aviso: todas entram.
+   - 🟢 **Novos**: o que entra pela primeira vez, com **Marcar todos / Desmarcar todos** e **Ações em lote**. Embaixo da categoria
+     aparece de onde ela veio (pela regra, pelo histórico, sugestão do app). **Não precisa escolher todas as categorias**: o que
+     ficar sem categoria entra e vai para "A revisar".
+   - ⚪ **Já no app** (fechada): o que já estava lá, sem caixinha. Abra para conferir; mudar categoria ou Pessoal/Casa marca
+     **Alterado** (com **Desfazer**) e é salvo no fim.
+   Quando você lançou à mão e o arquivo traz a mesma compra: **fica o seu nome e a sua categoria**, e a data, o valor, a parcela e
+   o nome oficial (embaixo, pequeno) vêm do arquivo. Nada duplica. No computador: **N** = Novos, **J** = Já no app, **D** = Dúvidas.
+4. **Pronto:** toda conferência fica registrada, mesmo sem nada novo ("Importação registrada"). Mostra os novos que entraram, os já
+   no app, os alterados e as dúvidas, atalho para revisar os sem categoria, regras sugeridas ("Aprendi com esta importação") e
+   **Desfazer esta importação** (volta também o que foi alterado). As **Importações anteriores** mostram selos ("4 novos",
+   "2 alterados", "1 dúvida pendente"); em **Contas e cartões** cada um diz a última importação e se está **Em dia**.
+
+**Ajustes → Importação:** os limites da conferência (valor mudou: 5% ou R$ 2; estorno: 90 dias; lançado à mão: 2 meses), que você
+pode mudar ou **voltar ao padrão**, e revisões para corrigir o que já entrou: **Valores que mudaram**, **Estornos que demoraram**
+(você escolhe o prazo) e **Lançados à mão repetidos** (você escolhe quantos meses). Cada achado tem **Corrigir**, **Não é** e
+**Desfazer**.
 
 As **regras** (Ajustes → Regras) dão a categoria sozinhas. Lá o app sugere novas regras, mostra as que se sobrepõem e as
 que não são usadas há 6 meses. Uma regra também pode **mostrar com outro nome** (ex.: "Banco Rendimentos"): vale para as

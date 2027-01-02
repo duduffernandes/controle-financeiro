@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - Sem dados reais em código, testes, docs ou commits; fixtures fictícias (`src/import/fixtures.ts`). Grep de dados reais = 0 antes de publicar.
-- Migração nova em `supabase/migrations/20270102000001_importacao_historico.sql`, só schema `financas`; nunca editar migração aplicada. Produção só depois do ok do Eduardo (conector, projeto `kdszlvnhpiwwztmgraoc`).
+- Migração nova em `supabase/migrations/20270102000001_importacao_historico.sql`, só schema `financas`; nunca editar migração aplicada. Produção só depois do ok do Eduardo (conector, projeto "Pessoal").
 - Arquivo nunca é guardado; só `file_name` (≤ 120) vai ao banco.
 - Dinheiro em centavos inteiros; datas ISO; textos pt-BR, só 1ª letra maiúscula; cor nunca sozinha (ícone + texto); toque ≥ 44 px.
 - Linha "Já no app" NUNCA gera insert (teste garante).

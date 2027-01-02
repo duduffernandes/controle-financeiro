@@ -248,3 +248,29 @@ test('conferir sem nada novo fica registrado: histórico com selos e "Em dia" em
   await expect(imp).toContainText('Em dia')
   await axe(page)
 })
+
+test('"Decidir depois": a dúvida não entra, fica pendente e volta ao abrir o mesmo arquivo', async ({ page }) => {
+  const edu = await signIn('eduardo')
+  await edu.from('transactions').insert({ kind: 'expense', scope: 'personal', date: '2026-12-15', amount_cents: 5500, account_id: accId, description: 'Cinema à mão' })
+  const file = { name: 'extrato-cinema.ofx', mimeType: 'application/x-ofx', buffer: Buffer.from(ofx(`<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261215<TRNAMT>-55.00<FITID>c1<MEMO>CINEMA EXEMPLO
+<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20261216<TRNAMT>-12.00<FITID>c2<MEMO>PADARIA EXEMPLO`), 'latin1') }
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await login(page)
+  await page.goto('./#/importar')
+  await origem(page, 'Conta exemplo').click()
+  await arquivo(page).setInputFiles(file)
+  const duvidas = page.getByRole('region', { name: 'Dúvidas do app' })
+  await duvidas.getByRole('button', { name: 'Decidir depois' }).click()
+  await expect(duvidas).toContainText('Fica para depois')
+  await page.getByRole('button', { name: 'Importar 1 novo' }).click()
+  await expect(page.getByText('1 dúvida ficou para depois')).toBeVisible()
+  const lote = (await edu.from('import_batches').select('pending_count, new_count').eq('file_name', 'extrato-cinema.ofx').single<{ pending_count: number; new_count: number }>()).data
+  expect(lote).toEqual({ pending_count: 1, new_count: 1 })
+  expect((await edu.from('transactions').select('id').ilike('description', 'cinema%')).data).toHaveLength(1)
+  // Mesmo arquivo de novo: a dúvida volta; a padaria já está no app
+  await page.getByRole('button', { name: 'Importar outro arquivo' }).click()
+  await origem(page, 'Conta exemplo').click()
+  await arquivo(page).setInputFiles(file)
+  await expect(page.getByRole('region', { name: 'Dúvidas do app' })).toContainText('Lançado à mão')
+  await expect(page.getByRole('region', { name: 'Já no app' })).toContainText('1 lançamento deste arquivo já está no app')
+})

@@ -6,6 +6,16 @@ export interface ChangelogEntry { date: string; items: string[] }
 
 export const CHANGELOG: readonly ChangelogEntry[] = [
   {
+    date: '2027-01-02',
+    items: [
+      'Importar → Conferir em três partes: Dúvidas do app, Novos (com Marcar/Desmarcar todos) e Já no app.',
+      'O app avisa quando o valor mudou, parece um estorno, sumiu do arquivo ou você já tinha lançado à mão, e você decide (ou deixa para depois).',
+      'Compra lançada à mão reconhecida na importação: fica o seu nome e categoria, o resto vem do arquivo, sem duplicar.',
+      'Toda importação fica registrada, mesmo sem nada novo; Contas e cartões mostram a última e se está em dia.',
+      'Ajustes → Importação: limites da conferência personalizáveis e revisões para corrigir o que já entrou.',
+    ],
+  },
+  {
     date: '2027-01-01',
     items: [
       'Versão do app em Ajustes, com esta lista e um aviso quando o app é atualizado.',

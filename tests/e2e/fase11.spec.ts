@@ -72,7 +72,7 @@ test('limite da fatura em PDF é guardado no cartão ao importar', async ({ page
     .setInputFiles({ name: 'fatura-ficticia.pdf', mimeType: 'application/pdf', buffer: fakeItauInvoicePdf(last4, '8.000,00') })
   await expect(page.getByText('Limite total de crédito no arquivo:')).toContainText('R$ 8.000,00')
   await expect(page.getByLabel('Guardar este limite no cartão')).toBeChecked()
-  await page.getByRole('button', { name: /^Importar \d+ lançamento/ }).click()
+  await page.getByRole('button', { name: /^Importar \d+ novos?/ }).click()
   await expect(page.getByRole('button', { name: 'Importar outro arquivo' })).toBeVisible()
   await page.goto('./#/contas?aba=cartoes')
   await expect(page.getByText(/do limite de R\$ 8\.000,00/)).toBeVisible()

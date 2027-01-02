@@ -83,7 +83,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   ocorrência; único por dono no banco (`upsert ... ignoreDuplicates`). Duas compras iguais no mesmo dia
   continuam duas. Transferência já trazida pela outra conta é marcada `other_side`.
 - Linhas ilegíveis aparecem na revisão com o motivo; nunca são descartadas em silêncio.
-- `import_batches` permite desfazer (apaga em cascata). Lote sem nenhum lançamento novo é apagado.
+- `import_batches` permite desfazer (apaga em cascata). **Toda importação fica registrada**, mesmo com 0 novos (veja "Conferir em seções").
 - `category_rules` ("fazer sempre assim") e `import_templates` (só posições de colunas) são pessoais.
 - Sem categoria → `needs_review`; editar o lançamento ou "Já revisei" limpa.
 - PDF de fatura ainda não: precisa de amostra real de cada banco (em `amostras-privadas/`).
@@ -393,8 +393,7 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
   Conferir → Pronto (`Etapas`). Origem em cartões `role="radio"` com dica (`sourceHint` em `src/domain/importScreen.ts`);
   arquivo escolhido ANTES da origem fica só em memória até a escolha; fatura com final que bate com UM cartão escolhe sozinha.
   Senha de PDF numa `Sheet` (só em memória). Colunas: um papel por coluna (`src/import/columnRoles.ts`) + prévia. Conferir:
-  filtros Todos/Novos/Parecem repetidos/Sem categoria, resumo `reviewSummary`; "Ações em lote" vale para as linhas MOSTRADAS
-  no filtro. No celular a barra "Ações em lote / Importar" substitui a barra de baixo (`useHideMobileNav`). Pronto: "Aprendi
+  em seções (veja "Conferir em seções"); "Ações em lote" vale para os Novos mostrados. No celular a barra "Ações em lote / Importar" substitui a barra de baixo (`useHideMobileNav`). Pronto: "Aprendi
   com esta importação" (`learnedSuggestions` = sugestões de regra das lojas desta importação) e "Desfazer esta importação".
 - Fechamento do redesenho (31/12/26): `docs/GUIA.md` reescrito para as telas novas; `docs/SEGURANCA.md` com a conferência do
   banco de produção. Tela ou aba nova entra na lista `PAGES` (axe) E na lista do teste de letra Maior (`fase14`).
@@ -449,6 +448,30 @@ rode os testes, mostre o resultado, explique como testar e espere o ok.
 - Produção: migração aplicada em 31/12/26; as pessoas reais foram criadas direto no banco (nunca no repositório).
 - "Últimos 12 meses" mostra também quanto a pessoa PAGOU por mês (2º gráfico, verde). Pessoa arquivada que ainda deve
   continua no A receber com o selo "Arquivada".
+
+## Conferir em seções (02/01/27)
+
+- Spec `docs/superpowers/specs/2027-01-02-conferir-importacao-design.md`, plano `docs/superpowers/plans/2027-01-02-conferir-importacao.md`,
+  telas em `docs/superpowers/specs/telas-importacao/`. Seções (`src/domain/importSections.ts`, `sectionOf`): **Dúvidas do app**
+  (`DoubtKind` value/refund/manual/total/person + "Sumiu do arquivo" `missingFromFile` + compras iguais `sameInFile`, só aviso),
+  **Novos** (Marcar/Desmarcar todos) e **Já no app** (sem caixinha; editar marca "Alterado" = `editPatch`). Toda dúvida tem
+  "Decidir depois" (não entra; `pending_count`; volta ao reabrir o arquivo). Tela em `importar/Conferir.tsx` + `Secoes.tsx`.
+- `classifyRows(rows, fps, existing, installments, settings)` (`dedupe.ts`): fingerprint/FITID → `duplicate`; mesmo dia/parcela/prefixo
+  de outro arquivo: igual → `other_file`, dentro da tolerância → `changed`; `other_side`; manual → `match` (`installment` > `same` > `total`).
+- **Manual reconhecido** (`linkPatch` em `plan.ts`): o ARQUIVO manda em data, valor, parcela, `invoice_due`, `original_description`,
+  fingerprint, `external_id`; a PESSOA manda em descrição, categoria (nula → sugerida), Pessoal/Casa, pessoa e detalhamento. Lançado
+  pelo TOTAL com parcela no arquivo = dúvida; confirmando, vira aquela parcela (as próximas são projetadas, não criadas).
+  **Nunca** ponha `import_batch_id` num manual ligado (o lote apaga em cascata).
+- Gravar/desfazer em `src/data/importWrite.ts`: `runImport` (lote com `file_name` e contagens `new/existing/changed/doubt/pending_count`;
+  `changes` jsonb com o "antes" lido do banco de cada update e a linha inteira de cada delete), `undoImport`, `applyFixes`
+  (apaga antes de mudar) e `revertChanges`. Cópia de dados leva as contagens e `file_name`, nunca `changes`.
+- Limites em `user_preferences.import_settings` (`src/domain/importSettings.ts`: valor 5% ou R$ 2, estorno 90 dias, lançado à mão
+  2 meses; por campo, volta ao padrão se inválido). Ajustes → **Importação** (`?aba=importacao`, `ajustes/Importacao.tsx`): padrões +
+  revisões (`src/domain/importReviews.ts`: `valueDuplicates`, `lateRefunds`, `manualTwins`), com Corrigir / Não é (`dismissed`
+  `rev-valor:`/`rev-estorno:`/`rev-mao:<id8>|<id8>`) / Corrigir todos / Desfazer.
+- Histórico: `src/domain/importHistory.ts` (`batchBadges`, `lastImportText`); Pronto diz "Importação registrada" quando nada mudou;
+  Contas/Cartões mostram "Última importação" + "Em dia"/"Importar…" (`importReminders`, `useContas().behind`).
+- Nome todo em minúsculas aparece no padrão do app (`displayName`, só exibição).
 
 ## Entradas que se repetem e Reembolso (02/01/27)
 
