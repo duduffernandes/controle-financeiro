@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { renamePlan } from '../domain/ruleEditor'
 import { supabase } from '../lib/supabase'
+import { runImport, undoImport, type ImportWrite } from './importWrite'
 import type { Tx } from '../domain/types'
 
 // ----------------------------------------------------------------------------
@@ -521,53 +522,24 @@ export function useDeleteRuleByPattern() {
   })
 }
 
-export interface ImportPlan {
-  batch: { account_id: string | null; card_id: string | null; format: 'ofx' | 'csv' | 'pdf' | 'xlsx'; bank: string | null; period_start: string | null; period_end: string | null }
-  inserts: TxInsert[]
-  /** Lançamentos manuais confirmados como o mesmo do extrato */
-  links: { id: string; fingerprint: string; external_id: string | null; original_description: string }[]
-}
+export type ImportPlan = ImportWrite
 
-/** Salva uma importação confirmada. Devolve quantos entraram e quantos o banco recusou como duplicados. */
+/** Salva uma importação conferida (o lote sempre fica). Devolve quantos entraram, mudaram e foram apagados. */
 export function useRunImport() {
   const invalidate = useInvalidate()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (plan: ImportPlan) => {
-      const { data: batch, error: e1 } = await supabase.from('import_batches')
-        .insert({ ...plan.batch, row_count: plan.inserts.length }).select('id').single<{ id: string }>()
-      fail(e1)
-      if (!batch) throw new Error('Lote não criado')
-      let inserted = 0
-      for (let i = 0; i < plan.inserts.length; i += 500) {
-        const chunk = plan.inserts.slice(i, i + 500).map((r) => ({ ...r, import_batch_id: batch.id }))
-        const { data, error } = await supabase.from('transactions')
-          .upsert(chunk, { onConflict: 'owner_id,fingerprint', ignoreDuplicates: true }).select('id')
-        fail(error)
-        inserted += data?.length ?? 0
-      }
-      for (const l of plan.links) {
-        const { error } = await supabase.from('transactions')
-          .update({ fingerprint: l.fingerprint, external_id: l.external_id, original_description: l.original_description }).eq('id', l.id)
-        fail(error)
-      }
-      // Lote vazio (tudo já existia) não fica no histórico
-      if (inserted === 0) await supabase.from('import_batches').delete().eq('id', batch.id)
-      else await supabase.from('import_batches').update({ row_count: inserted }).eq('id', batch.id)
-      return { batchId: batch.id, inserted, skipped: plan.inserts.length - inserted, linked: plan.links.length }
-    },
+    mutationFn: (plan: ImportPlan) => runImport(supabase, plan),
     onSettled: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: ['import_batches'] })]),
   })
 }
 
+/** Desfaz a importação: volta o que mudou nos lançamentos que já existiam e apaga os novos. */
 export function useUndoImport() {
   const invalidate = useInvalidate()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (batchId: string) => {
-      const { error } = await supabase.from('import_batches').delete().eq('id', batchId)
-      fail(error)
-    },
+    mutationFn: (batchId: string) => undoImport(supabase, batchId),
     onSettled: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: ['import_batches'] })]),
   })
 }

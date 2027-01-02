@@ -2,6 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { resetFixtures, signIn } from './helpers'
+import { runImport, undoImport } from '../../src/data/importWrite'
 
 let eduardo: SupabaseClient
 let camila: SupabaseClient
@@ -50,5 +51,50 @@ describe('preferências da importação', () => {
     expect(u.error).toBeNull()
     expect(u.data?.import_settings).toEqual(s)
     expect((await eduardo.from('user_preferences').upsert({ import_settings: [1] }, { onConflict: 'owner_id' })).error).not.toBeNull()
+  })
+})
+
+describe('gravar e desfazer a importação', () => {
+  it('desfazer volta o manual ligado, o valor atualizado e o apagado; o lote some', async () => {
+    const ins = async (v: object) => (await eduardo.from('transactions').insert({ kind: 'expense', scope: 'personal', card_id: card, ...v }).select('id').single<{ id: string }>()).data?.id ?? ''
+    const manual = await ins({ date: '2026-11-20', amount_cents: 60000, description: 'Academia', notes: 'plano anual' })
+    const ajustado = await ins({ date: '2026-12-04', amount_cents: 3990, description: 'STREAMING EXEMPLO', fingerprint: 'a'.repeat(64) })
+    const sumiu = await ins({ date: '2026-12-20', amount_cents: 8430, description: 'MERCADO BOM PRECO', fingerprint: 'b'.repeat(64), original_description: 'MERCADO BOM PRECO SP' })
+    const r = await runImport(eduardo, {
+      batch: { account_id: null, card_id: card, format: 'pdf', bank: null, period_start: '2026-11-28', period_end: '2026-12-27', file_name: 'fatura-exemplo.pdf' },
+      inserts: [{ kind: 'expense', scope: 'personal', date: '2026-12-22', amount_cents: 21000, account_id: null, card_id: card, transfer_account_id: null, direction: null,
+        category_id: null, description: 'POSTO AVENIDA', original_description: 'POSTO AVENIDA', notes: null, installment_number: null, installment_total: null,
+        outside_average: false, fingerprint: 'c'.repeat(64), external_id: null, needs_review: true, invoice_due: null, person_id: null, person_cents: null }],
+      updates: [
+        { id: manual, set: { date: '2026-12-04', amount_cents: 20000, installment_number: 1, installment_total: 3, fingerprint: 'd'.repeat(64), original_description: 'ACADEMIA EX 01/03', invoice_due: '2027-01-10' } },
+        { id: ajustado, set: { amount_cents: 3950 } },
+      ],
+      deletes: [sumiu],
+      counts: { new: 1, existing: 25, changed: 3, doubts: 4, pending: 1 },
+    })
+    expect(r).toMatchObject({ inserted: 1, updated: 2, deleted: 1 })
+    const lote = await eduardo.from('import_batches').select('new_count, existing_count, changed_count, doubt_count, pending_count, row_count, file_name').eq('id', r.batchId).single()
+    expect(lote.data).toEqual({ new_count: 1, existing_count: 25, changed_count: 3, doubt_count: 4, pending_count: 1, row_count: 1, file_name: 'fatura-exemplo.pdf' })
+    const m = await eduardo.from('transactions').select('description, amount_cents, import_batch_id, notes, installment_number').eq('id', manual).single()
+    expect(m.data).toEqual({ description: 'Academia', amount_cents: 20000, import_batch_id: null, notes: 'plano anual', installment_number: 1 })
+
+    await undoImport(eduardo, r.batchId)
+    const volta = await eduardo.from('transactions').select('id, date, amount_cents, fingerprint, installment_number, invoice_due, original_description').in('id', [manual, ajustado, sumiu]).order('date')
+    expect(volta.data).toEqual([
+      { id: manual, date: '2026-11-20', amount_cents: 60000, fingerprint: null, installment_number: null, invoice_due: null, original_description: null },
+      { id: ajustado, date: '2026-12-04', amount_cents: 3990, fingerprint: 'a'.repeat(64), installment_number: null, invoice_due: null, original_description: null },
+      { id: sumiu, date: '2026-12-20', amount_cents: 8430, fingerprint: 'b'.repeat(64), installment_number: null, invoice_due: null, original_description: 'MERCADO BOM PRECO SP' },
+    ])
+    expect((await eduardo.from('import_batches').select('id').eq('id', r.batchId)).data).toEqual([])
+    expect((await eduardo.from('transactions').select('id').eq('fingerprint', 'c'.repeat(64))).data).toEqual([])
+  })
+
+  it('arquivo sem nada novo fica registrado com 0', async () => {
+    const r = await runImport(eduardo, {
+      batch: { account_id: null, card_id: card, format: 'pdf', bank: null, period_start: null, period_end: null, file_name: null },
+      inserts: [], updates: [], deletes: [], counts: { new: 0, existing: 33, changed: 0, doubts: 0, pending: 0 },
+    })
+    const lote = await eduardo.from('import_batches').select('new_count, existing_count').eq('id', r.batchId).single()
+    expect(lote.data).toEqual({ new_count: 0, existing_count: 33 })
   })
 })
