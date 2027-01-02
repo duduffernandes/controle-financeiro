@@ -386,6 +386,12 @@ const batchSchema = z.object({
   period_end: z.string().nullable(),
   row_count: z.number().int(),
   created_at: z.string(),
+  file_name: z.string().nullable().default(null),
+  new_count: z.number().int().default(0),
+  existing_count: z.number().int().default(0),
+  changed_count: z.number().int().default(0),
+  doubt_count: z.number().int().default(0),
+  pending_count: z.number().int().default(0),
 })
 export type ImportBatch = z.infer<typeof batchSchema>
 
@@ -409,7 +415,7 @@ export function useImportBatches(ownerId: string | null) {
     queryKey: ['import_batches', ownerId],
     enabled: ownerId !== null,
     queryFn: async () => {
-      const { data, error } = await supabase.from('import_batches').select('id, account_id, card_id, format, bank, period_start, period_end, row_count, created_at')
+      const { data, error } = await supabase.from('import_batches').select('id, account_id, card_id, format, bank, period_start, period_end, row_count, created_at, file_name, new_count, existing_count, changed_count, doubt_count, pending_count')
         .eq('owner_id', ownerId ?? '').order('created_at', { ascending: false })
       fail(error)
       return z.array(batchSchema).parse(data)
