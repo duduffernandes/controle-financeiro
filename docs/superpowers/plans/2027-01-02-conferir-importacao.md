@@ -19,7 +19,8 @@
 - Linha "Já no app" NUNCA gera insert (teste garante).
 - Lançamento manual ligado NÃO recebe `import_batch_id` (o lote apaga em cascata: desfazer apagaria o lançamento da pessoa). As mudanças dele vão em `changes`.
 - Do arquivo no ligado: data, valor (`amount_cents`), parcela, `invoice_due`, `original_description`, `fingerprint`, `external_id`. Fica o da pessoa: `description`, `category_id` (se nula, a sugerida), `scope`, `person_id`/`person_cents`, `notes`.
-- Limites: valor mudou = |Δ| ≤ max(5% do valor, 200 centavos); estorno = últimos 90 dias; manual pelo total = |manual − parcela × total| ≤ 5 × total centavos, até 45 dias; parcela certa com data diferente = até 45 dias.
+- Limites: valor mudou = |Δ| ≤ max(5% do valor, 200 centavos); estorno = últimos 90 dias; manual pelo total = |manual − parcela × total| ≤ 5 × total centavos; lançado à mão (todos os modos) = até 2 meses (60 dias). Todos vêm de `importSettings` (Task 1b), com esses valores como padrão.
+- "Sumiu do arquivo": "Manter" é o botão em destaque.
 - Tela nova/aba entra em `PAGES` (axe) e no `fase14` (letra Maior). Nada de classe `grow` do Tailwind; nada de `rise`/transition de cor no que aparece ao abrir.
 
 ## Review Focus
@@ -48,6 +49,22 @@
 - [ ] **Step 4:** Mesmo comando → PASS; `npm run -s typecheck`.
 - [ ] **Step 5:** Commit "Banco: lote guarda contagens e mudanças".
 
+### Task 1b: Preferências da importação e nome em minúsculo
+
+**Files:**
+- Modify: migração da Task 1 (acrescenta `financas.user_preferences.import_settings jsonb not null default '{}'`, check `jsonb_typeof = 'object'`), `src/data/` hook de preferências (mesmo lugar de `weather_city`), `src/domain/cleanName.ts`
+- Create: `src/domain/importSettings.ts`
+- Test: `src/domain/importSettings.test.ts`, `src/domain/cleanName.test.ts`
+
+**Interfaces:**
+- Produces: `type ImportSettings = { valuePct: number; valueCents: number; refundDays: number; manualMonths: number }`;
+  `DEFAULT_IMPORT_SETTINGS = { valuePct: 5, valueCents: 200, refundDays: 90, manualMonths: 2 }`;
+  `parseImportSettings(raw: unknown): ImportSettings` (Zod; fora da faixa → padrão: pct 0–20, cents 0–2000, dias 7–730, meses 1–12).
+  `classifyRows`/`refundCandidates` recebem `settings` (Task 2).
+- [ ] **Step 1:** Testes: `parseImportSettings({})` = padrão; `{valuePct: 50}` → 5; `displayName('academia do bairro')` → `'Academia do Bairro'`; `displayName('Academia do bairro')` inalterado (não está todo minúsculo).
+- [ ] **Step 2:** `npx vitest run --project unit src/domain/importSettings.test.ts src/domain/cleanName.test.ts` → FAIL.
+- [ ] **Step 3:** Implementar. **Step 4:** PASS. **Step 5:** Commit "Preferências da importação e nome em minúsculo".
+
 ### Task 2: Classificação — casos novos
 
 **Files:**
@@ -71,10 +88,10 @@
   function sameInFile(rows: ParsedRow[]): number[][] // grupos de índices: mesmo dia, valor e merchantKey
   function periodGap(lastEnd: string | null, fileStart: string | null): { from: string; to: string } | null // buraco ≥ 1 dia
   ```
-- `via`: `fingerprint`/`fitid`/`other_file` → `'file'`; `other_side` → `'other_side'`; `since` = `created_at` do lote (dd/mm na tela). `mode 'installment'` (mesma parcela, até 45 dias) vai para Já no app ligado; `'same'` e `'total'` viram dúvida.
+- `via`: `fingerprint`/`fitid`/`other_file` → `'file'`; `other_side` → `'other_side'`; `since` = `created_at` do lote (dd/mm na tela). `mode 'installment'` (mesma parcela, até o limite de lançado à mão) vai para Já no app ligado; `'same'` e `'total'` viram dúvida.
 - Sibling com valor diferente dentro do limite → `changed` (hoje seria `new`).
 
-- [ ] **Step 1:** Testes (fictícios): sibling R$ 39,90 × arquivo R$ 39,50 → `changed` com `oldCents 3990`; Δ de R$ 5 num valor de R$ 39,90 → `new`; manual de 60000 × linha "1/3" de 20000 até 45 dias → `match mode 'total'`; manual parcela 2/10 com 30 dias de diferença → `mode 'installment'`; crédito 12990 com compra 12990 do mesmo lugar há 16 dias → candidato; há 100 dias → null; duas linhas iguais e uma no app → 1ª `duplicate`, 2ª `new`; `sameInFile` agrupa as duas de 495; `periodGap('2026-11-25','2026-11-28')` → `{from:'2026-11-26',to:'2026-11-27'}`; `missingFromFile` acha a compra de lote anterior dentro do período que não veio.
+- [ ] **Step 1:** Testes (fictícios): sibling R$ 39,90 × arquivo R$ 39,50 → `changed` com `oldCents 3990`; Δ de R$ 5 num valor de R$ 39,90 → `new`; manual de 60000 × linha "1/3" de 20000 com 50 dias → `match mode 'total'`; manual parcela 2/10 com 30 dias de diferença → `mode 'installment'`; crédito 12990 com compra 12990 do mesmo lugar há 16 dias → candidato; há 100 dias → null; duas linhas iguais e uma no app → 1ª `duplicate`, 2ª `new`; `sameInFile` agrupa as duas de 495; `periodGap('2026-11-25','2026-11-28')` → `{from:'2026-11-26',to:'2026-11-27'}`; `missingFromFile` acha a compra de lote anterior dentro do período que não veio.
 - [ ] **Step 2:** `npx vitest run --project unit src/import/dedupe.test.ts src/domain/importSections.test.ts` → FAIL.
 - [ ] **Step 3:** Implementar; ajustar chamadas de `RowStatus` (`reviewSummary`, `Conferir`, testes antigos de `reason`).
 - [ ] **Step 4:** Mesmo comando + `npx vitest run --project unit` → PASS.
@@ -157,6 +174,29 @@
 - [ ] **Step 1:** Testes unit de `batchBadges` e `lastImportOf`; e2e: importar arquivo sem nada novo → Pronto "0 novos", histórico mostra a linha, cartão "Em dia".
 - [ ] **Step 2:** rodar → FAIL. **Step 3:** implementar. **Step 4:** PASS (unit + e2e dos dois projetos).
 - [ ] **Step 5:** Commit "Histórico de toda importação".
+
+### Task 6b: Ajustes → Importação (padrões e revisões)
+
+**Files:**
+- Create: `src/components/ajustes/Importacao.tsx`, `src/domain/importReviews.ts`
+- Modify: `src/pages/Ajustes.tsx` (aba `importacao`, nome "Importação"), `tests/e2e/acessibilidade.spec.ts` e `fase14` (aba nova)
+- Test: `src/domain/importReviews.test.ts`, `tests/e2e/ajustes-importacao.spec.ts`
+
+**Interfaces:**
+- Consumes: `ImportSettings` (1b), `linkPatch` (3), `useBulkUpdate`, `dismissed`.
+- Produces:
+  ```ts
+  type Finding = { key: string; kind: 'valor' | 'estorno' | 'mao'; keepId: string; otherId: string; text: string }
+  function valueDuplicates(txs: StoredTx[], s: ImportSettings, fromDate: string): Finding[]
+  function lateRefunds(txs: StoredTx[], days: number, fromDate: string): Finding[]
+  function manualTwins(txs: StoredTx[], months: number, today: string): Finding[]
+  ```
+  Chave `rev-valor:<id8>|<id8>` etc.; filtradas por `dismissed`. Correção: valor = apaga `otherId` (o mais antigo), mantém o mais novo;
+  estorno = patch `kind refund` + categoria/escopo da compra; mão = `linkPatch` no manual + apaga o importado. Aviso "Desfazer" volta
+  cada lançamento (reinsere o apagado, volta o patch).
+- [ ] **Step 1:** Testes unit com fictícios: par 3990/3950 de lotes diferentes → 1 achado mantendo o mais novo; mesmo lote → nenhum; crédito de 12990 a 150 dias da compra com `days 180` → achado, com `days 90` → nenhum; manual + importado iguais a 40 dias com `months 2` → achado. e2e: mudar "lançado à mão" para 3 meses, salvar, recarregar mantém; "Procurar" mostra achado; "Não é" some e não volta.
+- [ ] **Step 2:** rodar → FAIL. **Step 3:** implementar. **Step 4:** PASS (unit + e2e dos dois projetos).
+- [ ] **Step 5:** Commit "Ajustes → Importação: padrões e revisões".
 
 ### Task 7: Fechamento
 

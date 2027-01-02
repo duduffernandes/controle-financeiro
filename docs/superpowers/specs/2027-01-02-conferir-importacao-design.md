@@ -46,7 +46,7 @@ como pendente no resumo). Casos:
 |------|--------------------|--------|
 | **Valor mudou** | já no app pelo mesmo arquivo-irmão (mesma data ±3 dias, mesma parcela, mesmo começo do nome), valor diferente em até 5% ou R$ 2 | Atualizar para R$ X / Manter R$ Y |
 | **Estorno ou cancelamento** | entrada (crédito) com valor igual a uma compra do mesmo lugar nos últimos 90 dias | É o estorno da compra de dd/mm (vira Reembolso na mesma categoria e Pessoal/Casa) / É outra coisa (entra como Novo) |
-| **Sumiu do arquivo** | compra que veio numa importação ANTERIOR da mesma origem, dentro do período que este arquivo cobre, e não veio agora (ex.: fatura aberta em Excel → fatura fechada em PDF) | Apagar (foi cancelada) / Manter |
+| **Sumiu do arquivo** | compra que veio numa importação ANTERIOR da mesma origem, dentro do período que este arquivo cobre, e não veio agora (ex.: fatura aberta em Excel → fatura fechada em PDF) | Manter (em destaque) / Apagar do app |
 | **Lançado à mão** | hoje "Parece repetido" (`match`) | É o mesmo (liga ao lançamento; não duplica) / São diferentes (entra como Novo) |
 | **Compras iguais** | 2+ linhas do arquivo com mesmo dia, valor e lugar | Só aviso, sem bloquear: "2 compras de R$ 4,95 em 06/12 no mesmo lugar. Se não reconhece, fale com o banco." / Ok, entendi. As linhas seguem em Novos |
 | **Linha ilegível** | erros do leitor (já existem) | Mostra o motivo e a linha; "Ok" (nada entra) |
@@ -125,6 +125,28 @@ Hoje "É o mesmo" só grava `fingerprint`, `external_id` e `original_description
   Confirmar = o lançamento vira a parcela do arquivo (valor da parcela, "1 de 3"), mantém nome/categoria; as demais aparecem como
   previstas (`installmentChains`/projeção de sempre) até chegarem nos arquivos. Não cria lançamentos futuros. "É outra coisa" = Novo.
 - Vale para conta e cartão; lançamento da Casa ligado continua sincronizado em `household_expenses` pelo trigger de sempre.
+
+## Respostas do Eduardo (02/01/27, 2ª rodada)
+
+- **Sumiu do arquivo:** "Manter" é o botão em destaque; "Apagar do app" ao lado (toque distraído nunca apaga).
+- **Banco conferido:** 0 lançamentos manuais ligados pela metade no passado (todos os 802 vieram de arquivo). Nada a corrigir.
+- **Nome todo em minúsculo** ("academia do bairro") segue o padrão do app na exibição: `displayName` põe a 1ª letra de cada
+  palavra em maiúscula (mesmas exceções de "de/da/do/e"). Como o resto do nome limpo, é só exibição: o banco guarda o que foi digitado.
+- **Lançado à mão:** até **2 meses** (era 45 dias).
+- **Tudo personalizável em Ajustes → aba nova "Importação"** (`?aba=importacao`), por login (`user_preferences.import_settings`):
+  - Padrões: valor mudou até X% (5) ou R$ Y (2,00); estorno procura nos últimos N dias (90); lançado à mão até N meses (2).
+    "Voltar ao padrão". Vale na próxima importação.
+  - **Revisões que rodam na hora** (sobre o que já está no app, sem arquivo), cada uma com período escolhido na hora:
+    1. **Valores que mudaram:** o mesmo lançamento entrou por 2 arquivos com centavos de diferença (mesma origem, data ±3 dias,
+       mesma parcela, começo do nome igual, valor dentro do limite, lotes diferentes) → "Ficar com R$ X (o mais novo)" apaga o outro.
+    2. **Estornos que demoraram:** crédito/entrada na mesma origem com o valor de uma compra do mesmo lugar dentro de N dias
+       (o prazo é escolhido na hora, ex.: 180) e que não é Reembolso → "É o estorno" vira Reembolso com a categoria e
+       Pessoal/Casa da compra.
+    3. **Lançados à mão repetidos:** manual com um importado igual nos últimos N meses (pergunta quantos) → "É o mesmo" aplica a
+       regra de ligação (nome da pessoa, resto do arquivo) e apaga a cópia importada.
+  - Cada achado tem "Corrigir" e "Não é" (individual) e "Corrigir todos (N)". "Não é" grava `dismissed` (`rev-valor:<id8>|<id8>`,
+    `rev-estorno:<id8>|<id8>`, `rev-mao:<id8>|<id8>`) para não voltar. Aviso com "Desfazer" depois de corrigir (como no A revisar).
+  - Sem achados: `Vazio` "Nada para corrigir nos últimos N meses."
 
 ## Regras (funções puras, com testes)
 
