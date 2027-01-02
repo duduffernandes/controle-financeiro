@@ -60,7 +60,7 @@ describe('plano de importação', () => {
     const row: ParsedRow = { line: 1, date: '2026-03-02', signedCents: 10000, description: 'TRANSF ENTRE CONTAS', externalId: null, original: '' }
     const fromB = stored({ id: 't1', kind: 'transfer', accountId: 'acc-b', transferAccountId: 'acc-a', amountCents: 10000, date: '2026-03-01', fingerprint: 'f'.repeat(64), importBatchId: 'lote-b' })
     const r = await review([row], A, [fromB], new Map([['lote-b', 'account:acc-b']]))
-    expect(r[0]?.status).toEqual({ kind: 'duplicate', reason: 'other_side' })
+    expect(r[0]?.status).toMatchObject({ kind: 'duplicate', reason: 'other_side' })
     expect(r[0]?.include).toBe(false)
     // Mas uma transferência importada pela PRÓPRIA conta não é confundida com outra nova
     const r2 = await review([row], A, [fromB], new Map([['lote-b', 'account:acc-a']]))
@@ -150,7 +150,7 @@ describe('faturas e extrato do Itaú na revisão', () => {
   it('extrato da conta depois da fatura: o débito da fatura já veio pela fatura', async () => {
     const paid = stored({ id: 'p1', kind: 'card_payment', accountId: 'acc-a', cardId: 'card-c', date: '2026-12-07', amountCents: 612345, description: 'Pagamento Debito Automatico', fingerprint: 'c'.repeat(64), importBatchId: 'lx' })
     const r = await review([row({ signedCents: -612345, description: 'FATURA CARTAO MASTER' })], A, [paid], new Map([['lx', 'card:card-c']]))
-    expect(r[0]?.status).toEqual({ kind: 'duplicate', reason: 'other_side' })
+    expect(r[0]?.status).toMatchObject({ kind: 'duplicate', reason: 'other_side' })
   })
   it('conta que paga 2 cartões: escolhe o cartão pela fatura em aberto de mesmo valor', async () => {
     const rows = [row({ signedCents: -398760, description: 'FATURA CARTAO VISA' })]

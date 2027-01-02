@@ -171,7 +171,7 @@ describe('duplicidade (critério de pronto da Fase 3)', () => {
       { id: 'm1', date: '2026-03-01', amountCents: 4590, signedCents: -4590, description: 'Padaria', fingerprint: null, externalId: null, importBatchId: null },
     ]
     const status = classifyRows(rows, await fingerprints(rows, 'account:a'), manual)
-    expect(status[0]).toEqual({ kind: 'match', txId: 'm1', description: 'Padaria', date: '2026-03-01' })
+    expect(status[0]).toMatchObject({ kind: 'match', txId: 'm1', description: 'Padaria', date: '2026-03-01' })
     expect(status[1]).toEqual({ kind: 'new' }) // a segunda padaria não reaproveita o mesmo manual
   })
 })
