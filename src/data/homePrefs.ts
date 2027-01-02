@@ -4,21 +4,23 @@ import { supabase } from '../lib/supabase'
 import { useViewer } from './viewer'
 import { orderedBlocks, visibleSections, type HomeBlockKey, type HomeSectionKey } from '../domain/homeSections'
 import { useToast } from '../components/Toast'
+import { parseImportSettings, type ImportSettings } from '../domain/importSettings'
 
 const prefsSchema = z.object({
   home_hidden: z.array(z.string()), home_order: z.array(z.string()), dismissed: z.array(z.string()),
   weather_city: z.string().nullable(), muted_notices: z.array(z.string()), seen_notices: z.array(z.string()),
-  last_backup_at: z.string().nullable(),
+  last_backup_at: z.string().nullable(), import_settings: z.unknown().optional(),
 })
 type Prefs = {
   hidden: string[]; order: string[]; dismissed: string[]
   weatherCity: string | null; muted: string[]; seen: string[]; lastBackupAt: string | null
+  importSettings: ImportSettings
 }
-const EMPTY: Prefs = { hidden: [], order: [], dismissed: [], weatherCity: null, muted: [], seen: [], lastBackupAt: null }
+const EMPTY: Prefs = { hidden: [], order: [], dismissed: [], weatherCity: null, muted: [], seen: [], lastBackupAt: null, importSettings: parseImportSettings({}) }
 /** O banco guarda até 500 sugestões dispensadas e 300 avisos vistos: os mais antigos saem primeiro. */
 const MAX_DISMISSED = 500
 const MAX_SEEN = 300
-const COLS = 'home_hidden, home_order, dismissed, weather_city, muted_notices, seen_notices, last_backup_at'
+const COLS = 'home_hidden, home_order, dismissed, weather_city, muted_notices, seen_notices, last_backup_at, import_settings'
 
 /**
  * Preferências do login (ficam no banco; sem linha = padrão): o que escondi e a ordem do Início, sugestões
@@ -40,6 +42,7 @@ export function useHomePrefs() {
       return {
         hidden: p.home_hidden, order: p.home_order, dismissed: p.dismissed,
         weatherCity: p.weather_city, muted: p.muted_notices, seen: p.seen_notices, lastBackupAt: p.last_backup_at,
+        importSettings: parseImportSettings(p.import_settings),
       }
     },
   })
@@ -49,6 +52,7 @@ export function useHomePrefs() {
         .upsert({
           home_hidden: next.hidden, home_order: next.order, dismissed: next.dismissed, weather_city: next.weatherCity,
           muted_notices: next.muted, seen_notices: next.seen, last_backup_at: next.lastBackupAt,
+          import_settings: next.importSettings,
         }, { onConflict: 'owner_id' })
       if (error) throw new Error(error.message)
     },
@@ -87,6 +91,9 @@ export function useHomePrefs() {
     },
     lastBackupAt: prefs.lastBackupAt,
     setLastBackupAt: (iso: string) => save.mutate({ ...prefs, lastBackupAt: iso }),
+    /** Limites da importação (Ajustes → Importação) */
+    importSettings: prefs.importSettings,
+    setImportSettings: (importSettings: ImportSettings) => save.mutate({ ...prefs, importSettings }),
     loading: q.isPending && meId !== null,
   }
 }
