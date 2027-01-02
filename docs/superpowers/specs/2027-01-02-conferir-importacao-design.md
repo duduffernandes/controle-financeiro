@@ -107,6 +107,25 @@ alterações (valores, categorias, apagados por "Sumiu").
   ao mudar (`aria-live`); testes com letra Maior (`fase14`) e axe nas telas novas.
 - **Duas compras iguais** no arquivo e uma delas já no app: a 2ª continua Nova (a ordem de ocorrência já resolve no fingerprint).
 
+
+## Lançamento manual reconhecido na importação (Eduardo, 02/01/27)
+
+Hoje "É o mesmo" só grava `fingerprint`, `external_id` e `original_description`. Passa a ser:
+
+- **Do arquivo (o dinheiro):** data, valor, parcela (`installment_number`/`installment_total`), `invoice_due`, cartão/conta de
+  origem, `original_description` (nome oficial, mostrado embaixo), `fingerprint`, `external_id`, e o lote (`import_batch_id`,
+  para o histórico). Valores de antes vão em `import_batches.changes` para o "Desfazer" voltar o lançamento como estava (e
+  desligar do lote), sem apagá-lo.
+- **Fica o da pessoa:** descrição (nome), categoria, Pessoal/Casa, De quem (+ parte), detalhamento. Se a categoria estava vazia,
+  usa a sugerida pela importação. `needs_review` só fica ligado se continuar sem categoria.
+- **Parcela certa em data diferente** (até 45 dias, mesma parcela e total): liga sozinho (Já no app, legenda "lançado à mão ·
+  ajustado pelo arquivo") e corrige data e fatura.
+- **Lançado pelo TOTAL e o arquivo traz a parcela** (valor manual = parcela × total, ± R$ 0,05 por parcela; mesma origem; até 45
+  dias; começo do nome igual OU lançamento manual sem parcela): vira Dúvida "Parece a compra de R$ 600 que você lançou à mão em 3x".
+  Confirmar = o lançamento vira a parcela do arquivo (valor da parcela, "1 de 3"), mantém nome/categoria; as demais aparecem como
+  previstas (`installmentChains`/projeção de sempre) até chegarem nos arquivos. Não cria lançamentos futuros. "É outra coisa" = Novo.
+- Vale para conta e cartão; lançamento da Casa ligado continua sincronizado em `household_expenses` pelo trigger de sempre.
+
 ## Regras (funções puras, com testes)
 
 - `src/domain/importSections.ts`: `sortIntoSections(rows, existing, previous)` → `{ doubts, fresh, existing }` com o motivo de cada
