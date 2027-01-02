@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { resetFixtures, signIn } from './helpers'
-import { runImport, undoImport } from '../../src/data/importWrite'
+import { applyFixes, revertChanges, runImport, undoImport } from '../../src/data/importWrite'
 
 let eduardo: SupabaseClient
 let camila: SupabaseClient
@@ -96,5 +96,25 @@ describe('gravar e desfazer a importação', () => {
     })
     const lote = await eduardo.from('import_batches').select('new_count, existing_count').eq('id', r.batchId).single()
     expect(lote.data).toEqual({ new_count: 0, existing_count: 33 })
+  })
+})
+
+const FP = 'f'.repeat(64)
+describe('corrigir pelas revisões de Ajustes → Importação', () => {
+  it('lançado à mão repetido: apaga o importado, liga o manual e o Desfazer volta os dois', async () => {
+    const b = await batch()
+    const mao = await eduardo.from('transactions').insert({ kind: 'expense', scope: 'personal', date: '2026-11-01', amount_cents: 4590, card_id: card, description: 'Academia à mão' }).select('id').single<{ id: string }>()
+    const imp = await eduardo.from('transactions').insert({ kind: 'expense', scope: 'personal', date: '2026-11-03', amount_cents: 4590, card_id: card, description: 'ACADEMIA EXEMPLO', fingerprint: FP, import_batch_id: b.data?.id }).select('id').single<{ id: string }>()
+    expect(mao.error).toBeNull()
+    expect(imp.error).toBeNull()
+    const maoId = mao.data?.id ?? ''
+    const impId = imp.data?.id ?? ''
+    const changes = await applyFixes(eduardo, { deletes: [impId], updates: [{ id: maoId, set: { date: '2026-11-03', fingerprint: FP, original_description: 'ACADEMIA EXEMPLO' } }] })
+    expect(changes).toHaveLength(2)
+    const now = await eduardo.from('transactions').select('id, description, fingerprint, date').in('id', [maoId, impId])
+    expect(now.data).toEqual([{ id: maoId, description: 'Academia à mão', fingerprint: FP, date: '2026-11-03' }])
+    await revertChanges(eduardo, changes)
+    const back = await eduardo.from('transactions').select('id, fingerprint, date').in('id', [maoId, impId]).order('date')
+    expect(back.data).toEqual([{ id: maoId, fingerprint: null, date: '2026-11-01' }, { id: impId, fingerprint: FP, date: '2026-11-03' }])
   })
 })

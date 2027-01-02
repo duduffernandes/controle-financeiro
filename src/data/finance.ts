@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { z } from 'zod'
 import { renamePlan } from '../domain/ruleEditor'
 import { supabase } from '../lib/supabase'
-import { runImport, undoImport, type ImportWrite } from './importWrite'
+import { applyFixes, revertChanges, runImport, undoImport, type ChangeRecord, type ImportWrite } from './importWrite'
 import type { Tx } from '../domain/types'
+import type { TxPatch } from '../import/plan'
 
 // ----------------------------------------------------------------------------
 // Esquemas (validam o que vem do banco)
@@ -525,6 +526,16 @@ export function useDeleteRuleByPattern() {
 export type ImportPlan = ImportWrite
 
 /** Salva uma importação conferida (o lote sempre fica). Devolve quantos entraram, mudaram e foram apagados. */
+/** Ajustes → Importação: aplica as correções das revisões e devolve o que mudou (para o Desfazer). */
+export function useApplyFixes() {
+  const invalidate = useInvalidate()
+  return useMutation({ mutationFn: (fix: { deletes: string[]; updates: TxPatch[] }) => applyFixes(supabase, fix), onSettled: invalidate })
+}
+export function useRevertChanges() {
+  const invalidate = useInvalidate()
+  return useMutation({ mutationFn: (changes: ChangeRecord[]) => revertChanges(supabase, changes), onSettled: invalidate })
+}
+
 export function useRunImport() {
   const invalidate = useInvalidate()
   const qc = useQueryClient()

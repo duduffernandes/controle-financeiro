@@ -3,6 +3,7 @@ import { VersaoApp } from '../components/versao/Versao'
 import { Aparencia } from '../components/ajustes/Aparencia'
 import { Categorias } from '../components/ajustes/Categorias'
 import { Perfil } from '../components/ajustes/Perfil'
+import { Importacao } from '../components/ajustes/Importacao'
 import { Regras, useRegras } from '../components/ajustes/Regras'
 import { Seguranca } from '../components/ajustes/Seguranca'
 import { PageTop } from '../components/layout/PageTop'
@@ -13,9 +14,9 @@ import { useCategories } from '../data/finance'
 import { grantFor } from '../data/household'
 import { useViewer } from '../data/viewer'
 
-type Tab = 'perfil' | 'aparencia' | 'seguranca' | 'categorias' | 'regras' | 'dados'
+type Tab = 'perfil' | 'aparencia' | 'seguranca' | 'categorias' | 'regras' | 'importacao' | 'dados'
 
-/** Ajustes: Perfil, Aparência e avisos, Segurança, Categorias, Regras de importação e Seus dados. */
+/** Ajustes: Perfil, Aparência e avisos, Segurança, Categorias, Regras de importação, Importação e Seus dados. */
 export function Ajustes() {
   const { meId, me, people, household } = useViewer()
   const [params, setParams] = useSearchParams()
@@ -27,6 +28,7 @@ export function Ajustes() {
     { id: 'seguranca', label: 'Segurança' },
     { id: 'categorias', label: 'Categorias' },
     { id: 'regras', label: 'Regras de importação', badge: regras.review },
+    { id: 'importacao', label: 'Importação' },
     { id: 'dados', label: 'Seus dados' },
   ]
   const tab = pickTab(tabs, params.get('aba'), 'perfil')
@@ -44,6 +46,7 @@ export function Ajustes() {
     seguranca: 'Duas etapas, permissões e sair',
     categorias: `${groups} ${groups === 1 ? 'grupo' : 'grupos'} · ${subs} ${subs === 1 ? 'subcategoria' : 'subcategorias'} · iguais para a casa toda`,
     regras: `Regras de importação: ${regras.list.length} ${regras.list.length === 1 ? 'regra' : 'regras'}`,
+    importacao: 'Como a conferência decide e revisões do que já entrou',
     dados: 'Cópia, restauração e exclusão',
   }
   const other = people.find((p) => p.id !== meId)
@@ -60,6 +63,7 @@ export function Ajustes() {
           {tab === 'seguranca' && <Seguranca me={me} people={people} grants={data.grants} />}
           {tab === 'categorias' && <Categorias householdId={data.household.id} />}
           {tab === 'regras' && <Regras part={part} onPart={(p) => set({ regras: p === 'revisar' ? null : p })} />}
+          {tab === 'importacao' && <Importacao />}
           {tab === 'dados' && <SeusDados meId={meId} />}
         </>
       )}
