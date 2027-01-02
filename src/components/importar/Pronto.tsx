@@ -30,7 +30,7 @@ export function Pronto({ done, sourceName, onAgain, onUndo, undoing, wide }: {
       <h2 id="importacao-concluida" className="text-2xl font-extrabold">Importação concluída</h2>
       <p className="text-sm text-muted">
         {d.inserted} {d.inserted === 1 ? 'lançamento entrou' : 'lançamentos entraram'} em {sourceName}
-        {d.linked > 0 && ` · ${d.linked} ${d.linked === 1 ? 'conferido' : 'conferidos'} com o que você já tinha`}
+        {d.updated > 0 && ` · ${d.updated} ${d.updated === 1 ? 'alteração salva' : 'alterações salvas'}`}
         {d.skipped > 0 && ` · ${d.skipped} já ${d.skipped === 1 ? 'existia e foi ignorado' : 'existiam e foram ignorados'}`}
       </p>
       <dl className="grid w-full max-w-sm grid-cols-3 gap-2">
@@ -68,9 +68,10 @@ export function Pronto({ done, sourceName, onAgain, onUndo, undoing, wide }: {
     </Panel>
   )
 
-  const desfazer = d.inserted > 0 && (
+  const changes = d.updated + d.deleted
+  const desfazer = (d.inserted > 0 || changes > 0) && (
     <Panel id="errou" title="Errou?" icon="x">
-      <p className="text-sm text-muted">Dá para desfazer esta importação inteira. Só saem os {d.inserted} lançamentos que ela trouxe.</p>
+      <p className="text-sm text-muted">Dá para desfazer esta importação inteira.{d.inserted > 0 && ` Saem os ${d.inserted} lançamentos que ela trouxe.`}{changes > 0 && ` ${changes === 1 ? 'A alteração volta' : `As ${changes} alterações voltam`} como estava${changes === 1 ? '' : 'm'}.`}</p>
       <Button variant="secondary" className="w-fit" disabled={undoing} onClick={onUndo}>Desfazer esta importação</Button>
     </Panel>
   )

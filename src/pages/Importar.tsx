@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Arquivo, type Origem } from '../components/importar/Arquivo'
 import { Colunas } from '../components/importar/Colunas'
-import { Conferir, type ImportDone } from '../components/importar/Conferir'
+import { Conferir, type ImportDone, type LastImport, type MissingItem } from '../components/importar/Conferir'
 import { Etapas, type Etapa } from '../components/importar/Etapas'
 import { Pronto } from '../components/importar/Pronto'
 import { PageTop } from '../components/layout/PageTop'
@@ -23,7 +23,9 @@ import { isItauInvoice, parseItauPdf } from '../import/itauPdf'
 import { isItauXlsx, parseItauXlsx } from '../import/itauXlsx'
 import { parseOfx } from '../import/ofx'
 import { pdfItems, PdfPasswordError, toLines } from '../import/pdfText'
-import { buildReviewRows, existingForSource, sourceKey, type ReviewRow, type Source, type StoredTx } from '../import/plan'
+import { buildReviewRows, existingForSource, sourceKey, type ExistingInfo, type ReviewRow, type Source, type StoredTx } from '../import/plan'
+import { missingFromFile, periodGap, refundCandidates } from '../domain/importSections'
+import { useHomePrefs } from '../data/homePrefs'
 import type { ParseResult } from '../import/types'
 import { readXlsx } from '../import/xlsx'
 import { formatDateBR, todayInSaoPaulo } from '../lib/dates'
@@ -34,7 +36,7 @@ const MAX_BYTES = 5 * 1024 * 1024
 type Step =
   | { kind: 'choose' }
   | { kind: 'csv'; text: string; fileName: string; source: Source }
-  | { kind: 'review'; parsed: ParseResult; rows: ReviewRow[]; fileName: string; source: Source; viaCsv: boolean }
+  | { kind: 'review'; parsed: ParseResult; rows: ReviewRow[]; fileName: string; source: Source; viaCsv: boolean; missing: MissingItem[]; lastImport: LastImport | null; gap: { from: string; to: string } | null }
   | { kind: 'done'; done: ImportDone; source: Source; viaCsv: boolean }
 
 /** Arquivo lido antes de a pessoa dizer de onde ele é: fica só em memória até ela escolher. */
@@ -57,6 +59,7 @@ export function Importar() {
   const batches = useImportBatches(meId)
   const templates = useImportTemplates(meId)
   const undo = useUndoImport()
+  const { importSettings } = useHomePrefs()
   const toast = useToast()
 
   const [step, setStep] = useState<Step>({ kind: 'choose' })
@@ -100,9 +103,21 @@ export function Importar() {
     if (!meId) return
     const stored: StoredTx[] = (txs.data ?? []).map((r) => ({ ...toTx(r), fingerprint: r.fingerprint, externalId: r.external_id, importBatchId: r.import_batch_id }))
     const batchSource = new Map(allBatches.map((b) => [b.id, b.account_id ? `account:${b.account_id}` : `card:${b.card_id ?? ''}`]))
+    const batchCreated = new Map(allBatches.map((b) => [b.id, b.created_at]))
     const fps = await fingerprints(parsed.rows, sourceKey(source))
-    const statuses = classifyRows(parsed.rows, fps, existingForSource(stored, source, batchSource),
-      parsed.rows.map((r) => r.installment ?? detectInstallment(r.description)))
+    const existing = existingForSource(stored, source, batchSource)
+      .map((e) => ({ ...e, batchCreatedAt: e.importBatchId ? batchCreated.get(e.importBatchId) ?? null : null }))
+    const installments = parsed.rows.map((r) => r.installment ?? detectInstallment(r.description))
+    const statuses = classifyRows(parsed.rows, fps, existing, installments, importSettings)
+    const byId = new Map(stored.map((t) => [t.id, t]))
+    const info = (id: string): ExistingInfo | null => {
+      const t = byId.get(id)
+      return t ? { id: t.id, categoryId: t.categoryId, scope: t.scope, personId: t.personId ?? null, personCents: t.personCents ?? null, description: t.description, date: t.date } : null
+    }
+    const existingById = new Map(existing.map((e) => [e.id, info(e.id)]).filter((x): x is [string, ExistingInfo] => x[1] !== null))
+    // Estorno: só para linha nova, contra compras (saída) já no app desta origem
+    const refunds = refundCandidates(parsed.rows, existing.filter((e) => e.signedCents < 0 && !e.otherSide), importSettings.refundDays)
+      .map((e, i) => (e && statuses[i]?.kind === 'new' ? info(e.id) : null))
     const paidFromSource = source.type === 'account' ? activeCards.filter((c) => c.payment_account_id === source.id) : []
     const openInvoices = paidFromSource.flatMap((c) => cardInvoices(stored, { id: c.id, closingDay: c.closing_day, dueDay: c.due_day }, today)
       .filter((inv) => inv.state === 'open' || inv.state === 'closed').map((inv) => ({ cardId: c.id, amountCents: inv.total - inv.paid })))
@@ -115,8 +130,19 @@ export function Importar() {
       cardsPaidFromSource: paidFromSource.map((c) => c.id),
       openInvoices,
       cardPaymentAccountId: card?.payment_account_id ?? null,
+      existingById, refunds,
     })
-    setStep({ kind: 'review', parsed, rows, fileName, source, viaCsv })
+    // "Sumiu do arquivo" e a última importação desta origem
+    const key = sourceKey(source)
+    const sameSource = allBatches.filter((b) => batchSource.get(b.id) === key)
+    const dates = parsed.rows.map((r) => r.date).sort()
+    const matched = new Set(statuses.flatMap((st) => ('txId' in st && st.txId ? [st.txId] : [])))
+    const missing = dates.length === 0 ? [] : missingFromFile(existing, { start: dates[0] ?? '', end: dates[dates.length - 1] ?? '' }, new Set(sameSource.map((b) => b.id)), matched)
+      .map((e) => ({ id: e.id, date: e.date, description: e.description, signedCents: e.signedCents, since: e.batchCreatedAt ?? null }))
+    const last = sameSource[0]
+    const lastImport = last ? { createdAt: last.created_at, periodEnd: last.period_end, newCount: last.new_count } : null
+    const gap = periodGap(last?.period_end ?? null, dates[0] ?? null)
+    setStep({ kind: 'review', parsed, rows, fileName, source, viaCsv, missing, lastImport, gap })
   }
 
   /** Confere se o arquivo é da origem escolhida (conta × cartão, final do cartão) antes de conferir. */
@@ -259,6 +285,7 @@ export function Importar() {
         <Conferir key={step.fileName} parsed={step.parsed} initialRows={step.rows} source={step.source} wide={wide}
           account={step.source.type === 'account' ? activeAccounts.find((a) => a.id === step.source.id) ?? null : null}
           accounts={activeAccounts} cards={activeCards} categories={categories.data ?? []} stored={(txs.data ?? []).map(toTx)}
+          missing={step.missing} lastImport={step.lastImport} gap={step.gap} fileName={step.fileName}
           onCancel={restart}
           onDone={(done) => { setStep({ kind: 'done', done, source: step.source, viaCsv: step.viaCsv }); setError(null) }} />
       )}

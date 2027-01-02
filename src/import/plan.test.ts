@@ -241,3 +241,15 @@ describe('Conferir em seções', () => {
     })
   })
 })
+
+describe('de onde veio a categoria', () => {
+  it('regra, histórico ou sugestão do app', () => {
+    const row: ParsedRow = { line: 1, date: '2026-12-01', signedCents: -1000, description: 'FARMACIA CENTRAL', externalId: null, original: 'FARMACIA CENTRAL' }
+    const base = { rows: [row], fingerprints: ['f'], statuses: [{ kind: 'new' as const }], source: C, cardsPaidFromSource: [] }
+    expect(buildReviewRows({ ...base, rules: [{ pattern: 'farmacia central', categoryId: 'saude', scope: null }], history: [] })[0]?.categorySource)
+      .toEqual({ kind: 'rule', pattern: 'farmacia central' })
+    const hist = [stored({ id: 'h', cardId: 'card-c', description: 'FARMACIA CENTRAL', categoryId: 'saude2' })]
+    expect(buildReviewRows({ ...base, rules: [], history: hist })[0]?.categorySource).toEqual({ kind: 'history' })
+    expect(buildReviewRows({ ...base, rules: [], history: [] })[0]?.categorySource).toBeNull()
+  })
+})

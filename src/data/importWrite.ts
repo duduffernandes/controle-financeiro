@@ -20,6 +20,9 @@ export type ChangeRecord =
   | { op: 'update'; id: string; before: Record<string, unknown> }
   | { op: 'delete'; row: Record<string, unknown> }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- o cliente do app (esquema financas) e o dos testes
+type Db = SupabaseClient<any, any, any>
+
 const TX_COLUMNS = TABLES.transactions.join(', ')
 const fail = (e: { message: string } | null) => { if (e) throw new Error(e.message) }
 
@@ -27,7 +30,7 @@ const fail = (e: { message: string } | null) => { if (e) throw new Error(e.messa
  * Grava uma importação conferida. O lote SEMPRE fica (mesmo com 0 novos). O lançamento manual ligado não recebe o
  * lote (o lote apaga em cascata): o que mudou nele vai em `changes`, para o Desfazer voltar como era.
  */
-export async function runImport(db: SupabaseClient, plan: ImportWrite) {
+export async function runImport(db: Db, plan: ImportWrite) {
   const { data: batch, error: e1 } = await db.from('import_batches').insert({
     ...plan.batch, file_name: plan.batch.file_name?.slice(0, 120) || null,
     row_count: 0, new_count: 0, existing_count: plan.counts.existing, changed_count: plan.counts.changed,
@@ -77,7 +80,7 @@ export async function runImport(db: SupabaseClient, plan: ImportWrite) {
 }
 
 /** Desfaz: volta cada mudança (da última para a primeira), reinsere os apagados e apaga o lote (os novos vão junto). */
-export async function undoImport(db: SupabaseClient, batchId: string) {
+export async function undoImport(db: Db, batchId: string) {
   const { data, error } = await db.from('import_batches').select('changes').eq('id', batchId).maybeSingle<{ changes: ChangeRecord[] }>()
   fail(error)
   for (const c of [...(data?.changes ?? [])].reverse()) {
@@ -86,7 +89,8 @@ export async function undoImport(db: SupabaseClient, batchId: string) {
       fail(eu)
     } else {
       // Quem reinsere é o dono: o banco preenche a casa e confere tudo de novo
-      const { owner_id: _owner, ...row } = c.row
+      const row = { ...c.row }
+      delete row.owner_id
       const { error: ei } = await db.from('transactions').insert(row)
       fail(ei)
     }

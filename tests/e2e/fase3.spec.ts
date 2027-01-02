@@ -69,7 +69,7 @@ test('importar OFX, reimportar sem duplicar e desfazer', async ({ page }, info) 
   await expect(rows.nth(1).getByLabel('Categoria')).toHaveValue(await rows.first().getByLabel('Categoria').inputValue())
   await rows.first().getByLabel(/Fazer sempre assim/).check()
 
-  await page.getByRole('button', { name: 'Importar 3 lançamentos' }).click()
+  await page.getByRole('button', { name: 'Importar 3 novos' }).click()
   await expect(page.getByRole('heading', { name: 'Importação concluída' })).toBeVisible()
   await expect(page.getByText(/3 lançamentos entraram em/)).toBeVisible()
 
@@ -78,7 +78,7 @@ test('importar OFX, reimportar sem duplicar e desfazer', async ({ page }, info) 
   await page.getByRole('radiogroup', { name: 'De onde é o arquivo?' }).getByRole('radio', { name: accountName }).click()
   await page.getByLabel('Escolher arquivo OFX, CSV, PDF ou Excel').setInputFiles(file)
   await expect(resumo).toContainText('Vão entrar0')
-  await expect(resumo).toContainText('Já existiam3')
+  await expect(resumo).toContainText('Já no app3')
   await page.getByRole('button', { name: 'Cancelar' }).click()
 
   // A regra aparece em Ajustes

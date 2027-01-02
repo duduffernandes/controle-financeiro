@@ -39,6 +39,8 @@ export interface ReviewRow {
   refundOf?: ExistingInfo | null
   /** Já no app: como o lançamento está hoje (para saber o que a pessoa mudou) */
   stored?: ExistingInfo | null
+  /** De onde veio a categoria sugerida (legenda embaixo do campo) */
+  categorySource?: { kind: 'rule'; pattern: string } | { kind: 'history' } | { kind: 'auto' } | null
 }
 
 export type Decision = 'a' | 'b' | 'c' | 'later'
@@ -125,6 +127,9 @@ export function buildReviewRows(input: {
     const auto = kind === 'expense' || kind === 'refund' ? autoCategory(row.description, input.categories ?? [])
       : kind === 'income' ? autoCategory(row.description, input.categories ?? [], 'income') : null
     const categoryId = kind === 'expense' || kind === 'income' || kind === 'refund' ? (rule?.categoryId ?? sug.categoryId ?? auto) : null
+    const categorySource: ReviewRow['categorySource'] = categoryId === null ? null
+      : rule?.categoryId === categoryId ? { kind: 'rule', pattern: rule.pattern }
+        : sug.categoryId === categoryId ? { kind: 'history' } : { kind: 'auto' }
     const scope: Scope = canHousehold ? (rule?.scope ?? sug.scope ?? 'personal') : 'personal'
     // Regra de recebimento só vale para o Pix que entrou; regra de gasto, só para gasto/estorno pessoal
     const personId = !rule?.personId ? null
@@ -148,11 +153,11 @@ export function buildReviewRows(input: {
       counterpartId: kind === 'card_payment' ? paymentCounterpart(input, Math.abs(row.signedCents)) : null,
       personId,
       renameTo: rule?.renameTo?.trim() || null,
-      section, doubt, decision: null, refundOf, stored,
+      section, doubt, decision: null, refundOf, stored, categorySource,
     }
     // Já no app: mostra como está hoje (a pessoa muda só se quiser)
     if (section === 'existing' && stored) {
-      return { ...base, categoryId: stored.categoryId ?? base.categoryId, scope: stored.scope, personId: stored.personId }
+      return { ...base, categoryId: stored.categoryId ?? base.categoryId, scope: stored.scope, personId: stored.personId, categorySource: stored.categoryId ? null : categorySource }
     }
     return base
   })
