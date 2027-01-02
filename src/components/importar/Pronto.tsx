@@ -24,19 +24,27 @@ export function Pronto({ done, sourceName, onAgain, onUndo, undoing, wide }: {
   const learned = learnedSuggestions(regras.suggestions, done.descriptions).slice(0, 5)
   const d = done
 
+  const c = d.counts
+  const changes = d.updated + d.deleted
+  const nothing = d.inserted === 0 && changes === 0
+  const frase = [
+    `${d.inserted} ${d.inserted === 1 ? 'lançamento entrou' : 'lançamentos entraram'} em ${sourceName}`,
+    c.existing > 0 ? `${c.existing} já ${c.existing === 1 ? 'estava' : 'estavam'} no app` : '',
+    d.updated > 0 ? `${d.updated} ${d.updated === 1 ? 'alteração salva' : 'alterações salvas'}` : '',
+    d.deleted > 0 ? `${d.deleted} ${d.deleted === 1 ? 'apagado' : 'apagados'} (sumiu do arquivo)` : '',
+    d.skipped > 0 ? `${d.skipped} já ${d.skipped === 1 ? 'existia e foi ignorado' : 'existiam e foram ignorados'}` : '',
+  ].filter(Boolean).join(' · ')
   const concluida = (
     <section aria-labelledby="importacao-concluida" className={`${panel} items-center py-8 text-center`}>
       <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-full bg-ok-bg text-ok"><Icon name="check" size={28} /></span>
-      <h2 id="importacao-concluida" className="text-2xl font-extrabold">Importação concluída</h2>
-      <p className="text-sm text-muted">
-        {d.inserted} {d.inserted === 1 ? 'lançamento entrou' : 'lançamentos entraram'} em {sourceName}
-        {d.updated > 0 && ` · ${d.updated} ${d.updated === 1 ? 'alteração salva' : 'alterações salvas'}`}
-        {d.skipped > 0 && ` · ${d.skipped} já ${d.skipped === 1 ? 'existia e foi ignorado' : 'existiam e foram ignorados'}`}
-      </p>
-      <dl className="grid w-full max-w-sm grid-cols-3 gap-2">
-        <Tile label="Entraram" tone="ok">{d.inserted}</Tile>
-        <Tile label="Para revisar" tone={d.noCategory > 0 ? 'warn' : undefined}>{d.noCategory}</Tile>
-        <Tile label="Casa">{d.household}</Tile>
+      <h2 id="importacao-concluida" className="text-2xl font-extrabold">{nothing ? 'Importação registrada' : 'Importação concluída'}</h2>
+      <p className="text-sm text-muted">{nothing ? `Nada novo neste arquivo: ficou registrado que você conferiu ${sourceName} hoje.` : frase}</p>
+      {c.pending > 0 && <p className="text-sm font-semibold text-warn">{c.pending === 1 ? '1 dúvida ficou' : `${c.pending} dúvidas ficaram`} para depois: importe o arquivo de novo quando quiser decidir.</p>}
+      <dl className="grid w-full max-w-md grid-cols-2 gap-2 sm:grid-cols-4">
+        <Tile label="Novos que entraram" tone="ok">{d.inserted}</Tile>
+        <Tile label="Já no app">{c.existing}</Tile>
+        <Tile label="Alterados" tone={changes > 0 ? 'warn' : undefined}>{changes}</Tile>
+        <Tile label="Dúvidas" tone={c.pending > 0 ? 'warn' : undefined}>{c.doubts}</Tile>
       </dl>
       <div className="flex w-full flex-col gap-2 md:w-auto md:flex-row md:flex-wrap md:justify-center">
         {d.noCategory > 0 && <Link to={`/lancamentos?aba=revisar&lote=${d.batchId}`} className={`${link} bg-brand text-brand-ink`}>Revisar os {d.noCategory} sem categoria ›</Link>}
@@ -68,7 +76,6 @@ export function Pronto({ done, sourceName, onAgain, onUndo, undoing, wide }: {
     </Panel>
   )
 
-  const changes = d.updated + d.deleted
   const desfazer = (d.inserted > 0 || changes > 0) && (
     <Panel id="errou" title="Errou?" icon="x">
       <p className="text-sm text-muted">Dá para desfazer esta importação inteira.{d.inserted > 0 && ` Saem os ${d.inserted} lançamentos que ela trouxe.`}{changes > 0 && ` ${changes === 1 ? 'A alteração volta' : `As ${changes} alterações voltam`} como estava${changes === 1 ? '' : 'm'}.`}</p>

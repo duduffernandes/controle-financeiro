@@ -1,3 +1,5 @@
+import type { HistoryBatch } from '../../domain/importHistory'
+import { SelosImportacao } from './UltimaImportacao'
 import { useState, type DragEvent } from 'react'
 import { Link } from 'react-router'
 import type { ImportReminder } from '../../domain/importReminders'
@@ -8,7 +10,7 @@ import { Panel, panel } from '../plan/parts'
 import { Button, Vazio } from '../ui'
 
 export interface Origem { value: string; kind: 'account' | 'card'; name: string; last4: string | null; hint: string; id: string }
-export interface Anterior { id: string; name: string; date: string; format: string; count: number }
+export interface Anterior { id: string; name: string; date: string; format: string; fileName: string | null; batch: HistoryBatch }
 
 const ACCEPT = '.ofx,.OFX,.csv,.CSV,.txt,.pdf,.PDF,.xlsx,.XLSX'
 const daysSince = (iso: string) => Math.round((Date.parse(`${todayInSaoPaulo()}T12:00:00Z`) - Date.parse(`${iso}T12:00:00Z`)) / 86_400_000)
@@ -64,10 +66,11 @@ export function Arquivo({ origens, value, onSource, onFile, busy, pending, remin
       {anteriores.length === 0 ? <Vazio icon="upload">Nenhuma importação ainda.</Vazio> : (
         <ul className="flex flex-col divide-y divide-line">
           {anteriores.slice(0, wide ? 8 : 5).map((b) => (
-            <li key={b.id} className="flex items-center justify-between gap-2 py-2">
+            <li key={b.id} className="flex items-start justify-between gap-2 py-2">
               <span className="min-w-0">
                 <span className="block truncate font-semibold">{b.name}</span>
-                <span className="block text-xs text-muted">{formatDateBR(todayInSaoPaulo(new Date(b.date))).slice(0, 5)} · {b.format.toUpperCase()} · {b.count} {b.count === 1 ? 'lançamento' : 'lançamentos'}</span>
+                <span className="block break-all text-xs text-muted">{formatDateBR(todayInSaoPaulo(new Date(b.date))).slice(0, 5)} · {b.fileName ?? b.format.toUpperCase()}</span>
+                <span className="mt-1 block"><SelosImportacao batch={b.batch} /></span>
               </span>
               <Button variant="ghost" className="shrink-0 px-3 text-brand" disabled={undoing} onClick={() => onUndo(b.id)}>
                 Desfazer<span className="sr-only"> a importação de {b.name}</span>

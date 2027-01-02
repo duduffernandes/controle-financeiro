@@ -17,6 +17,7 @@ import { Money } from '../Money'
 import { Badge, Panel, PaceBar, Tile, Tiles, panel } from '../plan/parts'
 import { Button, Field, Notice, Vazio, vazioLink } from '../ui'
 import type { ContasData } from './useContas'
+import { SelosImportacao, UltimaImportacao } from '../importar/UltimaImportacao'
 
 const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 type Acc = ContasData['accounts'][number]
@@ -158,17 +159,21 @@ function Historico({ d, a }: { d: ContasData; a: Acc }) {
       </Panel>
       <Panel id="importacoes" title="Últimas importações" icon="upload">
         {imports.length === 0 ? <Vazio icon="upload" action={<Link to="/importar" className={vazioLink}>Importar agora ›</Link>}>Nenhum extrato importado nesta conta ainda.</Vazio> : (
+          <>
+          <UltimaImportacao batch={imports[0] ?? null} today={d.today} behind={d.behind('account', a.row.id)} kind="account" />
           <ul className="flex flex-col divide-y divide-line text-sm">
             {imports.map((b) => (
-              <li key={b.id} className="py-2">
-                <strong className="block">Extrato importado</strong>
+              <li key={b.id} className="flex flex-col gap-1 py-2">
+                <strong className="block">{b.file_name ?? 'Extrato importado'}</strong>
                 <span className="text-muted">
-                  {formatDateBR(todayInSaoPaulo(new Date(b.created_at))).slice(0, 5)} · {b.row_count} {b.row_count === 1 ? 'lançamento novo' : 'lançamentos novos'}
+                  {formatDateBR(todayInSaoPaulo(new Date(b.created_at))).slice(0, 5)}
                   {b.period_start && b.period_end ? ` · de ${formatDateBR(b.period_start).slice(0, 5)} a ${formatDateBR(b.period_end).slice(0, 5)}` : ''}
                 </span>
+                <SelosImportacao batch={b} />
               </li>
             ))}
           </ul>
+          </>
         )}
         <Link to="/importar" className="w-fit font-semibold text-brand underline-offset-2 hover:underline">Importar arquivo ›</Link>
       </Panel>

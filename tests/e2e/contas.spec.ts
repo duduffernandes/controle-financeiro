@@ -36,7 +36,7 @@ test.beforeAll(async () => {
   const tx = await edu.from('transactions').insert(rows)
   expect(tx.error).toBeNull()
   // Último extrato há 15 dias: aparece o aviso
-  const b = await edu.from('import_batches').insert({ account_id: acc.data?.id, format: 'ofx', bank: 'Banco exemplo', row_count: 2, created_at: daysAgo(15) })
+  const b = await edu.from('import_batches').insert({ account_id: acc.data?.id, format: 'ofx', bank: 'Banco exemplo', row_count: 2, new_count: 2, created_at: daysAgo(15) })
   expect(b.error).toBeNull()
   txCount = (await edu.from('transactions').select('id', { count: 'exact', head: true })).count ?? 0
 })
@@ -56,7 +56,7 @@ test('Contas: saldo, aviso de 10 dias e Conferir saldo (só confere, não cria l
   await expect(page.getByRole('region', { name: 'Poupança exemplo', exact: true })).not.toContainText('sem extrato')
   if (wide()) {
     await expect(page.getByRole('region', { name: 'Saldo no fim do mês · Conta principal' })).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Últimas importações' })).toContainText('2 lançamentos novos')
+    await expect(page.getByRole('region', { name: 'Últimas importações' })).toContainText('2 novos')
   }
   expect(await noHorizontalScroll(page)).toBe(true)
   await shot(page, 'contas')

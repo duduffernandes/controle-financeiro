@@ -15,6 +15,7 @@ import { useToast } from '../Toast'
 import { Button, Notice } from '../ui'
 import { Conferir } from './ContasAba'
 import type { ContasData } from './useContas'
+import { UltimaImportacao } from '../importar/UltimaImportacao'
 
 type Crd = ContasData['cards'][number]
 
@@ -42,7 +43,7 @@ export function CartoesAba({ d, readOnly, onEdit, onNew }: { d: ContasData; read
       <ul aria-label="Seus cartões" className="grid min-w-0 gap-4 md:grid-cols-2">
         {d.cards.map((c) => (
           <li key={c.row.id} className="min-w-0">
-            <CardBox c={c} today={d.today} readOnly={readOnly} active={wide && checking === c.row.id}
+            <CardBox c={c} today={d.today} behind={d.behind('card', c.row.id)} readOnly={readOnly} active={wide && checking === c.row.id}
               onCheck={() => { setChecking(c.row.id); if (!wide) setSheet(true) }} onEdit={() => onEdit(c.row.id)} />
           </li>
         ))}
@@ -81,8 +82,8 @@ export function CartoesAba({ d, readOnly, onEdit, onNew }: { d: ContasData; read
   )
 }
 
-function CardBox({ c, today, readOnly, active, onCheck, onEdit }: {
-  c: Crd; today: string; readOnly: boolean; active: boolean; onCheck: () => void; onEdit: () => void
+function CardBox({ c, today, behind, readOnly, active, onCheck, onEdit }: {
+  c: Crd; today: string; behind: boolean; readOnly: boolean; active: boolean; onCheck: () => void; onEdit: () => void
 }) {
   const r = c.row
   const cycle = invoiceMonthOf(today, r.closing_day)
@@ -114,9 +115,7 @@ function CardBox({ c, today, readOnly, active, onCheck, onEdit }: {
         <Tile label="Vence">{formatDateBR(due).slice(0, 5)}</Tile>
         <Tile label="Melhor dia" tone="ok">Dia {best.day}</Tile>
       </dl>
-      <p className="text-xs text-muted">
-        Última fatura importada: {c.last ? formatDateBR(c.last.created_at.slice(0, 10)).slice(0, 5) : 'nenhuma'}
-      </p>
+      <UltimaImportacao batch={c.last} today={today} behind={behind} kind="card" />
       <div className="mt-auto flex flex-wrap gap-2">
         <Button aria-pressed={active || undefined} onClick={onCheck}>Conferir fatura<span className="sr-only"> de {r.nickname}</span></Button>
         <Link to={`/planejar?aba=parcelas&cartao=${r.id}`} className="inline-flex min-h-11 items-center rounded-full px-4 font-semibold text-brand hover:bg-card2">

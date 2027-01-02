@@ -269,7 +269,7 @@ export function Importar() {
         <Arquivo origens={origens} value={sourceValue} onSource={onSource} onFile={(f) => void onFile(f)} busy={busy}
           pending={pending?.fileName ?? null} reminders={reminders} onUndo={(id) => void onUndo(id)} undoing={undo.isPending} wide={wide}
           anteriores={allBatches.map((b) => ({
-            id: b.id, date: b.created_at, format: b.format, count: b.row_count,
+            id: b.id, date: b.created_at, format: b.format, fileName: b.file_name, batch: b,
             name: nameOf(b.account_id ? { type: 'account', id: b.account_id } : { type: 'card', id: b.card_id ?? '' }) || 'Conta arquivada',
           }))} />
       ))}
